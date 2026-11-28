@@ -44,7 +44,7 @@ type ProductCopy = {
 export const productCopy: Record<Language, ProductCopy> = {
   es: {
     backupPasswordNeeded:
-      "Tus copias del iPhone están cifradas. Escribe la contraseña de la copia (no la de tu Apple ID) para continuar.",
+      "Tus copias del iPhone están cifradas: escribe la contraseña de la copia (no la del Apple ID).",
     diskSpaceNeeded:
       "No queda espacio libre suficiente. Libera espacio en el ordenador y vuelve a empezar.",
     webShare: "Compartir enlace",
@@ -113,7 +113,7 @@ export const productCopy: Record<Language, ProductCopy> = {
   },
   en: {
     backupPasswordNeeded:
-      "Your iPhone backups are encrypted. Enter the backup password (not your Apple ID password) to continue.",
+      "Your iPhone backups are encrypted: enter the backup password (not your Apple ID’s).",
     diskSpaceNeeded:
       "Not enough free space. Free up space on your computer and start again.",
     webShare: "Share link",
@@ -183,7 +183,7 @@ export const productCopy: Record<Language, ProductCopy> = {
   },
   fr: {
     backupPasswordNeeded:
-      "Vos sauvegardes d’iPhone sont chiffrées. Saisissez le mot de passe de la sauvegarde (pas celui de votre identifiant Apple) pour continuer.",
+      "Sauvegardes d’iPhone chiffrées : saisissez leur mot de passe (pas celui de l’identifiant Apple).",
     diskSpaceNeeded:
       "Espace libre insuffisant. Libérez de l’espace sur l’ordinateur et recommencez.",
     webShare: "Partager le lien",
@@ -253,9 +253,9 @@ export const productCopy: Record<Language, ProductCopy> = {
   },
   de: {
     backupPasswordNeeded:
-      "Ihre iPhone-Backups sind verschlüsselt. Geben Sie das Backup-Passwort ein (nicht Ihr Apple-ID-Passwort), um fortzufahren.",
+      "Ihre iPhone-Backups sind verschlüsselt: Geben Sie das Backup-Passwort ein (nicht das der Apple-ID).",
     diskSpaceNeeded:
-      "Nicht genug freier Speicher. Schaffe Platz auf dem Computer und starte neu.",
+      "Nicht genug freier Speicher. Schaffen Sie Platz auf dem Computer und starten Sie neu.",
     webShare: "Link teilen",
     webShared: "Link geteilt",
     offerTitle: "Schützen Sie Ihre Gespräche",
@@ -323,7 +323,7 @@ export const productCopy: Record<Language, ProductCopy> = {
   },
   it: {
     backupPasswordNeeded:
-      "I backup del tuo iPhone sono cifrati. Inserisci la password del backup (non quella del tuo ID Apple) per continuare.",
+      "I backup dell’iPhone sono cifrati: inserisci la password del backup (non quella dell’ID Apple).",
     diskSpaceNeeded:
       "Spazio libero insufficiente. Libera spazio sul computer e ricomincia.",
     webShare: "Condividi link",
@@ -392,9 +392,9 @@ export const productCopy: Record<Language, ProductCopy> = {
   },
   pt: {
     backupPasswordNeeded:
-      "As cópias do seu iPhone estão encriptadas. Escreva a palavra-passe da cópia (não a do seu ID Apple) para continuar.",
+      "As cópias do iPhone estão encriptadas: escreva a palavra-passe da cópia (não a do ID Apple).",
     diskSpaceNeeded:
-      "Espaço livre insuficiente. Liberta espaço no computador e recomeça.",
+      "Espaço livre insuficiente. Liberte espaço no computador e recomece.",
     webShare: "Partilhar ligação",
     webShared: "Ligação partilhada",
     offerTitle: "Proteja as suas conversas",

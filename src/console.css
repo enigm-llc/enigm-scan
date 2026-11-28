@@ -6566,7 +6566,10 @@ body:has(.promo-backdrop) {
   align-items: center;
   gap: 12px;
   min-height: 40px;
-  max-width: 500px;
+  /* Wide enough that every message fits on one line, in every language
+     (the longest measures about 640 px of text); the app window is at
+     least 1100 px wide. */
+  max-width: 760px;
   padding: 10px 16px;
   border: 1px solid var(--toast-border, #d1d1d1);
   border-radius: 999px;

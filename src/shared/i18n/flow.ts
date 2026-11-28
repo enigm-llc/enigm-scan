@@ -525,7 +525,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
       "Tippen Sie auf dem iPhone auf „Vertrauen“ und geben Sie Ihren Code ein.",
     pairingHint: "Verbindung zum iPhone wird hergestellt …",
     deepFailed:
-      "Die Tiefenprüfung konnte nicht aktiviert werden. Wählen Sie sie erneut, um es noch einmal zu versuchen.",
+      "Die Tiefenprüfung ließ sich nicht aktivieren. Wählen Sie sie erneut aus.",
     optionDeepSteps:
       "Wir bitten Sie, gleichzeitig drei Tasten am iPhone zu drücken. Sie können starten, sobald das iPhone es bestätigt.",
     cardExtracting: "Daten werden extrahiert",

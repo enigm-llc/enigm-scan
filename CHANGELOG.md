@@ -53,6 +53,8 @@
   it, until it is closed or the person searches, starts or retries, so it
   says why the app went back to a step.
 - Countdowns show hours past an hour ("1:02:05", not "62:05").
+- Every message at the top of the window fits on one line, in all six
+  languages: each says in one sentence what happened and what to do.
 - MVT 2026.11.23.
 - The parsers of the data that comes from the phone are fuzzed; two damaged
   inputs that could stop the analysis (a malformed shutdown.log line, a
