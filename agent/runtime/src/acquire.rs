@@ -673,6 +673,7 @@ enum BehaviorCommand {
     /// One operation per command: each answer stays within the output bound.
     AppOps(&'static str),
     Integrity,
+    Processes,
 }
 impl BehaviorCommand {
     fn text(self) -> String {
@@ -707,6 +708,7 @@ impl BehaviorCommand {
                 "getprop; echo '#selinux'; getenforce 2>/dev/null; echo '#su'; ls {} 2>/dev/null; true",
                 behavior::SU_PATHS.join(" ")
             ),
+            Self::Processes => enigm_scan_core::android_processes::COMMAND.into(),
         }
     }
 }
@@ -798,6 +800,17 @@ fn behavior_inventory(
         }
         _ => inventory.integrity_status = "failed".into(),
     }
+    // Older phones (Android 7 and before) cannot choose the columns.
+    let processes = shell(&BehaviorCommand::Processes.text(), 60)
+        .map(|text| enigm_scan_core::android_processes::parse_processes(&text))
+        .unwrap_or_default();
+    inventory.processes_status = if processes.is_empty() {
+        "unsupported"
+    } else {
+        "completed"
+    }
+    .into();
+    inventory.processes = processes;
 }
 /// A fixed, non-sensitive diagnostic for an unexplained adapter failure: the
 /// resource limit or signal that ended it, or the adapter's own diagnostic
@@ -1348,6 +1361,10 @@ esac"#,
             "printf '[ro.debuggable]: [0]\\n[ro.build.tags]: [release-keys]\\n'",
         );
         tool("getenforce", "echo Enforcing");
+        tool(
+            "ps",
+            "[ \"$*\" = '-A -o LABEL,USER,PID,PPID,NAME' ] && printf 'LABEL USER PID PPID NAME\\nu:r:init:s0 root 1 0 init\\n'",
+        );
         let run = |command: BehaviorCommand| {
             let out = std::process::Command::new("sh")
                 .arg("-c")
@@ -1381,6 +1398,12 @@ esac"#,
         assert_eq!(
             behavior::parse_launchable(&run(BehaviorCommand::Launcher)),
             Some(vec!["com.whatsapp".to_string()])
+        );
+        assert_eq!(
+            enigm_scan_core::android_processes::parse_processes(&run(BehaviorCommand::Processes))
+                [0]
+            .name,
+            "init"
         );
         let integrity = run(BehaviorCommand::Integrity);
         assert!(integrity.contains("#selinux\nEnforcing\n#su\n"));

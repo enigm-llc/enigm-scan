@@ -43,12 +43,16 @@ WHAT IT CHECKS
   MVT, the open-source forensic engine used by security researchers.
 - Android: every installed app, a fingerprint of each app you installed,
   the signing certificate of each app from outside the stores, apps that
-  behave like spyware, the phone's open internet connections, its proxy
-  settings and its security patch.
+  behave like spyware, the running processes, the phone's open internet
+  connections, its proxy settings and its security patch.
 - iPhone: crash reports, the iOS version against Apple's security updates
   and, if you choose the deep check, the phone's shutdown log, running
-  processes and system log; optionally, two minutes of the phone's network
-  traffic.
+  processes, how each is signed and the code it runs, and system log;
+  optionally, two minutes of the phone's network traffic.
+- Spyware nobody has described yet: code that breaks the rules the phone's
+  own system sets, such as code running outside every signed program,
+  programs started by an app or run from where the system keeps no code,
+  and root inside an app's sandbox.
 
 You get a clear report you can save as a PDF. A match is evidence to
 review with an expert, not a verdict, and settings that are merely unusual

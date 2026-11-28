@@ -1,0 +1,9 @@
+{
+  "device": "android",
+  "about": "The Samsung case with the processes running during a scan, as Android 14 lists them: the system's daemons from its own partitions, apps in their sandboxes, the sandboxed web renderer and the scan's own shell.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [],
+  "allow": []
+}

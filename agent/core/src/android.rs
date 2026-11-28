@@ -108,6 +108,12 @@ pub struct Inventory {
     /// "failed"; empty in inventories of older app versions.
     #[serde(default)]
     pub certificates_status: String,
+    /// The processes running during the scan (`android_processes`):
+    /// "completed" or "unsupported"; empty in inventories of older versions.
+    #[serde(default)]
+    pub processes_status: String,
+    #[serde(default)]
+    pub processes: Vec<crate::android_processes::RunningProcess>,
 }
 
 fn package_id(value: &str) -> bool {

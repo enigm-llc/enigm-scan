@@ -1,0 +1,12 @@
+{
+  "device": "ios",
+  "about": "107 processes of a real iPhone on iOS 27.0 (24A437), Apple's own and WhatsApp in the background, with made-up times and app folders: how each was signed and started, what it ran and the libraries it had loaded, and the mount of the system volume. Nothing breaks the rules of iOS.",
+  "inputs": [
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [],
+  "allow": []
+}

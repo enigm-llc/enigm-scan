@@ -1,0 +1,15 @@
+{
+  "device": "ios",
+  "about": "Synthetic: the ordinary iOS 27 case with its system volume mounted writable and unsealed, and a tweak library in SpringBoard: a rootful jailbreak, one review point.",
+  "inputs": [
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [
+    "enigm.heuristic.ios_jailbreak | the system volume was mounted writable",
+    "enigm.heuristic.ios_jailbreak | /Library/TweakInject/"
+  ],
+  "allow": []
+}

@@ -8,7 +8,8 @@
 //!
 //! CI runs a short pass (the default) on every change.
 use enigm_scan_core::{
-    android, apk, behavior, extractions, ios_diagnostics, model::Report, network,
+    android, android_processes, apk, behavior, extractions, ios_diagnostics, ios_integrity,
+    model::Report, network,
 };
 use std::{
     sync::atomic::AtomicBool,
@@ -147,6 +148,25 @@ fn ios_parsers_survive_hostile_input() {
             let _ = ios_diagnostics::location(ios_diagnostics::executable_of(line));
         }
     });
+    let taskinfo: &[&[u8]] = &[
+        b"process: \"TikTok\" [5736]\nunique ID/version: 5736 / 15147, parent: 1 / 1 / 1\ncs_flags (0x22007301): valid hard kill enforcement require_lv entitlements_validated dyld_platform signed\nprocess: \"bh\" [901]\nunique ID/version: 901 / 3, parent: 5736 / 5736 / 1\ncs_flags (0x26003300): hard kill\n",
+    ];
+    fuzz("taskinfo", taskinfo, |b| {
+        let _ = ios_integrity::parse_taskinfo(&text(b));
+    });
+    let spindump: &[&[u8]] = &[
+        b"OS Version:       iPhone OS 27.0 (Build 24A437)\n\nProcess:          TikTok [5736] (suspended)\nPath:             /private/var/containers/Bundle/Application/A/TikTok.app/TikTok\nIdentifier:       com.zhiliaoapp.musically\n\n  Thread 0x7c7    8 samples\n  8  ??? (dyld + 21860) [0x184b6d564]\n    8  ??? [0x2a0c41000]\n     *8  ??? [0xfffffff0270b8ba0] (running)\n\n  Binary Images:\n           0x1020fc000 -                ???  ??? <4388D937-4D35-306E-AA1F-847581693329>\n           0x184b68000 -        0x184c1adef  dyld <CFC65043-D9C1-3C10-A176-4808DBD463B5> /usr/lib/dyld\n",
+    ];
+    fuzz("spindump", spindump, |b| {
+        let _ = ios_integrity::parse_spindump(&text(b));
+        let _ = ios_integrity::spindump_ios_major(&text(b));
+    });
+    let mounts: &[&[u8]] = &[
+        b"com.apple.os.update-3ACF@/dev/disk2s1 on / (apfs, sealed, local, nosuid, read-only, journaled)\ndevfs on /dev (devfs, local, nosuid, nobrowse)\n",
+    ];
+    fuzz("mount", mounts, |b| {
+        let _ = ios_integrity::parse_mounts(&text(b));
+    });
 }
 
 #[test]
@@ -154,6 +174,16 @@ fn android_parsers_survive_hostile_input() {
     let packages: &[&[u8]] = &[
         b"package:/data/app/~~a1b==/com.whatsapp-x9==/base.apk=com.whatsapp  installer=com.android.vending uid:10123\npackage:/system/app/S/S.apk=com.android.settings  installer=null uid:1000\n",
     ];
+    let processes: &[&[u8]] = &[
+        b"LABEL USER PID PPID NAME\nu:r:init:s0 root 1 0 init\nu:r:untrusted_app:s0:c181,c257,c512,c768 u0_a181 5512 820 com.whatsapp\nu:r:zygote:s0 root 8100 1 /data/local/tmp/wd/loader\n",
+    ];
+    fuzz("processes", processes, |b| {
+        let list = android_processes::parse_processes(&text(b));
+        let _ = android_processes::rooting_facts(&list);
+        for p in &list {
+            let _ = p.domain();
+        }
+    });
     fuzz("packages", packages, |b| {
         let mut p = android::parse_packages(&text(b));
         android::mark_system(&mut p, &text(b));

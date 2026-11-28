@@ -1,8 +1,9 @@
 //! The programs that ran on an iPhone, read from the system log of its
 //! sysdiagnose (`system_logs.logarchive`). On iOS 26 the shutdown log is
 //! rewritten at every restart; the system log still keeps days of entries,
-//! each naming the executable that wrote it. Only the executable, how many
-//! entries it wrote and when are kept: never the messages.
+//! each naming the executable that wrote it and the library whose code wrote
+//! it. Only the executable, the libraries from outside the system, how many
+//! entries they wrote and when are kept: never the messages.
 //!
 //! Parsed with Mandiant's macos-unifiedlogs. The archive comes from the phone
 //! and may be hostile: the walk is bounded in files, entries and time, and a
@@ -28,6 +29,7 @@ pub const TIME_LIMIT: Duration = Duration::from_secs(8 * 60);
 const MAX_TRACE_FILE: u64 = 256 * 1024 * 1024;
 const MAX_FILES: usize = 4000;
 const MAX_PROCESSES: usize = 20_000;
+const MAX_LIBRARIES: usize = 5_000;
 
 /// One executable seen in the system log.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,9 +40,24 @@ pub struct Process {
     pub last: String,
     pub entries: u64,
 }
+/// A library outside Apple's system volume whose code wrote to the system
+/// log, with the first processes that loaded it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Library {
+    pub path: String,
+    pub processes: Vec<String>,
+    pub entries: u64,
+    pub first: String,
+    pub last: String,
+}
+/// Libraries on the system volume: Apple's, sealed, most of the entries.
+fn system_library(path: &str) -> bool {
+    path.starts_with("/System/") || path.starts_with("/usr/") || path == "/kernel"
+}
 #[derive(Debug, Default)]
 pub struct Summary {
     pub processes: Vec<Process>,
+    pub libraries: Vec<Library>,
     pub files: usize,
     pub entries: u64,
     /// False when a limit, a parser error or cancellation ended the walk.
@@ -61,6 +78,7 @@ pub fn processes(archive: &Path, cancel: &AtomicBool) -> Summary {
         return summary;
     };
     let mut seen: BTreeMap<String, Process> = BTreeMap::new();
+    let mut libraries: BTreeMap<String, Library> = BTreeMap::new();
     let mut oversize = UnifiedLogData {
         header: Vec::new(),
         catalog_data: Vec::new(),
@@ -106,6 +124,36 @@ pub fn processes(archive: &Path, cancel: &AtomicBool) -> Summary {
                     if entry.process.is_empty() || !entry.process.starts_with('/') {
                         continue;
                     }
+                    if entry.library.starts_with('/')
+                        && !system_library(&entry.library)
+                        && (libraries.contains_key(&entry.library)
+                            || libraries.len() < MAX_LIBRARIES)
+                    {
+                        let library =
+                            libraries
+                                .entry(entry.library.clone())
+                                .or_insert_with(|| Library {
+                                    path: crate::model::bounded(&entry.library, 1024),
+                                    processes: Vec::new(),
+                                    entries: 0,
+                                    first: entry.timestamp.clone(),
+                                    last: entry.timestamp.clone(),
+                                });
+                        library.entries += 1;
+                        if library.processes.len() < 5
+                            && !library.processes.contains(&entry.process)
+                        {
+                            library
+                                .processes
+                                .push(crate::model::bounded(&entry.process, 1024));
+                        }
+                        if entry.timestamp < library.first {
+                            library.first = entry.timestamp.clone();
+                        }
+                        if entry.timestamp > library.last {
+                            library.last = entry.timestamp.clone();
+                        }
+                    }
                     if !seen.contains_key(&entry.process) && seen.len() >= MAX_PROCESSES {
                         continue;
                     }
@@ -135,6 +183,7 @@ pub fn processes(archive: &Path, cancel: &AtomicBool) -> Summary {
         }
     }
     summary.processes = seen.into_values().collect();
+    summary.libraries = libraries.into_values().collect();
     summary
 }
 

@@ -2,6 +2,22 @@
 
 ## 1.1.0 — 28 November 2026
 
+- Spyware nobody has described yet still has to run somewhere: Enigm Scan
+  now checks the rules the phone's own system sets on how code runs, with no
+  indicator needed. iPhone, with the deep check: how each running process
+  was signed and which process started it, the code each was running and the
+  libraries it had loaded, and the mount of the system volume, read from the
+  sysdiagnose. Code running outside every program and library an Apple
+  process loaded, a library from a folder where iOS keeps no code, a program
+  started by an app, signing turned off and an app carrying the signature of
+  Apple's own system are detections; an app signed for development and a
+  pointer authentication crash in a service that handles what others send
+  are points to review; an unsealed system volume joins the jailbreak
+  finding. Android: the running processes, read without root: root inside an
+  app's sandbox and system processes running programs from writable storage
+  are detections; programs copied over USB debugging and apps that run with
+  the system's identity (a leaked platform key) are points to review. On a
+  real iPhone on iOS 27 none of the rules gave a finding.
 - Android: the signing certificate of each app installed from outside a store
   is read from its APK (copied over USB and deleted at once; store and
   pre-installed apps are not read). Stalkerware renamed to look harmless is

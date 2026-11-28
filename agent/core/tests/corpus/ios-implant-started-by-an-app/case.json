@@ -1,0 +1,15 @@
+{
+  "device": "ios",
+  "about": "Synthetic: a program in a temporary folder, started by an app of the ordinary iOS 27 case (App Store apps cannot start programs), whose code no longer matches its signature: an implant after an exploit of the app.",
+  "inputs": [
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [
+    "enigm.behavior.ios_process_started_by_app | /private/var/tmp/bh",
+    "enigm.behavior.ios_code_signing_bypassed | /private/var/tmp/bh"
+  ],
+  "allow": []
+}

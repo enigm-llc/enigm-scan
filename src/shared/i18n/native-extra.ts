@@ -18,6 +18,171 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^Behavioural detection: no published indicator names this process\. iOS stops any process whose code/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra este proceso. iOS detiene cualquier proceso cuyo código no coincide con su firma; solo un ataque al sistema, o un jailbreak, mantiene en marcha un proceso así.",
+      "Behavioural detection: no published indicator names this process. iOS stops any process whose code does not match its signature; only an attack on the system, or a jailbreak, keeps such a process running.",
+      "Détection comportementale : aucun indicateur publié ne cite ce processus. iOS arrête tout processus dont le code ne correspond plus à sa signature ; seule une attaque du système, ou un jailbreak, maintient un tel processus en marche.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diesen Prozess. iOS beendet jeden Prozess, dessen Code nicht zu seiner Signatur passt; nur ein Angriff auf das System oder ein Jailbreak hält einen solchen Prozess am Laufen.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questo processo. iOS ferma ogni processo il cui codice non corrisponde alla sua firma; solo un attacco al sistema, o un jailbreak, tiene in esecuzione un processo così.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia este processo. O iOS para qualquer processo cujo código não corresponde à sua assinatura; só um ataque ao sistema, ou um jailbreak, mantém um processo assim em execução.",
+    ),
+  ],
+  [
+    /^Behavioural detection: no published indicator names this process\. Only Apple's system starts programs/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra este proceso. En un iPhone solo el sistema de Apple inicia programas; una app que lo hace se ha saltado los límites que iOS pone a las apps.",
+      "Behavioural detection: no published indicator names this process. On an iPhone only Apple’s system starts programs; an app that does has escaped the limits iOS sets for apps.",
+      "Détection comportementale : aucun indicateur publié ne cite ce processus. Sur un iPhone, seul le système d’Apple lance des programmes ; une application qui le fait a échappé aux limites qu’iOS impose aux applications.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diesen Prozess. Auf einem iPhone startet nur Apples System Programme; eine App, die das tut, hat die Grenzen verlassen, die iOS Apps setzt.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questo processo. Su un iPhone solo il sistema di Apple avvia programmi; un’app che lo fa è uscita dai limiti che iOS impone alle app.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia este processo. Num iPhone só o sistema da Apple inicia programas; uma app que o faz escapou aos limites que o iOS impõe às apps.",
+    ),
+  ],
+  [
+    /^Behavioural detection: no published indicator names this app\. Only Apple's system and Apple's own apps/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra esta app. Solo el sistema de Apple y las apps de Apple llevan esta firma; una app que la tiene se instaló aprovechando un fallo de iOS.",
+      "Behavioural detection: no published indicator names this app. Only Apple’s system and Apple’s own apps carry this signature; an app that has it was installed by exploiting a flaw in iOS.",
+      "Détection comportementale : aucun indicateur publié ne cite cette application. Seuls le système d’Apple et les applications d’Apple portent cette signature ; une application qui l’a a été installée en exploitant une faille d’iOS.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diese App. Nur Apples System und Apples eigene Apps tragen diese Signatur; eine App, die sie hat, wurde über eine Schwachstelle von iOS installiert.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questa app. Solo il sistema di Apple e le app di Apple hanno questa firma; un’app che ce l’ha è stata installata sfruttando una falla di iOS.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia esta app. Só o sistema da Apple e as apps da Apple têm esta assinatura; uma app que a tem foi instalada aproveitando uma falha do iOS.",
+    ),
+  ],
+  [
+    /^Behavioural detection: no published indicator names this code\./,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra este código. En un iPhone el código solo se ejecuta desde programas y bibliotecas firmados; código fuera de ellos en un proceso de Apple es la forma en que un ataque ejecuta el código que ha inyectado.",
+      "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how an attack runs code it has injected.",
+      "Détection comportementale : aucun indicateur publié ne cite ce code. Sur un iPhone, le code ne s’exécute que depuis des programmes et des bibliothèques signés ; du code hors de ceux-ci dans un processus d’Apple est la façon dont une attaque exécute le code qu’elle a injecté.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diesen Code. Auf einem iPhone läuft Code nur aus signierten Programmen und Bibliotheken; Code außerhalb davon in einem Apple-Prozess ist die Art, wie ein Angriff eingeschleusten Code ausführt.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questo codice. Su un iPhone il codice viene eseguito solo da programmi e librerie firmati; codice fuori da essi in un processo di Apple è il modo in cui un attacco esegue il codice che ha iniettato.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia este código. Num iPhone o código só é executado a partir de programas e bibliotecas assinados; código fora deles num processo da Apple é a forma como um ataque executa o código que injetou.",
+    ),
+  ],
+  [
+    /^Behavioural detection: no published indicator names this library\./,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra esta biblioteca. El spyware que se esconde dentro de otros procesos carga su código desde carpetas así; las herramientas de jailbreak también pueden hacerlo.",
+      "Behavioural detection: no published indicator names this library. Spyware that hides inside other processes loads its code from such folders; jailbreak tools can too.",
+      "Détection comportementale : aucun indicateur publié ne cite cette bibliothèque. Les logiciels espions qui se cachent dans d’autres processus chargent leur code depuis de tels dossiers ; les outils de jailbreak peuvent aussi le faire.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diese Bibliothek. Spyware, die sich in anderen Prozessen versteckt, lädt ihren Code aus solchen Ordnern; Jailbreak-Tools können das auch.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questa libreria. Lo spyware che si nasconde dentro altri processi carica il suo codice da cartelle simili; anche gli strumenti di jailbreak possono farlo.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia esta biblioteca. O spyware que se esconde dentro de outros processos carrega o seu código a partir de pastas assim; as ferramentas de jailbreak também o podem fazer.",
+    ),
+  ],
+  [
+    /^Review point: developers install their own apps this way/,
+    t(
+      "Punto a revisar: los desarrolladores instalan así sus propias apps, y algunas herramientas instalan así apps de fuera de la App Store. El stalkerware que instala alguien con acceso al móvil puede llegar de la misma forma.",
+      "Point to review: developers install their own apps this way, and some tools install apps from outside the App Store like this. Stalkerware installed by someone with access to the phone can arrive the same way.",
+      "Point à vérifier : les développeurs installent ainsi leurs propres applications, et certains outils installent ainsi des applications hors de l’App Store. Un stalkerware installé par quelqu’un ayant accès au téléphone peut arriver de la même façon.",
+      "Zu prüfender Punkt: Entwickler installieren so ihre eigenen Apps, und manche Tools installieren so Apps außerhalb des App Store. Stalkerware, die jemand mit Zugang zum Gerät installiert, kann auf dieselbe Weise kommen.",
+      "Punto da verificare: gli sviluppatori installano così le proprie app, e alcuni strumenti installano così app esterne all’App Store. Lo stalkerware installato da qualcuno con accesso al telefono può arrivare allo stesso modo.",
+      "Ponto a rever: os programadores instalam assim as suas próprias apps, e algumas ferramentas instalam assim apps de fora da App Store. O stalkerware instalado por alguém com acesso ao telemóvel pode chegar da mesma forma.",
+    ),
+  ],
+  [
+    /^If you did not install this app from a computer yourself/,
+    t(
+      "Si no instalaste tú esta app desde un ordenador, elimínala y cambia la contraseña de tu cuenta de Apple.",
+      "If you did not install this app from a computer yourself, delete it and change your Apple Account password.",
+      "Si vous n’avez pas installé vous-même cette application depuis un ordinateur, supprimez-la et changez le mot de passe de votre compte Apple.",
+      "Wenn Sie diese App nicht selbst von einem Computer installiert haben, löschen Sie sie und ändern Sie das Passwort Ihres Apple Accounts.",
+      "Se non hai installato tu questa app da un computer, eliminala e cambia la password del tuo Account Apple.",
+      "Se não instalou esta app a partir de um computador, apague-a e altere a palavra-passe da sua Conta Apple.",
+    ),
+  ],
+  [
+    /^Review point: this protection stops a process that follows a forged code pointer/,
+    t(
+      "Punto a revisar: esta protección detiene un proceso que sigue un puntero de código falsificado, que es como un ataque toma el control; un intento fallido lo hace fallar. Un error del software de Apple también puede provocarlo.",
+      "Point to review: this protection stops a process that follows a forged code pointer, which is how an attack takes control; a failed attempt makes it crash. A bug in Apple’s software can cause it too.",
+      "Point à vérifier : cette protection arrête un processus qui suit un pointeur de code falsifié, c’est ainsi qu’une attaque prend le contrôle ; une tentative ratée le fait planter. Un bug du logiciel d’Apple peut aussi le provoquer.",
+      "Zu prüfender Punkt: Dieser Schutz stoppt einen Prozess, der einem gefälschten Codezeiger folgt, so übernimmt ein Angriff die Kontrolle; ein fehlgeschlagener Versuch bringt ihn zum Absturz. Auch ein Fehler in Apples Software kann das auslösen.",
+      "Punto da verificare: questa protezione ferma un processo che segue un puntatore di codice falsificato, che è il modo in cui un attacco prende il controllo; un tentativo fallito lo fa arrestare. Anche un bug del software di Apple può causarlo.",
+      "Ponto a rever: esta proteção para um processo que segue um ponteiro de código falsificado, que é como um ataque toma o controlo; uma tentativa falhada fá-lo falhar. Um erro do software da Apple também o pode provocar.",
+    ),
+  ],
+  [
+    /^If you are at risk of targeted surveillance, update iOS, turn on Lockdown Mode/,
+    t(
+      "Si corres riesgo de vigilancia dirigida, actualiza iOS, activa el Modo de Aislamiento y pide a un experto que revise el móvil.",
+      "If you are at risk of targeted surveillance, update iOS, turn on Lockdown Mode and ask an expert to review the phone.",
+      "Si vous risquez une surveillance ciblée, mettez à jour iOS, activez le mode Isolement et faites examiner le téléphone par un expert.",
+      "Wenn Ihnen gezielte Überwachung droht, aktualisieren Sie iOS, aktivieren Sie den Blockierungsmodus und lassen Sie das Gerät prüfen.",
+      "Se rischi una sorveglianza mirata, aggiorna iOS, attiva la modalità di isolamento e fai esaminare il telefono da un esperto.",
+      "Se corre risco de vigilância dirigida, atualize o iOS, ative o Modo de Bloqueio e peça a um especialista que reveja o telemóvel.",
+    ),
+  ],
+  [
+    /^Behavioural detection: no published indicator names this process\. Apps never run as root/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra este proceso. Las apps nunca se ejecutan como root; un proceso que lo hace dentro del aislamiento de una app ha escapado de él por un fallo de Android, como hacen los exploits de root.",
+      "Behavioural detection: no published indicator names this process. Apps never run as root; a process that does inside an app’s sandbox has escaped it through a flaw in Android, as root exploits do.",
+      "Détection comportementale : aucun indicateur publié ne cite ce processus. Les applications ne s’exécutent jamais en root ; un processus qui le fait dans le bac à sable d’une application en est sorti par une faille d’Android, comme le font les exploits root.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diesen Prozess. Apps laufen nie als Root; ein Prozess, der das in der Sandbox einer App tut, ist über eine Schwachstelle von Android aus ihr ausgebrochen, wie Root-Exploits es tun.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questo processo. Le app non vengono mai eseguite come root; un processo che lo fa nella sandbox di un’app ne è uscito tramite una falla di Android, come fanno gli exploit di root.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia este processo. As apps nunca são executadas como root; um processo que o faz dentro do isolamento de uma app escapou dele por uma falha do Android, como fazem os exploits de root.",
+    ),
+  ],
+  [
+    /^Behavioural detection: no published indicator names this program\. Android's own programs/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra este programa. Los programas de Android se ejecutan desde sus particiones de solo lectura; los implantes colocados con exploits de root, como el de Predator, se ejecutaban desde carpetas escribibles como esta.",
+      "Behavioural detection: no published indicator names this program. Android’s own programs run from its read-only partitions; implants planted through root exploits, such as Predator’s, ran from writable folders like this one.",
+      "Détection comportementale : aucun indicateur publié ne cite ce programme. Les programmes d’Android s’exécutent depuis ses partitions en lecture seule ; les implants posés par des exploits root, comme celui de Predator, tournaient depuis des dossiers inscriptibles comme celui-ci.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt dieses Programm. Androids eigene Programme laufen aus seinen schreibgeschützten Partitionen; über Root-Exploits platzierte Implantate wie das von Predator liefen aus beschreibbaren Ordnern wie diesem.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questo programma. I programmi di Android vengono eseguiti dalle sue partizioni di sola lettura; gli impianti piazzati con exploit di root, come quello di Predator, venivano eseguiti da cartelle scrivibili come questa.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia este programa. Os programas do Android são executados a partir das suas partições só de leitura; os implantes colocados com exploits de root, como o do Predator, eram executados a partir de pastas graváveis como esta.",
+    ),
+  ],
+  [
+    /^Review point: developers and some tools run programs this way from a computer/,
+    t(
+      "Punto a revisar: los desarrolladores y algunas herramientas ejecutan programas así desde un ordenador. Alguien con acceso al móvil también puede hacerlo, para vigilarlo o para dar más permisos a una app.",
+      "Point to review: developers and some tools run programs this way from a computer. Someone with access to the phone can do it too, to watch it or to give an app more permissions.",
+      "Point à vérifier : les développeurs et certains outils lancent ainsi des programmes depuis un ordinateur. Quelqu’un ayant accès au téléphone peut aussi le faire, pour le surveiller ou donner plus de permissions à une application.",
+      "Zu prüfender Punkt: Entwickler und manche Tools starten so Programme von einem Computer aus. Jemand mit Zugang zum Gerät kann das auch, um es zu überwachen oder einer App mehr Berechtigungen zu geben.",
+      "Punto da verificare: gli sviluppatori e alcuni strumenti avviano così programmi da un computer. Anche qualcuno con accesso al telefono può farlo, per sorvegliarlo o per dare più permessi a un’app.",
+      "Ponto a rever: os programadores e algumas ferramentas executam programas assim a partir de um computador. Alguém com acesso ao telemóvel também o pode fazer, para o vigiar ou dar mais permissões a uma app.",
+    ),
+  ],
+  [
+    /^Review point: only apps signed with the phone maker's own key/,
+    t(
+      "Punto a revisar: solo las apps firmadas con la clave del propio fabricante pueden hacerlo. Algunos fabricantes instalan así sus apps; estas claves también se han filtrado y han firmado malware que luego controla el móvil.",
+      "Point to review: only apps signed with the phone maker’s own key can do this. Some makers install their apps this way; such keys have also leaked and signed malware that then controls the phone.",
+      "Point à vérifier : seules les applications signées avec la clé du fabricant peuvent le faire. Certains fabricants installent ainsi leurs applications ; ces clés ont aussi fuité et signé des logiciels malveillants qui contrôlent ensuite le téléphone.",
+      "Zu prüfender Punkt: Nur mit dem eigenen Schlüssel des Herstellers signierte Apps können das. Manche Hersteller installieren so ihre Apps; solche Schlüssel sind auch durchgesickert und haben Schadsoftware signiert, die dann das Gerät steuert.",
+      "Punto da verificare: solo le app firmate con la chiave del produttore possono farlo. Alcuni produttori installano così le loro app; queste chiavi sono anche trapelate e hanno firmato malware che poi controlla il telefono.",
+      "Ponto a rever: só as apps assinadas com a chave do próprio fabricante o podem fazer. Alguns fabricantes instalam assim as suas apps; estas chaves também foram divulgadas e assinaram malware que depois controla o telemóvel.",
+    ),
+  ],
+  [
+    /^Do not reset the phone yet: preserve the report, keep the phone away/,
+    t(
+      "No restablezcas el móvil todavía: conserva el informe, mantén el móvil lejos de conversaciones delicadas y contacta con un especialista en respuesta a incidentes o una organización de apoyo a personas vigiladas.",
+      "Do not reset the phone yet: keep the report, keep the phone away from sensitive conversations and contact an incident responder or an organisation that supports people under surveillance.",
+      "Ne réinitialisez pas encore le téléphone : conservez le rapport, tenez le téléphone à l’écart des conversations sensibles et contactez un spécialiste de la réponse aux incidents ou une association d’aide aux personnes surveillées.",
+      "Setzen Sie das Gerät noch nicht zurück: Bewahren Sie den Bericht auf, halten Sie das Gerät von vertraulichen Gesprächen fern und wenden Sie sich an Fachleute für Vorfallsreaktion oder eine Hilfsorganisation für Überwachte.",
+      "Non ripristinare ancora il telefono: conserva il rapporto, tieni il telefono lontano dalle conversazioni delicate e contatta uno specialista di risposta agli incidenti o un’organizzazione di supporto alle persone sorvegliate.",
+      "Não reponha o telemóvel ainda: guarde o relatório, mantenha o telemóvel longe de conversas sensíveis e contacte um especialista em resposta a incidentes ou uma organização de apoio a pessoas vigiadas.",
+    ),
+  ],
+  [
+    /^If you do not recognise it, ask an expert to review the phone before you keep using it/,
+    t(
+      "Si no lo reconoces, pide a un experto que revise el móvil antes de seguir usándolo para comunicaciones delicadas.",
+      "If you do not recognise it, ask an expert to review the phone before you keep using it for sensitive communication.",
+      "Si vous ne le reconnaissez pas, faites examiner le téléphone par un expert avant de continuer à l’utiliser pour des échanges sensibles.",
+      "Wenn Sie es nicht kennen, lassen Sie das Gerät prüfen, bevor Sie es weiter für vertrauliche Kommunikation nutzen.",
+      "Se non lo riconosci, fai esaminare il telefono da un esperto prima di continuare a usarlo per comunicazioni delicate.",
+      "Se não o reconhece, peça a um especialista que reveja o telemóvel antes de continuar a usá-lo para comunicações sensíveis.",
+    ),
+  ],
+  [
     /^The system log of the sysdiagnose was read in part: it was larger than the analysis limits or partly unreadable\. Programs that ran only in the unread part were not checked\.$/,
     t(
       "El registro del sistema del sysdiagnose se leyó en parte: superaba los límites del análisis o una parte no se podía leer. Los programas que solo aparecen en la parte no leída no se revisaron.",
@@ -513,7 +678,7 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
     ),
   ],
   [
-    /^Behavioural detection: no published indicator names this process/,
+    /^Behavioural detection: no published indicator names this process\. Pegasus ran/,
     t(
       "Detección por comportamiento: ningún indicador publicado nombra este proceso. Pegasus se ejecutó desde carpetas así, y las herramientas de jailbreak también pueden hacerlo. Un iPhone con jailbreak pierde además las protecciones que frenan al spyware.",
       "Behavioural detection: no published indicator names this process. Pegasus ran from such folders, and jailbreak tools can too. A jailbroken iPhone also loses the protections that keep spyware out.",
@@ -582,6 +747,215 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
 
 /** Phrases that Enigm composes into evidence lines, longest first. */
 export const FRAGMENTS: Array<[string, T]> = [
+  [
+    "a debugger had taken control of it, which iOS allows only for apps in development",
+    t(
+      "un depurador había tomado su control, algo que iOS solo permite con apps en desarrollo",
+      "a debugger had taken control of it, which iOS allows only for apps in development",
+      "un débogueur en avait pris le contrôle, ce qu’iOS ne permet que pour les applications en développement",
+      "ein Debugger hatte ihn übernommen, was iOS nur bei Apps in Entwicklung erlaubt",
+      "un debugger ne aveva preso il controllo, cosa che iOS consente solo alle app in sviluppo",
+      "um depurador tinha tomado o seu controlo, algo que o iOS só permite em apps em desenvolvimento",
+    ),
+  ],
+  [
+    "it was signed ad hoc, without a certificate, which iOS allows only for its own system",
+    t(
+      "estaba firmado ad hoc, sin certificado, algo que iOS solo permite a su propio sistema",
+      "it was signed ad hoc, without a certificate, which iOS allows only for its own system",
+      "il était signé ad hoc, sans certificat, ce qu’iOS ne permet qu’à son propre système",
+      "er war ad hoc signiert, ohne Zertifikat, was iOS nur seinem eigenen System erlaubt",
+      "era firmato ad hoc, senza certificato, cosa che iOS consente solo al proprio sistema",
+      "estava assinado ad hoc, sem certificado, algo que o iOS só permite ao seu próprio sistema",
+    ),
+  ],
+  [
+    "its code no longer matched its signature, yet it kept running",
+    t(
+      "su código ya no coincidía con su firma y aun así siguió ejecutándose",
+      "its code no longer matched its signature, yet it kept running",
+      "son code ne correspondait plus à sa signature, et il a continué de tourner",
+      "sein Code passte nicht mehr zu seiner Signatur, und er lief trotzdem weiter",
+      "il suo codice non corrispondeva più alla firma, eppure ha continuato a funzionare",
+      "o seu código já não correspondia à assinatura e mesmo assim continuou a correr",
+    ),
+  ],
+  [
+    "the kernel's code-signing enforcement was off for it",
+    t(
+      "la verificación de firmas de código del núcleo estaba desactivada para él",
+      "the kernel’s code-signing enforcement was off for it",
+      "le contrôle des signatures de code du noyau était désactivé pour lui",
+      "die Codesignaturprüfung des Kernels war für ihn ausgeschaltet",
+      "il controllo delle firme di codice del kernel era disattivato per lui",
+      "a verificação de assinaturas de código do kernel estava desativada para ele",
+    ),
+  ],
+  [
+    ": an Apple process was running code that is in none of the programs and libraries it had loaded",
+    t(
+      ": un proceso de Apple ejecutaba código que no está en ninguno de los programas y bibliotecas que había cargado",
+      ": an Apple process was running code that is in none of the programs and libraries it had loaded",
+      " : un processus d’Apple exécutait du code qui ne se trouve dans aucun des programmes et bibliothèques qu’il avait chargés",
+      ": ein Apple-Prozess führte Code aus, der in keinem der Programme und Bibliotheken steht, die er geladen hatte",
+      ": un processo di Apple eseguiva codice che non si trova in nessuno dei programmi e delle librerie che aveva caricato",
+      ": um processo da Apple executava código que não está em nenhum dos programas e bibliotecas que tinha carregado",
+    ),
+  ],
+  [
+    ": an app signed for development was running; such apps are installed from a computer, not from the App Store",
+    t(
+      ": se estaba ejecutando una app firmada para desarrollo; estas apps se instalan desde un ordenador, no desde la App Store",
+      ": an app signed for development was running; such apps are installed from a computer, not from the App Store",
+      " : une application signée pour le développement était en cours d’exécution ; ces applications s’installent depuis un ordinateur, pas depuis l’App Store",
+      ": eine für die Entwicklung signierte App lief; solche Apps werden von einem Computer installiert, nicht aus dem App Store",
+      ": era in esecuzione un’app firmata per lo sviluppo; queste app si installano da un computer, non dall’App Store",
+      ": estava em execução uma app assinada para desenvolvimento; estas apps são instaladas a partir de um computador, não da App Store",
+    ),
+  ],
+  [
+    ": an app that is not Apple's ran with the signature of Apple's own system",
+    t(
+      ": una app que no es de Apple se ejecutó con la firma del propio sistema de Apple",
+      ": an app that is not Apple’s ran with the signature of Apple’s own system",
+      " : une application qui n’est pas d’Apple a tourné avec la signature du système d’Apple",
+      ": eine App, die nicht von Apple ist, lief mit der Signatur von Apples eigenem System",
+      ": un’app che non è di Apple è stata eseguita con la firma del sistema di Apple",
+      ": uma app que não é da Apple foi executada com a assinatura do próprio sistema da Apple",
+    ),
+  ],
+  [
+    ": a program copied to the phone was running with the access of USB debugging, from ",
+    t(
+      ": un programa copiado al móvil se estaba ejecutando con el acceso de la depuración USB, desde ",
+      ": a program copied to the phone was running with the access of USB debugging, from ",
+      " : un programme copié sur le téléphone tournait avec l’accès du débogage USB, depuis ",
+      ": ein auf das Gerät kopiertes Programm lief mit den Rechten des USB-Debuggings, aus ",
+      ": un programma copiato sul telefono era in esecuzione con l’accesso del debug USB, ",
+      ": um programa copiado para o telemóvel estava em execução com o acesso da depuração USB, a partir ",
+    ),
+  ],
+  [
+    "the system volume was mounted writable, which only a jailbreak does",
+    t(
+      "el volumen del sistema estaba montado con escritura, algo que solo hace un jailbreak",
+      "the system volume was mounted writable, which only a jailbreak does",
+      "le volume système était monté en écriture, ce que seul un jailbreak fait",
+      "das Systemvolume war beschreibbar eingebunden, was nur ein Jailbreak tut",
+      "il volume di sistema era montato in scrittura, cosa che fa solo un jailbreak",
+      "o volume do sistema estava montado com escrita, algo que só um jailbreak faz",
+    ),
+  ],
+  [
+    "the system volume was not sealed, which only a jailbreak does",
+    t(
+      "el volumen del sistema no estaba sellado, algo que solo hace un jailbreak",
+      "the system volume was not sealed, which only a jailbreak does",
+      "le volume système n’était pas scellé, ce que seul un jailbreak fait",
+      "das Systemvolume war nicht versiegelt, was nur ein Jailbreak tut",
+      "il volume di sistema non era sigillato, cosa che fa solo un jailbreak",
+      "o volume do sistema não estava selado, algo que só um jailbreak faz",
+    ),
+  ],
+  [
+    "; App Store apps cannot start other programs",
+    t(
+      "; las apps de la App Store no pueden iniciar otros programas",
+      "; App Store apps cannot start other programs",
+      " ; les applications de l’App Store ne peuvent pas lancer d’autres programmes",
+      "; App-Store-Apps können keine anderen Programme starten",
+      "; le app dell’App Store non possono avviare altri programmi",
+      "; as apps da App Store não podem iniciar outros programas",
+    ),
+  ],
+  [
+    ", where iOS and App Store apps never keep code",
+    t(
+      ", donde iOS y las apps de la App Store nunca guardan código",
+      ", where iOS and App Store apps never keep code",
+      ", où iOS et les apps de l’App Store ne gardent jamais de code",
+      ", wo iOS und App-Store-Apps nie Code ablegen",
+      ", dove iOS e le app dell’App Store non tengono mai codice",
+      ", onde o iOS e as apps da App Store nunca guardam código",
+    ),
+  ],
+  [
+    "a superuser (root) service was running: ",
+    t(
+      "se estaba ejecutando un servicio de superusuario (root): ",
+      "a superuser (root) service was running: ",
+      "un service superutilisateur (root) tournait : ",
+      "ein Superuser-Dienst (Root) lief: ",
+      "era in esecuzione un servizio di superutente (root): ",
+      "estava em execução um serviço de superutilizador (root): ",
+    ),
+  ],
+  [
+    "an app's private folder",
+    t(
+      "la carpeta privada de una app",
+      "an app’s private folder",
+      "le dossier privé d’une application",
+      "dem privaten Ordner einer App",
+      "dalla cartella privata di un’app",
+      "da pasta privada de uma app",
+    ),
+  ],
+  [
+    "the temporary folder of USB debugging",
+    t(
+      "la carpeta temporal de la depuración USB",
+      "the temporary folder of USB debugging",
+      "le dossier temporaire du débogage USB",
+      "dem temporären Ordner des USB-Debuggings",
+      "dalla cartella temporanea del debug USB",
+      "da pasta temporária da depuração USB",
+    ),
+  ],
+  [
+    "shared storage, which apps can write",
+    t(
+      "el almacenamiento compartido, donde pueden escribir las apps",
+      "shared storage, which apps can write",
+      "le stockage partagé, où les applications peuvent écrire",
+      "dem gemeinsamen Speicher, in den Apps schreiben können",
+      "dall’archivio condiviso, dove le app possono scrivere",
+      "do armazenamento partilhado, onde as apps podem escrever",
+    ),
+  ],
+  [
+    "a library was loaded from ",
+    t(
+      "se cargó una biblioteca desde ",
+      "a library was loaded from ",
+      "une bibliothèque a été chargée depuis ",
+      "eine Bibliothek wurde geladen aus ",
+      "è stata caricata una libreria da ",
+      "foi carregada uma biblioteca a partir de ",
+    ),
+  ],
+  [
+    ": started by the app ",
+    t(
+      ": iniciado por la app ",
+      ": started by the app ",
+      " : lancé par l’application ",
+      ": gestartet von der App ",
+      ": avviato dall’app ",
+      ": iniciado pela app ",
+    ),
+  ],
+  [
+    "; loaded by ",
+    t(
+      "; cargada por ",
+      "; loaded by ",
+      " ; chargée par ",
+      "; geladen von ",
+      "; caricata da ",
+      "; carregada por ",
+    ),
+  ],
   [
     "signing certificate of ",
     t(
@@ -1423,6 +1797,83 @@ const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];
  *  Applied before FRAGMENTS, which then translate the phrases around them. */
 export const PATTERNS: Array<[RegExp, T]> = [
   [
+    /, seen in (\d+) stack frame\(s\)/,
+    t(
+      ", visto en {1?un marco de pila|$1 marcos de pila}",
+      ", seen in {1?one stack frame|$1 stack frames}",
+      ", vu dans {1?une trame de pile|$1 trames de pile}",
+      ", gesehen in {1?einem Stack-Frame|$1 Stack-Frames}",
+      ", visto in {1?un frame dello stack|$1 frame dello stack}",
+      ", visto em {1?um quadro da pilha|$1 quadros da pilha}",
+    ),
+  ],
+  [
+    /: crashed with a pointer authentication failure on (\S+)/,
+    t(
+      ": falló por un error de autenticación de punteros el $1",
+      ": crashed with a pointer authentication failure on $1",
+      " : a planté sur un échec d’authentification de pointeur le $1",
+      ": stürzte am $1 mit einem Fehler der Zeigerauthentifizierung ab",
+      ": si è arrestato per un errore di autenticazione dei puntatori il $1",
+      ": falhou por um erro de autenticação de ponteiros em $1",
+    ),
+  ],
+  [
+    /: crashed with a pointer authentication failure$/,
+    t(
+      ": falló por un error de autenticación de punteros",
+      ": crashed with a pointer authentication failure",
+      " : a planté sur un échec d’authentification de pointeur",
+      ": stürzte mit einem Fehler der Zeigerauthentifizierung ab",
+      ": si è arrestato per un errore di autenticazione dei puntatori",
+      ": falhou por um erro de autenticação de ponteiros",
+    ),
+  ],
+  [
+    /the kernel's code-signing protections were off for (\d+) process\(es\)/,
+    t(
+      "las protecciones de firma de código del núcleo estaban desactivadas en {1?un proceso|$1 procesos}",
+      "the kernel’s code-signing protections were off for {1?one process|$1 processes}",
+      "les protections de signature de code du noyau étaient désactivées pour {1?un processus|$1 processus}",
+      "die Codesignatur-Schutzmechanismen des Kernels waren für {1?einen Prozess|$1 Prozesse} ausgeschaltet",
+      "le protezioni di firma del codice del kernel erano disattivate per {1?un processo|$1 processi}",
+      "as proteções de assinatura de código do kernel estavam desativadas em {1?um processo|$1 processos}",
+    ),
+  ],
+  [
+    /: a process ran as root, the system administrator, inside an app's sandbox \(([^)]+)\), which Android never allows/,
+    t(
+      ": un proceso se ejecutó como root, el administrador del sistema, dentro del aislamiento de una app ($1), algo que Android nunca permite",
+      ": a process ran as root, the system administrator, inside an app’s sandbox ($1), which Android never allows",
+      " : un processus a tourné en root, l’administrateur du système, dans le bac à sable d’une application ($1), ce qu’Android ne permet jamais",
+      ": ein Prozess lief als Root, der Systemadministrator, in der Sandbox einer App ($1), was Android nie erlaubt",
+      ": un processo è stato eseguito come root, l’amministratore del sistema, nella sandbox di un’app ($1), cosa che Android non consente mai",
+      ": um processo foi executado como root, o administrador do sistema, dentro do isolamento de uma app ($1), algo que o Android nunca permite",
+    ),
+  ],
+  [
+    /: a system process \(([^,]+), user ([^)]+)\) ran a program from (.+?), where Android keeps no system code/,
+    t(
+      ": un proceso del sistema ($1, usuario $2) ejecutó un programa desde $3, donde Android no guarda código del sistema",
+      ": a system process ($1, user $2) ran a program from $3, where Android keeps no system code",
+      " : un processus système ($1, utilisateur $2) a lancé un programme depuis $3, où Android ne garde aucun code système",
+      ": ein Systemprozess ($1, Nutzer $2) startete ein Programm aus $3, wo Android keinen Systemcode ablegt",
+      ": un processo di sistema ($1, utente $2) ha eseguito un programma $3, dove Android non tiene codice di sistema",
+      ": um processo do sistema ($1, utilizador $2) executou um programa a partir $3, onde o Android não guarda código do sistema",
+    ),
+  ],
+  [
+    /: an app installed outside the system runs with the identity of Android's own system \(user ID (\d+)\)/,
+    t(
+      ": una app instalada fuera del sistema se ejecuta con la identidad del propio Android (ID de usuario $1)",
+      ": an app installed outside the system runs with the identity of Android’s own system (user ID $1)",
+      " : une application installée hors du système s’exécute avec l’identité d’Android lui-même (identifiant utilisateur $1)",
+      ": eine außerhalb des Systems installierte App läuft mit der Identität von Android selbst (Benutzer-ID $1)",
+      ": un’app installata fuori dal sistema viene eseguita con l’identità di Android stesso (ID utente $1)",
+      ": uma app instalada fora do sistema é executada com a identidade do próprio Android (ID de utilizador $1)",
+    ),
+  ],
+  [
     /wrote (\d+) entries to the system log from (\S+) to (\S+)/,
     t(
       "escribió $1 {1?entrada|entradas} en el registro del sistema entre $2 y $3",
@@ -1731,6 +2182,67 @@ export function translateFragments(value: string, language: Language) {
 type Detail = [RegExp, T];
 /** Check details of the new engines; {n} are the captured numbers. */
 export const EXTRA_DETAILS: Record<string, Detail[]> = {
+  ios_code_integrity: [
+    [
+      /^(\d+) running processes checked: their code signature, which process started each one, the code (\d+) of them were running and the (\d+) libraries they had loaded\. (\d+) sign\(s\) of code that is neither Apple's nor an installed app's\./,
+      t(
+        "{0} {0?proceso en ejecución revisado|procesos en ejecución revisados}: su firma de código, qué proceso inició cada uno, el código que ejecutaban {1} de ellos y {2} {2?biblioteca cargada|bibliotecas cargadas}. {3} {3?indicio|indicios} de código que no es de Apple ni de una app instalada.",
+        "{0} running {0?process|processes} checked: code signature, which process started each one, the code {1} of them were running and the {2} {2?library|libraries} they had loaded. {3} {3?sign|signs} of code that is neither Apple’s nor an installed app’s.",
+        "{0} processus en cours {0?vérifié|vérifiés} : signature du code, processus qui a lancé chacun, code qu’exécutaient {1} d’entre eux et {2} {2?bibliothèque chargée|bibliothèques chargées}. {3} {3?indice|indices} de code qui n’est ni d’Apple ni d’une application installée.",
+        "{0} {0?laufender Prozess|laufende Prozesse} geprüft: Codesignatur, welcher Prozess jeden gestartet hat, der Code, den {1} davon ausführten, und {2} {2?geladene Bibliothek|geladene Bibliotheken}. {3} {3?Hinweis|Hinweise} auf Code, der weder von Apple noch von einer installierten App stammt.",
+        "{0} {0?processo in esecuzione controllato|processi in esecuzione controllati}: firma del codice, quale processo ha avviato ciascuno, il codice che {1} di essi eseguivano e {2} {2?libreria caricata|librerie caricate}. {3} {3?indizio|indizi} di codice che non è né di Apple né di un’app installata.",
+        "{0} {0?processo em execução verificado|processos em execução verificados}: assinatura de código, que processo iniciou cada um, o código que {1} deles executavam e {2} {2?biblioteca carregada|bibliotecas carregadas}. {3} {3?indício|indícios} de código que não é da Apple nem de uma app instalada.",
+      ),
+    ],
+  ],
+  ios_system_volume: [
+    [
+      /^The system volume was sealed and read-only/,
+      t(
+        "El volumen del sistema estaba sellado y en solo lectura, como en todo iPhone sin modificar.",
+        "The system volume was sealed and read-only, as on every unmodified iPhone.",
+        "Le volume système était scellé et en lecture seule, comme sur tout iPhone non modifié.",
+        "Das Systemvolume war versiegelt und schreibgeschützt, wie auf jedem unveränderten iPhone.",
+        "Il volume di sistema era sigillato e in sola lettura, come su ogni iPhone non modificato.",
+        "O volume do sistema estava selado e só de leitura, como em qualquer iPhone não modificado.",
+      ),
+    ],
+    [
+      /^The system volume was modified/,
+      t(
+        "El volumen del sistema estaba modificado: no estaba sellado y en solo lectura.",
+        "The system volume was modified: it was not sealed and read-only.",
+        "Le volume système était modifié : il n’était pas scellé et en lecture seule.",
+        "Das Systemvolume war verändert: Es war nicht versiegelt und schreibgeschützt.",
+        "Il volume di sistema era modificato: non era sigillato e in sola lettura.",
+        "O volume do sistema estava modificado: não estava selado e só de leitura.",
+      ),
+    ],
+  ],
+  android_running_processes: [
+    [
+      /^(\d+) running processes checked for root inside an app's sandbox, programs run from writable storage and superuser services; (\d+) apps installed outside the system checked for the identity of Android's own system\. (\d+) sign\(s\) of a compromised system\./,
+      t(
+        "{0} {0?proceso en ejecución revisado|procesos en ejecución revisados} por si había root dentro del aislamiento de una app, programas ejecutados desde almacenamiento escribible o servicios de superusuario; {1} {1?app instalada|apps instaladas} fuera del sistema {1?revisada|revisadas} por si {1?tenía|tenían} la identidad del propio Android. {2} {2?indicio|indicios} de un sistema comprometido.",
+        "{0} running {0?process|processes} checked for root inside an app’s sandbox, programs run from writable storage and superuser services; {1} {1?app|apps} installed outside the system checked for the identity of Android’s own system. {2} {2?sign|signs} of a compromised system.",
+        "{0} processus en cours {0?vérifié|vérifiés} : root dans le bac à sable d’une application, programmes lancés depuis un stockage inscriptible et services superutilisateur ; {1} {1?application installée|applications installées} hors du système {1?vérifiée|vérifiées} pour l’identité d’Android lui-même. {2} {2?indice|indices} d’un système compromis.",
+        "{0} {0?laufender Prozess|laufende Prozesse} auf Root in der Sandbox einer App, Programme aus beschreibbarem Speicher und Superuser-Dienste geprüft; {1} außerhalb des Systems {1?installierte App|installierte Apps} auf die Identität von Android selbst geprüft. {2} {2?Hinweis|Hinweise} auf ein kompromittiertes System.",
+        "{0} {0?processo in esecuzione controllato|processi in esecuzione controllati} per root nella sandbox di un’app, programmi eseguiti da memoria scrivibile e servizi di superutente; {1} {1?app installata|app installate} fuori dal sistema {1?controllata|controllate} per l’identità di Android stesso. {2} {2?indizio|indizi} di un sistema compromesso.",
+        "{0} {0?processo em execução verificado|processos em execução verificados} quanto a root dentro do isolamento de uma app, programas executados a partir de armazenamento gravável e serviços de superutilizador; {1} {1?app instalada|apps instaladas} fora do sistema {1?verificada|verificadas} quanto à identidade do próprio Android. {2} {2?indício|indícios} de um sistema comprometido.",
+      ),
+    ],
+    [
+      /^The phone did not list its running processes/,
+      t(
+        "El móvil no mostró sus procesos en ejecución, así que no se revisaron.",
+        "The phone did not list its running processes, so they were not checked.",
+        "Le téléphone n’a pas listé ses processus en cours, ils n’ont donc pas été vérifiés.",
+        "Das Gerät hat seine laufenden Prozesse nicht aufgelistet, daher wurden sie nicht geprüft.",
+        "Il telefono non ha elencato i processi in esecuzione, quindi non sono stati controllati.",
+        "O telemóvel não listou os processos em execução, por isso não foram verificados.",
+      ),
+    ],
+  ],
   ios_unified_log: [
     [
       /^(\d+) programs that wrote (\d+) entries to the system log \((\d+) files; read in part, within the analysis limits\)/,

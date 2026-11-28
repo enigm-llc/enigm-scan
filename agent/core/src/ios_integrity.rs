@@ -1,0 +1,904 @@
+//! Signs that code which is neither Apple's nor an installed app's ran on an
+//! iPhone, read from its sysdiagnose. They follow from how iOS works, not from
+//! published indicators, so they also apply to spyware nobody has described:
+//!
+//! - every process is signed, and the kernel stops one whose code stops
+//!   matching its signature (`taskinfo.txt`: the signing state of each one);
+//! - App Store apps cannot start other programs (`taskinfo.txt`: the process
+//!   that started each one);
+//! - code runs only from Apple's system and from installed apps, and every
+//!   instruction a process runs lies in a program or library it has loaded
+//!   (`spindump-nosymbols.txt`: what each process was running, and the
+//!   libraries it had loaded, sampled for a few seconds);
+//! - the system volume is sealed and read-only (`mount.txt`).
+//!
+//! Exploits and implants break these rules: injected code runs outside every
+//! loaded image, implants run from data folders, a jailbreak unseals the
+//! system. Each rule was measured on ordinary phones, where none of them
+//! holds: they are reported as detections, except where an ordinary use (a
+//! developer's app, a jailbreak by the owner) explains them.
+use crate::{
+    ios_diagnostics::{finding, location, sealed, Location},
+    model::{bounded, Report},
+};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
+
+const MAX_TASKINFO_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_SPINDUMP_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_MOUNT_BYTES: u64 = 1024 * 1024;
+const MAX_PROCESSES: usize = 10_000;
+const MAX_IMAGES: usize = 2_000;
+
+// Code-signing flags of a process (XNU `cs_blobs.h`).
+const CS_VALID: u32 = 0x1;
+const CS_ADHOC: u32 = 0x2;
+const CS_GET_TASK_ALLOW: u32 = 0x4;
+const CS_HARD: u32 = 0x100;
+const CS_KILL: u32 = 0x200;
+const CS_ENFORCEMENT: u32 = 0x1000;
+const CS_PLATFORM_BINARY: u32 = 0x400_0000;
+const CS_DEBUGGED: u32 = 0x1000_0000;
+
+/// A running process as `taskinfo` describes it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Task {
+    pub name: String,
+    pub pid: u32,
+    /// The process that started it (1 is `launchd`).
+    pub parent: Option<u32>,
+    /// Code-signing flags; `None` when the line is missing or unreadable.
+    pub flags: Option<u32>,
+}
+impl Task {
+    fn has(&self, flag: u32) -> bool {
+        self.flags.is_some_and(|f| f & flag != 0)
+    }
+    fn platform(&self) -> bool {
+        self.has(CS_PLATFORM_BINARY)
+    }
+}
+
+/// `name [pid]`, possibly followed by the process's state, as in
+/// `TikTok [5736] (suspended)`. The name may itself contain brackets.
+fn name_and_pid(header: &str) -> Option<(&str, u32)> {
+    header.rmatch_indices(" [").find_map(|(at, _)| {
+        let rest = &header[at + 2..];
+        let end = rest.find(']')?;
+        let pid = rest[..end].parse().ok()?;
+        let after = rest[end + 1..].trim();
+        (after.is_empty() || (after.starts_with('(') && after.ends_with(')')))
+            .then_some((&header[..at], pid))
+    })
+}
+
+/// `taskinfo.txt`: one block per process, starting `process: "name" [pid]`,
+/// with `unique ID/version: 81 / 273, parent: 1 / 1 / 1` and
+/// `cs_flags (0x26003301): valid hard kill …` lines.
+pub fn parse_taskinfo(text: &str) -> Vec<Task> {
+    let mut tasks: Vec<Task> = Vec::new();
+    // Whether the lines read belong to the last process listed: those after
+    // a header that cannot be read belong to none.
+    let mut current = false;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("process: ") {
+            if tasks.len() >= MAX_PROCESSES {
+                break;
+            }
+            current = false;
+            let Some((name, pid)) = name_and_pid(rest.trim()) else {
+                continue;
+            };
+            tasks.push(Task {
+                name: bounded(name.trim_matches('"'), 200),
+                pid,
+                ..Task::default()
+            });
+            current = true;
+            continue;
+        }
+        let Some(task) = tasks.last_mut().filter(|_| current) else {
+            continue;
+        };
+        if line.starts_with("unique ID/version:") {
+            task.parent = line
+                .split_once("parent:")
+                .and_then(|(_, p)| p.split_whitespace().next())
+                .and_then(|p| p.parse().ok());
+        } else if let Some(rest) = line.strip_prefix("cs_flags (0x") {
+            task.flags = rest
+                .split_once(')')
+                .and_then(|(hex, _)| u32::from_str_radix(hex, 16).ok());
+        }
+    }
+    tasks
+}
+
+/// A process as the spindump sampled it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Sample {
+    pub name: String,
+    pub pid: u32,
+    pub path: Option<String>,
+    pub identifier: Option<String>,
+    /// Paths of the libraries it had loaded (programs and libraries whose
+    /// path the spindump names; it leaves many unnamed).
+    pub images: Vec<String>,
+    /// Frames it was running in user space that lie in no loaded image.
+    pub unbacked: u32,
+}
+
+/// The spindump's header: which iOS ran (`OS Version: iPhone OS 27.0 …`).
+pub fn spindump_ios_major(text: &str) -> Option<u32> {
+    text.lines()
+        .take(60)
+        .find_map(|l| l.strip_prefix("OS Version:"))
+        .and_then(|v| v.split_once(" OS ").map(|(_, rest)| rest))
+        .and_then(|v| v.split(['.', ' ']).next())
+        .and_then(|v| v.parse().ok())
+}
+
+/// `spindump-nosymbols.txt`: one block per process, starting at a
+/// `Process:          name [pid]` line, with `Path:` and `Identifier:`
+/// fields, its threads' frames (`8  ??? (Image + 123) [0x…]`, kernel frames
+/// marked `*`) and a `Binary Images:` list (`0x… - 0x… name <UUID> /path`).
+pub fn parse_spindump(text: &str) -> Vec<Sample> {
+    let mut samples: Vec<Sample> = Vec::new();
+    let mut in_images = false;
+    let mut current = false;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("Process:") {
+            in_images = false;
+            current = false;
+            if samples.len() >= MAX_PROCESSES {
+                break;
+            }
+            let Some((name, pid)) = name_and_pid(rest.trim()) else {
+                continue;
+            };
+            samples.push(Sample {
+                name: bounded(name, 200),
+                pid,
+                ..Sample::default()
+            });
+            current = true;
+            continue;
+        }
+        let Some(sample) = samples.last_mut().filter(|_| current) else {
+            continue;
+        };
+        if let Some(path) = line.strip_prefix("Path:") {
+            let path = path.trim();
+            if path.starts_with('/') {
+                sample.path = Some(bounded(path, 1024));
+            }
+        } else if let Some(id) = line.strip_prefix("Identifier:") {
+            sample.identifier = Some(bounded(id.trim(), 255));
+        } else if line.trim_start().starts_with("Binary Images:") {
+            in_images = true;
+        } else if line.trim().is_empty() {
+            in_images = false;
+        } else if in_images {
+            // Kernel images are marked `*`; images without a path are many
+            // and ordinary (the spindump does not name every image).
+            let entry = line.trim_start();
+            if entry.starts_with('*') || sample.images.len() >= MAX_IMAGES {
+                continue;
+            }
+            if let Some(path) = entry
+                .split_once('>')
+                .map(|(_, rest)| rest.trim())
+                .filter(|p| p.starts_with('/'))
+            {
+                sample.images.push(bounded(path, 1024));
+            }
+        } else if unbacked_frame(line) {
+            sample.unbacked += 1;
+        }
+    }
+    samples
+}
+/// A user-space frame that lies in no loaded image: `8  ??? [0x1a2b3c]`.
+/// Frames in an image read `??? (Name + 12) [0x…]` or `??? (<UUID> + 12)
+/// [0x…]`; kernel frames start with `*`.
+fn unbacked_frame(line: &str) -> bool {
+    let frame = line.trim_start();
+    let Some(rest) = frame
+        .split_once(char::is_whitespace)
+        .filter(|(count, _)| !count.is_empty() && count.bytes().all(|c| c.is_ascii_digit()))
+        .map(|(_, rest)| rest.trim_start())
+    else {
+        return false;
+    };
+    let Some(address) = rest
+        .strip_prefix("??? [0x")
+        .and_then(|a| a.split(']').next())
+    else {
+        return false;
+    };
+    // An address of zero ends a broken stack walk; it is not code.
+    u64::from_str_radix(address, 16).is_ok_and(|a| a >= 0x1000)
+}
+
+/// One line of `mount.txt`: `/dev/disk2s1 on / (apfs, sealed, local, read-only)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mount {
+    pub point: String,
+    pub options: Vec<String>,
+}
+pub fn parse_mounts(text: &str) -> Vec<Mount> {
+    text.lines()
+        .take(500)
+        .filter_map(|line| {
+            let (rest, options) = line.trim_end().strip_suffix(')')?.rsplit_once(" (")?;
+            let (_, point) = rest.split_once(" on ")?;
+            Some(Mount {
+                point: bounded(point, 1024),
+                options: options.split(',').map(|o| o.trim().to_string()).collect(),
+            })
+        })
+        .collect()
+}
+
+/// WebKit's web content processes compile JavaScript to code at run time,
+/// which spindump shows outside every image.
+fn compiles_code(sample: &Sample) -> bool {
+    sample.name.contains("WebKit")
+        || sample.name.contains("WebContent")
+        || sample
+            .path
+            .as_deref()
+            .is_some_and(|p| p.contains("WebKit") || p.contains("WebContent"))
+}
+/// The same process in `taskinfo` and in the spindump: the same process ID
+/// and a name that agrees. The spindump may show an app's display name
+/// (`MobileTimer (Clock)`), or the name of the executable when `taskinfo`
+/// gives the service's (`com.apple.NeighborhoodActivityConduitService`).
+fn same_process(task: &Task, sample: &Sample) -> bool {
+    task.pid == sample.pid
+        && (task.name == sample.name
+            || sample
+                .name
+                .strip_prefix(task.name.as_str())
+                .is_some_and(|rest| rest.starts_with(" ("))
+            || task
+                .name
+                .strip_suffix(sample.name.as_str())
+                .is_some_and(|rest| rest.ends_with('.'))
+            || sample
+                .path
+                .as_deref()
+                .and_then(|p| p.rsplit('/').next())
+                .is_some_and(|executable| executable == task.name))
+}
+fn app_bundle(path: &str) -> Option<&str> {
+    let at = path.find(".app/")?;
+    path.starts_with("/private/var/containers/Bundle/Application/")
+        .then_some(&path[..at + 4])
+        .or_else(|| {
+            path.starts_with("/var/containers/Bundle/Application/")
+                .then_some(&path[..at + 4])
+        })
+}
+
+/// A library loaded from outside the system: the processes that loaded it
+/// and, from the system log, its entries and the first and last of them.
+#[derive(Default)]
+struct Loaded {
+    by: BTreeSet<String>,
+    logged: Option<(u64, String, String)>,
+}
+
+/// What the integrity checks found that belongs in the jailbreak finding,
+/// written by `ios_diagnostics`.
+#[derive(Debug, Default)]
+pub struct Outcome {
+    /// Facts that the system was modified, as for a jailbreak.
+    pub jailbreak: Vec<String>,
+    /// Programs that ran from a jailbreak's folders, seen here.
+    pub jailbreak_paths: Vec<String>,
+}
+
+/// Reads the integrity files of the sysdiagnose in `dir`, adds its findings
+/// and checks to `report`. `libraries` are the libraries the system log
+/// shows loaded from outside the system (path, the processes that loaded
+/// them, entries, first and last), `created` when the sysdiagnose was made,
+/// `jailbroken` whether programs ran from a jailbreak's folders.
+pub fn analyze(
+    dir: &Path,
+    report: &mut Report,
+    libraries: &[crate::unified::Library],
+    created: Option<String>,
+    jailbroken: bool,
+) -> Outcome {
+    let read =
+        |name: &str, limit: u64| crate::ios_diagnostics::read_bounded(&dir.join(name), limit);
+    let tasks = read("taskinfo.txt", MAX_TASKINFO_BYTES)
+        .map(|t| parse_taskinfo(&t))
+        .unwrap_or_default();
+    let spindump = read("spindump-nosymbols.txt", MAX_SPINDUMP_BYTES);
+    let samples = spindump.as_deref().map(parse_spindump).unwrap_or_default();
+    let ios = spindump.as_deref().and_then(spindump_ios_major);
+    let mounts = read("mount.txt", MAX_MOUNT_BYTES)
+        .map(|t| parse_mounts(&t))
+        .unwrap_or_default();
+    let mut outcome = Outcome::default();
+    let mut signs = 0usize;
+    let room = |report: &Report| report.findings.len() < 500;
+
+    // Where each process ran from: the spindump names it, by process ID.
+    let by_pid: BTreeMap<u32, &Sample> = samples.iter().map(|s| (s.pid, s)).collect();
+    let tasks_by_pid: BTreeMap<u32, &Task> = tasks.iter().map(|t| (t.pid, t)).collect();
+    // The same process in both lists (`same_process`): process IDs can be
+    // reused between the two samples.
+    let path_of = |task: &Task| {
+        by_pid
+            .get(&task.pid)
+            .filter(|s| same_process(task, s))
+            .and_then(|s| s.path.clone())
+    };
+    let subject = |what: &str| Some(bounded(&format!("process {what}"), 300));
+
+    // A jailbreak, seen anywhere, explains code-signing turned off: the
+    // owner may have done it, so it is one review point, not detections.
+    let jailbreak_folders = jailbroken
+        || samples
+            .iter()
+            .any(|s| s.images.iter().any(|i| location(i) == Location::Jailbreak))
+        || libraries
+            .iter()
+            .any(|l| location(&l.path) == Location::Jailbreak);
+    let root = mounts.iter().find(|m| m.point == "/");
+    let unsealed = root.is_some_and(|root| {
+        let has = |o: &str| root.options.iter().any(|x| x == o);
+        // Sealed since iOS 15: older versions do not say so.
+        !has("read-only") || (ios.is_some_and(|v| v >= 15) && !has("sealed"))
+    });
+    let mut unsigned: Vec<(String, Vec<&str>)> = Vec::new();
+    // Signing: on every iPhone the kernel enforces it for every process.
+    for task in &tasks {
+        let Some(flags) = task.flags else { continue };
+        // Zero is a process the kernel is still starting or ending.
+        if flags == 0 || task.pid == 0 || !room(report) {
+            continue;
+        }
+        let path = path_of(task);
+        let shown = path.clone().unwrap_or_else(|| task.name.clone());
+        if path
+            .as_deref()
+            .is_some_and(|p| location(p) == Location::Jailbreak)
+        {
+            continue;
+        }
+        // An app in development may be debugged from a computer, which
+        // turns these protections off for it: a review point, below.
+        if !task.platform() && task.has(CS_GET_TASK_ALLOW) {
+            continue;
+        }
+        let mut facts: Vec<&str> = Vec::new();
+        if !task.has(CS_VALID) {
+            facts.push("its code no longer matched its signature, yet it kept running");
+        }
+        if !(task.has(CS_HARD) && task.has(CS_KILL) && task.has(CS_ENFORCEMENT)) {
+            facts.push("the kernel's code-signing enforcement was off for it");
+        }
+        if task.has(CS_DEBUGGED) {
+            facts.push(
+                "a debugger had taken control of it, which iOS allows only for apps in development",
+            );
+        }
+        if task.has(CS_ADHOC) && path.as_deref().is_some_and(|p| !sealed(p)) {
+            facts.push("it was signed ad hoc, without a certificate, which iOS allows only for its own system");
+        }
+        if !facts.is_empty() {
+            unsigned.push((shown, facts));
+        }
+    }
+    if jailbreak_folders || unsealed {
+        if !unsigned.is_empty() {
+            outcome.jailbreak.push(format!(
+                "the kernel's code-signing protections were off for {} process(es)",
+                unsigned.len()
+            ));
+        }
+        unsigned.clear();
+    }
+    for (shown, facts) in unsigned.into_iter().take(20) {
+        if !room(report) {
+            break;
+        }
+        signs += 1;
+        let mut item = finding(
+            "enigm.behavior.ios_code_signing_bypassed",
+            "ios_code_signing_bypassed",
+            "high",
+            "medium",
+            &format!("{shown}: {}", facts.join("; ")),
+            created.clone(),
+            "Behavioural detection: no published indicator names this process. iOS stops any process whose code does not match its signature; only an exploit of the system, or a jailbreak, keeps such a process running.",
+            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
+        );
+        item.subject = subject(&shown);
+        report.findings.push(item);
+    }
+
+    // Programs started by an app: App Store apps cannot start others.
+    for task in &tasks {
+        let Some(parent) = task
+            .parent
+            .filter(|p| *p > 1)
+            .and_then(|p| tasks_by_pid.get(&p))
+        else {
+            continue;
+        };
+        if parent.platform() || parent.flags.is_none_or(|f| f == 0) || !room(report) {
+            continue;
+        }
+        let (Some(child_path), Some(parent_path)) = (path_of(task), path_of(parent)) else {
+            continue;
+        };
+        // Its own extension, inside its own bundle, is the app's business.
+        if app_bundle(&parent_path).is_some_and(|b| child_path.starts_with(b)) {
+            continue;
+        }
+        if location(&child_path) == Location::Jailbreak
+            || location(&parent_path) == Location::Jailbreak
+        {
+            outcome.jailbreak_paths.push(child_path);
+            continue;
+        }
+        signs += 1;
+        let mut item = finding(
+            "enigm.behavior.ios_process_started_by_app",
+            "ios_process_started_by_app",
+            "high",
+            "medium",
+            &format!("{child_path}: started by the app {parent_path}; App Store apps cannot start other programs"),
+            created.clone(),
+            "Behavioural detection: no published indicator names this process. Only Apple's system starts programs on an iPhone; an app that does has escaped the limits iOS sets for apps.",
+            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
+        );
+        item.subject = subject(&child_path);
+        report.findings.push(item);
+    }
+
+    // Apple's own signature on a program that is not Apple's.
+    let mut developer_apps: BTreeSet<String> = BTreeSet::new();
+    for task in &tasks {
+        let Some(sample) = by_pid.get(&task.pid).filter(|s| same_process(task, s)) else {
+            continue;
+        };
+        let Some(path) = sample.path.as_deref() else {
+            continue;
+        };
+        if !task.platform() && task.has(CS_GET_TASK_ALLOW) && app_bundle(path).is_some() {
+            developer_apps.insert(path.to_string());
+        }
+        if !task.platform() || app_bundle(path).is_none() || !room(report) {
+            continue;
+        }
+        let Some(identifier) = sample.identifier.as_deref() else {
+            continue;
+        };
+        if identifier.starts_with("com.apple.") {
+            continue;
+        }
+        signs += 1;
+        let mut item = finding(
+            "enigm.behavior.ios_app_with_system_signature",
+            "ios_code_signing_bypassed",
+            "high",
+            "medium",
+            &format!("{path} ({identifier}): an app that is not Apple's ran with the signature of Apple's own system"),
+            created.clone(),
+            "Behavioural detection: no published indicator names this app. Only Apple's system and Apple's own apps carry this signature; an app that has it was installed by exploiting iOS.",
+            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
+        );
+        item.subject = subject(path);
+        report.findings.push(item);
+    }
+
+    // Code running outside every program and library loaded: in memory
+    // no file on the phone holds, as code injected by an exploit is.
+    let platform = |sample: &Sample| match tasks_by_pid
+        .get(&sample.pid)
+        .filter(|t| same_process(t, sample))
+    {
+        Some(task) => task.platform(),
+        None => sample.path.as_deref().is_some_and(sealed),
+    };
+    for sample in samples.iter().filter(|s| s.unbacked > 0) {
+        if !platform(sample) || compiles_code(sample) || !room(report) {
+            continue;
+        }
+        let shown = sample.path.clone().unwrap_or_else(|| sample.name.clone());
+        signs += 1;
+        let mut item = finding(
+            "enigm.behavior.ios_code_outside_loaded_images",
+            "ios_injected_code",
+            "high",
+            "medium",
+            &format!(
+                "{shown}: an Apple process was running code that is in none of the programs and libraries it had loaded, seen in {} stack frame(s)",
+                sample.unbacked
+            ),
+            created.clone(),
+            "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
+            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
+        );
+        item.subject = subject(&shown);
+        report.findings.push(item);
+    }
+
+    // Libraries loaded from folders where iOS keeps no code.
+    let mut loaded: BTreeMap<String, Loaded> = BTreeMap::new();
+    let mut image_count: BTreeSet<&str> = BTreeSet::new();
+    for sample in &samples {
+        let by = sample.path.clone().unwrap_or_else(|| sample.name.clone());
+        for image in &sample.images {
+            image_count.insert(image);
+            if matches!(
+                location(image),
+                Location::Suspicious(_) | Location::Jailbreak
+            ) {
+                let entry = loaded.entry(image.clone()).or_default();
+                if entry.by.len() < 5 {
+                    entry.by.insert(by.clone());
+                }
+            }
+        }
+    }
+    for library in libraries {
+        if matches!(
+            location(&library.path),
+            Location::Suspicious(_) | Location::Jailbreak
+        ) {
+            let entry = loaded.entry(library.path.clone()).or_default();
+            for process in library.processes.iter().take(5) {
+                if entry.by.len() < 5 {
+                    entry.by.insert(process.clone());
+                }
+            }
+            entry.logged = Some((library.entries, library.first.clone(), library.last.clone()));
+        }
+    }
+    for (path, Loaded { by, logged }) in &loaded {
+        let what = match location(path) {
+            Location::Jailbreak => {
+                outcome.jailbreak_paths.push(path.clone());
+                continue;
+            }
+            Location::Suspicious(what) => what,
+            _ => continue,
+        };
+        if !room(report) {
+            break;
+        }
+        let mut facts = Vec::new();
+        if !by.is_empty() {
+            facts.push(format!(
+                "loaded by {}",
+                by.iter().cloned().collect::<Vec<_>>().join(", ")
+            ));
+        }
+        if let Some((entries, first, last)) = logged {
+            facts.push(format!(
+                "wrote {entries} entries to the system log from {first} to {last}"
+            ));
+        }
+        signs += 1;
+        let last = logged
+            .as_ref()
+            .map(|(_, _, last)| last.clone())
+            .or_else(|| created.clone());
+        let mut item = finding(
+            "enigm.behavior.ios_library_unusual_location",
+            "ios_injected_code",
+            "high",
+            "medium",
+            &format!(
+                "{path}: a library was loaded from {what}, where iOS and App Store apps never keep code; {}",
+                facts.join("; ")
+            ),
+            last,
+            "Behavioural detection: no published indicator names this library. Spyware that hides inside other processes loads its code from such folders; jailbreak tools can too.",
+            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
+        );
+        item.subject = Some(bounded(&format!("library {path}"), 300));
+        report.findings.push(item);
+    }
+
+    // Apps signed for development: installed from a computer.
+    for path in developer_apps.iter().take(20) {
+        if !room(report) {
+            break;
+        }
+        let mut item = finding(
+            "enigm.heuristic.ios_development_app",
+            "ios_development_app",
+            "medium",
+            "low",
+            &format!("{path}: an app signed for development was running; such apps are installed from a computer, not from the App Store"),
+            created.clone(),
+            "Review point: developers install their own apps this way, and some tools install apps from outside the App Store like this. Stalkerware installed by someone with access to the phone can arrive the same way.",
+            "If you did not install this app from a computer yourself, delete it and change your Apple Account password.",
+        );
+        item.subject = subject(path);
+        report.findings.push(item);
+    }
+
+    // The system volume: sealed and read-only on every unmodified iPhone.
+    if let Some(root) = root {
+        let has = |o: &str| root.options.iter().any(|x| x == o);
+        let mut changed = Vec::new();
+        if !has("read-only") {
+            changed.push("the system volume was mounted writable, which only a jailbreak does");
+        }
+        if ios.is_some_and(|v| v >= 15) && !has("sealed") {
+            changed.push("the system volume was not sealed, which only a jailbreak does");
+        }
+        // Before the signing fact, which follows from it.
+        for (at, fact) in changed.iter().enumerate() {
+            outcome.jailbreak.insert(at, fact.to_string());
+        }
+        report.check(
+            "ios_system_volume",
+            "completed",
+            if changed.is_empty() {
+                "The system volume was sealed and read-only, as on every unmodified iPhone."
+            } else {
+                "The system volume was modified: it was not sealed and read-only."
+            },
+        );
+    }
+    if !tasks.is_empty() || !samples.is_empty() {
+        report.check(
+            "ios_code_integrity",
+            "completed",
+            &format!(
+                "{} running processes checked: their code signature, which process started each one, the code {} of them were running and the {} libraries they had loaded. {signs} sign(s) of code that is neither Apple's nor an installed app's.",
+                tasks.len(),
+                samples.len(),
+                image_count.len()
+            ),
+        );
+    }
+    outcome
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TASKINFO: &str = "process: \"launchd\" [1]\nunique ID/version: 1 / 1, parent: 0 / 0 / 0\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\n\nprocess: \"Camera\" [700]\nunique ID/version: 700 / 9, parent: 1 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\n\nprocess: \"WhatsApp\" [800]\nunique ID/version: 800 / 3, parent: 1 / 1 / 1\ncs_flags (0x22007301): valid hard kill enforcement require_lv entitlements_validated dyld_platform signed\n\nprocess: \"ps\" [900]\nunique ID/version: 900 / 3, parent: 850 / 850 / 1\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\nprocess: \"sysdiagnosed\" [850]\nunique ID/version: 850 / 3, parent: 1 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\n";
+
+    fn spindump(extra: &str) -> String {
+        format!(
+            "Date/Time:        2026-11-28 16:59:35.167 +0100\nOS Version:       iPhone OS 27.0 (Build 24A437)\n\nProcess:          launchd [1]\nPath:             /sbin/launchd\n\n  Thread 0x1    8 samples\n  8  ??? (dyld + 21860) [0x184b6d564]\n   *8  ??? [0xfffffff0270b8ba0] (running)\n\n  Binary Images:\n           0x1020fc000 -                ???  launchd <4388D937-4D35-306E-AA1F-847581693329>  /sbin/launchd\n   *0xfffffe000ab7c000 - 0xfffffe000b46ffff  ??? (27.0.0) <99771081-F0A2-3AA5-A97F-3A3FCEE987C3>__TEXT_EXEC\n\nProcess:          Camera [700]\nPath:             /private/var/containers/Bundle/Application/AA/Camera.app/Camera\nIdentifier:       com.apple.camera\n\nProcess:          WhatsApp [800]\nPath:             /private/var/containers/Bundle/Application/BB/WhatsApp.app/WhatsApp\nIdentifier:       net.whatsapp.WhatsApp\n\n  Thread 0x2    8 samples\n  8  ??? (<4C4C4461-5555-3144-A1A6-644A00A41ED2> + 12) [0x10d084000]\n\n  Binary Images:\n           0x10d084000 -                ???  ??? <4C4C4461-5555-3144-A1A6-644A00A41ED2>\n           0x184b68000 -        0x184c1adef  dyld <CFC65043-D9C1-3C10-A176-4808DBD463B5>  /usr/lib/dyld\n\nProcess:          ps [900]\nPath:             /bin/ps\n\nProcess:          sysdiagnosed [850]\nPath:             /usr/libexec/sysdiagnosed\n{extra}"
+        )
+    }
+
+    fn run(
+        taskinfo: &str,
+        spindump: &str,
+        mounts: &str,
+        libraries: &[crate::unified::Library],
+    ) -> (Report, Outcome) {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("taskinfo.txt"), taskinfo).unwrap();
+        std::fs::write(dir.path().join("spindump-nosymbols.txt"), spindump).unwrap();
+        std::fs::write(dir.path().join("mount.txt"), mounts).unwrap();
+        let mut report = Report::new("ios", 1);
+        let outcome = analyze(
+            dir.path(),
+            &mut report,
+            libraries,
+            Some("2026-11-28T16:59:34Z".into()),
+            false,
+        );
+        (report, outcome)
+    }
+    const MOUNTS: &str = "com.apple.os.update-3ACF@/dev/disk2s1 on / (apfs, sealed, local, nosuid, read-only, journaled)\n/dev/disk2s2 on /private/var (apfs, local, nodev, nosuid, journaled, noatime, protect)\n";
+
+    #[test]
+    fn parses_the_files_of_a_real_sysdiagnose() {
+        let tasks = parse_taskinfo(TASKINFO);
+        assert_eq!(tasks.len(), 5);
+        assert_eq!(
+            tasks[0],
+            Task {
+                name: "launchd".into(),
+                pid: 1,
+                parent: Some(0),
+                flags: Some(0x2600_3301)
+            }
+        );
+        assert!(tasks[1].platform() && !tasks[2].platform());
+        assert_eq!(tasks[3].parent, Some(850));
+        let samples = parse_spindump(&spindump(""));
+        assert_eq!(spindump_ios_major(&spindump("")), Some(27));
+        assert_eq!(samples.len(), 5);
+        // The kernel frame and the kernel image are not the process's code;
+        // images the spindump leaves unnamed are ordinary.
+        assert_eq!(samples[0].unbacked, 0);
+        assert_eq!(samples[0].images, vec!["/sbin/launchd"]);
+        assert_eq!(samples[2].images, vec!["/usr/lib/dyld"]);
+        assert_eq!(
+            samples[2].identifier.as_deref(),
+            Some("net.whatsapp.WhatsApp")
+        );
+        let mounts = parse_mounts(MOUNTS);
+        assert_eq!(mounts[0].point, "/");
+        assert!(mounts[0].options.contains(&"sealed".to_string()));
+    }
+
+    #[test]
+    fn an_ordinary_phone_gives_no_finding() {
+        let (report, outcome) = run(TASKINFO, &spindump(""), MOUNTS, &[]);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        assert!(outcome.jailbreak.is_empty() && outcome.jailbreak_paths.is_empty());
+        let check = |id: &str| {
+            report
+                .checks
+                .iter()
+                .find(|c| c.id == id)
+                .map(|c| c.detail.clone())
+        };
+        assert!(check("ios_code_integrity")
+            .unwrap()
+            .starts_with("5 running processes checked"));
+        assert!(check("ios_code_integrity").unwrap().contains("0 sign(s)"));
+        assert!(check("ios_system_volume")
+            .unwrap()
+            .starts_with("The system volume was sealed"));
+    }
+
+    #[test]
+    fn detects_what_ios_never_allows() {
+        let taskinfo = format!(
+            "{TASKINFO}process: \"bh\" [901]\nunique ID/version: 901 / 3, parent: 800 / 800 / 1\ncs_flags (0x26003300): hard kill\nprocess: \"imagent\" [902]\nunique ID/version: 902 / 3, parent: 1 / 1 / 1\ncs_flags (0x36003301): valid hard kill debugged platform_binary\nprocess: \"Helper\" [903]\nunique ID/version: 903 / 3, parent: 1 / 1 / 1\ncs_flags (0x26003301): platform_binary\n"
+        );
+        let extra = "\nProcess:          bh [901]\nPath:             /private/var/tmp/bh\n\nProcess:          imagent [902]\nPath:             /System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent\n\n  Thread 0x3    8 samples\n  8  ??? (libsystem_pthread.dylib + 2332) [0x184c1b91c]\n    8  ??? [0x2a0c41000]\n      8  ??? [0x2a0c41010]\n\n  Binary Images:\n           0x184c1b000 -        0x184c26f7f  libsystem_pthread.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4731> /usr/lib/system/libsystem_pthread.dylib\n           0x2b0000000 -        0x2b0010000  libhide.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4732> /private/var/db/com.apple.xpc.roleaccountd.staging/libhide.dylib\n\nProcess:          Helper [903]\nPath:             /private/var/containers/Bundle/Application/CC/Helper.app/Helper\nIdentifier:       com.example.helper\n";
+        let libraries = [crate::unified::Library {
+            path: "/private/var/db/com.apple.xpc.roleaccountd.staging/libhide.dylib".into(),
+            processes: vec!["/usr/sbin/mediaserverd".into()],
+            entries: 40,
+            first: "2026-11-27T10:00:00Z".into(),
+            last: "2026-11-28T10:00:00Z".into(),
+        }];
+        let (report, _) = run(&taskinfo, &spindump(extra), MOUNTS, &libraries);
+        let rules: Vec<&str> = report.findings.iter().map(|f| f.rule.as_str()).collect();
+        for rule in [
+            "enigm.behavior.ios_code_signing_bypassed",
+            "enigm.behavior.ios_process_started_by_app",
+            "enigm.behavior.ios_app_with_system_signature",
+            "enigm.behavior.ios_code_outside_loaded_images",
+            "enigm.behavior.ios_library_unusual_location",
+        ] {
+            assert!(rules.contains(&rule), "{rule} missing from {rules:?}");
+        }
+        let evidence = |rule: &str| {
+            report
+                .findings
+                .iter()
+                .filter(|f| f.rule == rule)
+                .map(|f| f.evidence.as_str())
+                .collect::<Vec<_>>()
+        };
+        assert!(evidence("enigm.behavior.ios_code_signing_bypassed")
+            .iter()
+            .any(|e| e.starts_with("/private/var/tmp/bh: its code no longer matched")));
+        assert!(evidence("enigm.behavior.ios_code_signing_bypassed")
+            .iter()
+            .any(|e| e.contains("imagent: a debugger had taken control")));
+        assert_eq!(
+            evidence("enigm.behavior.ios_process_started_by_app"),
+            vec!["/private/var/tmp/bh: started by the app /private/var/containers/Bundle/Application/BB/WhatsApp.app/WhatsApp; App Store apps cannot start other programs"]
+        );
+        assert!(evidence("enigm.behavior.ios_code_outside_loaded_images")[0]
+            .ends_with("seen in 2 stack frame(s)"));
+        let library = evidence("enigm.behavior.ios_library_unusual_location")[0];
+        assert!(
+            library.contains("a library was loaded from a system database folder"),
+            "{library}"
+        );
+        assert!(library.contains("loaded by /System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent, /usr/sbin/mediaserverd"), "{library}");
+        assert!(library.contains(
+            "wrote 40 entries to the system log from 2026-11-27T10:00:00Z to 2026-11-28T10:00:00Z"
+        ));
+        // The finding about a process groups with others about it.
+        assert!(report.findings.iter().all(|f| f.subject.is_some()));
+    }
+
+    #[test]
+    fn a_developer_app_is_a_review_point_and_its_debugger_is_not_an_attack() {
+        let taskinfo = format!(
+            "{TASKINFO}process: \"MyApp\" [904]\nunique ID/version: 904 / 3, parent: 1 / 1 / 1\ncs_flags (0x30000005): valid get_task_allow debugged signed\n"
+        );
+        let extra = "\nProcess:          MyApp [904]\nPath:             /private/var/containers/Bundle/Application/DD/MyApp.app/MyApp\nIdentifier:       com.me.myapp\n";
+        let (report, _) = run(&taskinfo, &spindump(extra), MOUNTS, &[]);
+        let rules: Vec<&str> = report.findings.iter().map(|f| f.rule.as_str()).collect();
+        assert_eq!(rules, vec!["enigm.heuristic.ios_development_app"]);
+    }
+
+    #[test]
+    fn web_content_compiles_code_and_jailbreak_folders_go_to_the_jailbreak_finding() {
+        let taskinfo = format!(
+            "{TASKINFO}process: \"com.apple.WebKit.WebContent\" [905]\nunique ID/version: 905 / 3, parent: 1 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement platform_binary signed\nprocess: \"jbd\" [906]\nunique ID/version: 906 / 3, parent: 1 / 1 / 1\ncs_flags (0x36000003): valid adhoc debugged platform_binary signed\nprocess: \"SpringBoard\" [907]\nunique ID/version: 907 / 3, parent: 1 / 1 / 1\ncs_flags (0x36003301): valid hard kill enforcement debugged platform_binary signed\n"
+        );
+        let extra = "\nProcess:          com.apple.WebKit.WebContent [905]\nPath:             /private/preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc/com.apple.WebKit.WebContent\n\n  Thread 0x4    8 samples\n  8  ??? [0x2a0c41000]\n\nProcess:          jbd [906]\nPath:             /var/jb/basebin/jbd\n\n  Binary Images:\n           0x2b0000000 -        0x2b0010000  TweakInject.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4733> /var/jb/usr/lib/TweakInject.dylib\n";
+        let mounts = "/dev/disk0s1s8 on / (apfs, local, journaled)\n";
+        let (report, outcome) = run(&taskinfo, &spindump(extra), mounts, &[]);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        assert_eq!(
+            outcome.jailbreak_paths,
+            vec!["/var/jb/usr/lib/TweakInject.dylib"]
+        );
+        assert_eq!(
+            outcome.jailbreak,
+            vec![
+                "the system volume was mounted writable, which only a jailbreak does",
+                "the system volume was not sealed, which only a jailbreak does",
+                "the kernel's code-signing protections were off for 1 process(es)",
+            ]
+        );
+        let volume = report
+            .checks
+            .iter()
+            .find(|c| c.id == "ios_system_volume")
+            .unwrap();
+        assert!(volume.detail.starts_with("The system volume was modified"));
+    }
+
+    #[test]
+    fn reads_suspended_processes_and_never_gives_a_process_the_lines_of_another() {
+        assert_eq!(
+            name_and_pid("TikTok [5736] (suspended)"),
+            Some(("TikTok", 5736))
+        );
+        assert_eq!(
+            name_and_pid("TachyonJ2ktAbExperiment (Meet) [12]"),
+            Some(("TachyonJ2ktAbExperiment (Meet)", 12))
+        );
+        assert_eq!(name_and_pid("odd [name] [7]"), Some(("odd [name]", 7)));
+        assert_eq!(name_and_pid("x [7] trailing"), None);
+        let text = "Process:          launchd [1]\nPath:             /sbin/launchd\n\nProcess:          TikTok [5736] (suspended)\nPath:             /private/var/containers/Bundle/Application/A/TikTok.app/TikTok\nIdentifier:       com.zhiliaoapp.musically\n\nProcess:          broken header\nPath:             /private/var/tmp/x\nIdentifier:       com.x\n\n  Binary Images:\n           0x1 - 0x2  x <B8939ED8-A6EF-3354-B958-AC22F6FD4732> /private/var/tmp/x.dylib\n";
+        let samples = parse_spindump(text);
+        assert_eq!(samples.len(), 2);
+        assert_eq!(samples[0].path.as_deref(), Some("/sbin/launchd"));
+        assert_eq!(samples[0].identifier, None);
+        assert_eq!(samples[1].name, "TikTok");
+        assert_eq!(
+            samples[1].identifier.as_deref(),
+            Some("com.zhiliaoapp.musically")
+        );
+        assert!(samples[1].images.is_empty());
+        let tasks = parse_taskinfo("process: \"a\" [1]\ncs_flags (0x1): valid\nprocess: broken\ncs_flags (0x26003301): platform_binary\n");
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0].flags, Some(1));
+    }
+
+    #[test]
+    fn hostile_files_are_read_within_bounds() {
+        assert!(parse_taskinfo("process: \"x\" [notanumber]\ncs_flags (0xZZ): valid\n").is_empty());
+        let tasks = parse_taskinfo("process: \"x\" [5]\ncs_flags (0xZZ): valid\n");
+        assert_eq!(tasks[0].flags, None);
+        let many = "process: \"x\" [5]\n".repeat(MAX_PROCESSES + 10);
+        assert_eq!(parse_taskinfo(&many).len(), MAX_PROCESSES);
+        assert!(!unbacked_frame("  8  ??? [0x0]"));
+        assert!(!unbacked_frame("  *8  ??? [0x2a0c41000]"));
+        assert!(!unbacked_frame("  <patched truncated backtrace>"));
+        assert!(unbacked_frame("      8  ??? [0x2a0c41000]"));
+        assert!(parse_mounts("garbage\n( on )\n").is_empty());
+        // Unknown flags are not judged.
+        let (report, _) = run(
+            "process: \"x\" [5]\nunique ID/version: 5 / 1, parent: 1 / 1 / 1\n",
+            "",
+            "",
+            &[],
+        );
+        assert!(report.findings.is_empty());
+    }
+}

@@ -917,6 +917,7 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) -> BTreeSet<String> {
         report.findings.push(item);
     }
     integrity(inventory, report);
+    crate::android_processes::analyze(inventory, report);
     let (detail, status) = coverage(inventory);
     report.check(
         "android_behavior",
@@ -940,6 +941,12 @@ fn integrity(inventory: &Inventory, report: &mut Report) {
             "superuser (root) binaries present: {}",
             inventory.su_paths.join(", ")
         ));
+        severity = "high";
+    }
+    // Rooting tools that were running, seen in the process list.
+    let tools = crate::android_processes::rooting_facts(&inventory.processes);
+    if !tools.is_empty() {
+        facts.extend(tools);
         severity = "high";
     }
     if inventory.selinux.as_deref() == Some("Permissive") {

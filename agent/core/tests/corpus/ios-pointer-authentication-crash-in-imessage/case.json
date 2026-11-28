@@ -1,0 +1,15 @@
+{
+  "device": "ios",
+  "about": "Synthetic: one crash of the service that opens incoming iMessages, with a pointer authentication failure, in the ordinary iOS 27 case: a review point, the trace a failed zero-click exploit leaves.",
+  "inputs": [
+    "diagnostics/crash/MessagesBlastDoorService-2026-11-19-221403.ips",
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [
+    "enigm.heuristic.ios_pointer_authentication_crash | MessagesBlastDoorService"
+  ],
+  "allow": []
+}

@@ -5,13 +5,16 @@ and how we check that it detects what it should and warns about nothing else.
 
 ## Two kinds of result
 
-- **Detections** are signs of known spyware: a signed indicator found on the
-  phone (`mvt.<uuid>` in the report's JSON), or a behaviour that only spyware
-  combines (`enigm.behavior.*`), reported with the facts observed.
+- **Detections** are signs of spyware: a signed indicator found on the
+  phone (`mvt.<uuid>` in the report's JSON), a behaviour that only spyware
+  combines, or code that breaks a rule the phone's system enforces on every
+  program (`enigm.behavior.*`), reported with the facts observed.
 - **Review points** are things worth a look that ordinary phones can also
   have: apps with surveillance capabilities, look-alike links, profiles able to
   intercept traffic, modified Android systems, unrecognised iPhone process
-  locations, known monitoring apps such as parental-control apps, a system
+  locations, iPhone apps signed for development, programs run over USB
+  debugging, Android apps with the system's identity, a crash typical of a
+  failed exploit, known monitoring apps such as parental-control apps, a system
   without its latest security updates (`enigm.heuristic.*`, `mvt.heuristic.*`,
   `watchware.<uuid>`), and spyware domains and addresses published years ago
   (category `historical_*`), which may belong to someone else today.
@@ -69,6 +72,32 @@ proof of an infection, and no figure is a probability of infection.
   keeps days of entries, each naming the program that wrote it; only which
   programs ran, from where and when is read, never the messages. Some spyware
   has left processes running from folders where code never runs.
+- **Code that breaks the system's rules.** Unknown spyware has no indicator,
+  but it still has to run, and the phone's system sets rules on how code runs
+  that spyware has to break. With the deep check, the sysdiagnose shows how
+  each running iPhone process was signed and which process started it
+  (`taskinfo.txt`), the code each was running and the libraries it had
+  loaded (`spindump-nosymbols.txt`) and how the system volume was mounted
+  (`mount.txt`). Detections: code running outside every program and library
+  an Apple process had loaded, as injected code does; a library loaded from a
+  folder where iOS keeps no code; a program started by an app (App Store apps
+  cannot start programs); a process whose code no longer matches its
+  signature, or for which the kernel's code-signing protections are off; an
+  app that is not Apple's carrying the signature of Apple's own system.
+  Review points: an app signed for development; one crash of a service that
+  handles what others send (messages, web, media, radios) with a pointer
+  authentication failure, the trace a failed exploit leaves; a system volume
+  that is not sealed and read-only, part of the jailbreak finding. On
+  Android, without root, the running processes (`ps -A`) and the identity
+  each app runs with: root inside an app's sandbox, and a system process
+  running a program from storage anyone can write, are detections; a program
+  copied over USB debugging and running with its access, and an app
+  installed outside the system that runs with the system's identity (signed
+  with the phone maker's key, as malware signed with leaked keys was), are
+  review points; superuser services join the system-integrity finding. Each
+  rule was measured on ordinary phones, where none of them holds: a real
+  iPhone on iOS 27, its 494 processes and 8.7 million system log entries,
+  gave none.
 - **Security updates.** The iPhone's iOS version or the Android phone's
   security patch, compared with Apple's security releases, Google's latest
   bulletin and the phone vulnerabilities CISA lists as exploited. A phone
@@ -81,8 +110,10 @@ proof of an infection, and no figure is a probability of infection.
 
 - **Unknown spyware.** Indicators cover what has been published. Mercenary
   spyware changes its infrastructure often, and public research arrives weeks
-  or months after an attack. Behaviour checks narrow the gap; they do not
-  close it.
+  or months after an attack. Behaviour and integrity checks look for what
+  spyware has to do whatever its name, and narrow the gap; they do not close
+  it. Spyware that keeps within the system's rules, or that has stopped
+  running when the sysdiagnose is made, leaves them nothing to see.
 - **What the phone does not keep.** A backup does not hold everything on an
   iPhone, and an encrypted backup holds more than an unencrypted one. On
   iOS 26 the shutdown log is rewritten at every restart (iOS 27 keeps
@@ -107,10 +138,16 @@ analyses the app runs, with the signed indicators the app ships
   but signed with its known certificate, a BadBazaar look-alike installed
   from an APK file, Signal rebuilt by someone else, a NoviSpy sample, a file
   Coruna drops, a connection to a spyware server, a hidden app combining
-  spyware powers);
+  spyware powers, code injected into the iMessage service, an implant
+  started by an app, a jailbroken system volume, an Android implant running
+  from the temporary folder of USB debugging and an app process running as
+  root, an app signed with a leaked platform key);
 - ordinary phones, which must give no finding beyond the ones they list (the
   kernel's line in the shutdown log, two restarts recorded by a real iPhone
-  on iOS 27, the companies' own domains, manufacturer apps on Samsung and
+  on iOS 27, 107 processes of a real iPhone on iOS 27 with how each was
+  signed, started and what it ran, an Android phone's running processes, an
+  iPhone app signed for development and one pointer authentication crash as
+  review points, the companies' own domains, manufacturer apps on Samsung and
   Xiaomi phones, Signal installed from its website, a security app's block
   list, a Pegasus domain published in 2018 as a review point, phones up to
   date and behind on security updates).

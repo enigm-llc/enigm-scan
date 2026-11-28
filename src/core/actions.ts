@@ -25,6 +25,8 @@ const INTERCEPTION = new Set([
 ]);
 const APPS = new Set([
   "android_surveillance_capabilities",
+  "android_system_identity",
+  "ios_development_app",
   "android_sideloaded_apps",
   "android_background_upload",
   "known_monitoring_app",
@@ -48,7 +50,9 @@ export function actionsFor(findings: Finding[]): Action[] {
   const modified = has((f) =>
     ["android_system_integrity", "ios_system_integrity"].includes(f.category),
   );
-  const zeroClick = has((f) => f.category === "ios_message_parser_crashes");
+  const zeroClick = has((f) =>
+    ["ios_message_parser_crashes", "ios_exploit_crash"].includes(f.category),
+  );
   const interception = has((f) => INTERCEPTION.has(f.category));
   const links = has((f) => f.category === "suspicious_link");
   const apps = has(

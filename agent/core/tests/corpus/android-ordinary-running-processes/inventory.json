@@ -1,0 +1,370 @@
+{
+  "packages": [
+    {
+      "id": "com.samsung.android.messaging",
+      "path": "/system/priv-app/com.samsung.android.messaging/com.samsung.android.messaging.apk",
+      "installer": null,
+      "sha256": null,
+      "system": true,
+      "granted": []
+    },
+    {
+      "id": "com.sec.android.easyMover",
+      "path": "/system/priv-app/com.sec.android.easyMover/com.sec.android.easyMover.apk",
+      "installer": "com.sec.android.easyMover",
+      "sha256": null,
+      "system": true,
+      "granted": []
+    },
+    {
+      "id": "com.sec.android.app.samsungapps",
+      "path": "/system/priv-app/com.sec.android.app.samsungapps/com.sec.android.app.samsungapps.apk",
+      "installer": null,
+      "sha256": null,
+      "system": true,
+      "granted": []
+    },
+    {
+      "id": "com.whatsapp",
+      "path": "/data/app/~~a1==/com.whatsapp-b2==/base.apk",
+      "installer": "com.sec.android.easyMover",
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "CAMERA",
+        "READ_CONTACTS"
+      ]
+    },
+    {
+      "id": "com.spotify.music",
+      "path": "/data/app/~~a1==/com.spotify.music-b2==/base.apk",
+      "installer": "com.android.vending",
+      "sha256": null,
+      "system": false,
+      "granted": []
+    }
+  ],
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "launchable": [
+    "com.samsung.android.messaging",
+    "com.sec.android.app.samsungapps",
+    "com.whatsapp",
+    "com.spotify.music"
+  ],
+  "httpProxy": ":0",
+  "privateDnsMode": "opportunistic",
+  "processesStatus": "completed",
+  "processes": [
+    {
+      "label": "u:r:init:s0",
+      "user": "root",
+      "pid": 1,
+      "ppid": 0,
+      "name": "init"
+    },
+    {
+      "label": "u:r:kernel:s0",
+      "user": "root",
+      "pid": 2,
+      "ppid": 0,
+      "name": "[kthreadd]"
+    },
+    {
+      "label": "u:r:kernel:s0",
+      "user": "root",
+      "pid": 3,
+      "ppid": 2,
+      "name": "[rcu_gp]"
+    },
+    {
+      "label": "u:r:kernel:s0",
+      "user": "root",
+      "pid": 98,
+      "ppid": 2,
+      "name": "[kworker/u16:1]"
+    },
+    {
+      "label": "u:r:ueventd:s0",
+      "user": "root",
+      "pid": 371,
+      "ppid": 1,
+      "name": "ueventd"
+    },
+    {
+      "label": "u:r:logd:s0",
+      "user": "logd",
+      "pid": 545,
+      "ppid": 1,
+      "name": "/system/bin/logd"
+    },
+    {
+      "label": "u:r:servicemanager:s0",
+      "user": "system",
+      "pid": 547,
+      "ppid": 1,
+      "name": "/system/bin/servicemanager"
+    },
+    {
+      "label": "u:r:hwservicemanager:s0",
+      "user": "system",
+      "pid": 548,
+      "ppid": 1,
+      "name": "/system/bin/hwservicemanager"
+    },
+    {
+      "label": "u:r:vndservicemanager:s0",
+      "user": "system",
+      "pid": 549,
+      "ppid": 1,
+      "name": "/vendor/bin/vndservicemanager /dev/vndbinder"
+    },
+    {
+      "label": "u:r:keystore:s0",
+      "user": "keystore",
+      "pid": 560,
+      "ppid": 1,
+      "name": "/system/bin/keystore2 /data/misc/keystore"
+    },
+    {
+      "label": "u:r:vold:s0",
+      "user": "root",
+      "pid": 575,
+      "ppid": 1,
+      "name": "/system/bin/vold --blkid_context=u:r:blkid:s0 --blkid_untrusted_context=u:r:blkid_untrusted:s0 --fsck_context=u:r:fsck:s0 --fsck_untrusted_context=u:r:fsck_untrusted:s0"
+    },
+    {
+      "label": "u:r:apexd:s0",
+      "user": "root",
+      "pid": 590,
+      "ppid": 1,
+      "name": "/system/bin/apexd"
+    },
+    {
+      "label": "u:r:hal_health_default:s0",
+      "user": "system",
+      "pid": 640,
+      "ppid": 1,
+      "name": "/vendor/bin/hw/android.hardware.health-service.samsung"
+    },
+    {
+      "label": "u:r:hal_vibrator_default:s0",
+      "user": "system",
+      "pid": 652,
+      "ppid": 1,
+      "name": "/vendor/bin/hw/vendor.samsung.hardware.vibrator-service"
+    },
+    {
+      "label": "u:r:netd:s0",
+      "user": "root",
+      "pid": 701,
+      "ppid": 1,
+      "name": "/system/bin/netd"
+    },
+    {
+      "label": "u:r:zygote:s0",
+      "user": "root",
+      "pid": 705,
+      "ppid": 1,
+      "name": "zygote64"
+    },
+    {
+      "label": "u:r:zygote:s0",
+      "user": "root",
+      "pid": 706,
+      "ppid": 1,
+      "name": "zygote"
+    },
+    {
+      "label": "u:r:surfaceflinger:s0",
+      "user": "system",
+      "pid": 733,
+      "ppid": 1,
+      "name": "/system/bin/surfaceflinger"
+    },
+    {
+      "label": "u:r:audioserver:s0",
+      "user": "audioserver",
+      "pid": 740,
+      "ppid": 1,
+      "name": "/system/bin/audioserver"
+    },
+    {
+      "label": "u:r:cameraserver:s0",
+      "user": "cameraserver",
+      "pid": 741,
+      "ppid": 1,
+      "name": "/system/bin/cameraserver"
+    },
+    {
+      "label": "u:r:mediaextractor:s0",
+      "user": "mediaex",
+      "pid": 745,
+      "ppid": 1,
+      "name": "media.extractor aextractor"
+    },
+    {
+      "label": "u:r:mediaserver:s0",
+      "user": "media",
+      "pid": 750,
+      "ppid": 1,
+      "name": "/system/bin/mediaserver"
+    },
+    {
+      "label": "u:r:installd:s0",
+      "user": "root",
+      "pid": 755,
+      "ppid": 1,
+      "name": "/system/bin/installd"
+    },
+    {
+      "label": "u:r:statsd:s0",
+      "user": "statsd",
+      "pid": 760,
+      "ppid": 1,
+      "name": "/apex/com.android.os.statsd/bin/statsd"
+    },
+    {
+      "label": "u:r:storaged:s0",
+      "user": "root",
+      "pid": 761,
+      "ppid": 1,
+      "name": "/system/bin/storaged"
+    },
+    {
+      "label": "u:r:gatekeeperd:s0",
+      "user": "system",
+      "pid": 762,
+      "ppid": 1,
+      "name": "/system/bin/gatekeeperd /data/misc/gatekeeper"
+    },
+    {
+      "label": "u:r:lmkd:s0",
+      "user": "lmkd",
+      "pid": 770,
+      "ppid": 1,
+      "name": "/system/bin/lmkd"
+    },
+    {
+      "label": "u:r:wificond:s0",
+      "user": "wifi",
+      "pid": 775,
+      "ppid": 1,
+      "name": "/system/bin/wificond"
+    },
+    {
+      "label": "u:r:vaultkeeper:s0",
+      "user": "system",
+      "pid": 780,
+      "ppid": 1,
+      "name": "/system/bin/vaultkeeperd"
+    },
+    {
+      "label": "u:r:adbd:s0",
+      "user": "shell",
+      "pid": 802,
+      "ppid": 1,
+      "name": "/apex/com.android.adbd/bin/adbd --root_seclabel=u:r:su:s0"
+    },
+    {
+      "label": "u:r:system_server:s0",
+      "user": "system",
+      "pid": 1255,
+      "ppid": 705,
+      "name": "system_server"
+    },
+    {
+      "label": "u:r:webview_zygote:s0",
+      "user": "webview_zygote",
+      "pid": 1490,
+      "ppid": 706,
+      "name": "webview_zygote"
+    },
+    {
+      "label": "u:r:platform_app:s0:c512,c768",
+      "user": "u0_a170",
+      "pid": 1688,
+      "ppid": 705,
+      "name": "com.android.systemui"
+    },
+    {
+      "label": "u:r:platform_app:s0:c512,c768",
+      "user": "u0_a75",
+      "pid": 2011,
+      "ppid": 705,
+      "name": "com.samsung.android.messaging"
+    },
+    {
+      "label": "u:r:priv_app:s0:c512,c768",
+      "user": "u0_a120",
+      "pid": 2105,
+      "ppid": 705,
+      "name": "com.google.android.gms.persistent"
+    },
+    {
+      "label": "u:r:priv_app:s0:c512,c768",
+      "user": "u0_a120",
+      "pid": 2390,
+      "ppid": 705,
+      "name": "com.google.android.gms"
+    },
+    {
+      "label": "u:r:priv_app:s0:c512,c768",
+      "user": "u0_a95",
+      "pid": 2450,
+      "ppid": 705,
+      "name": "com.sec.android.app.launcher"
+    },
+    {
+      "label": "u:r:untrusted_app:s0:c205,c256,c512,c768",
+      "user": "u0_a205",
+      "pid": 4122,
+      "ppid": 705,
+      "name": "com.whatsapp"
+    },
+    {
+      "label": "u:r:untrusted_app:s0:c212,c256,c512,c768",
+      "user": "u0_a212",
+      "pid": 4377,
+      "ppid": 705,
+      "name": "com.spotify.music"
+    },
+    {
+      "label": "u:r:untrusted_app:s0:c212,c256,c512,c768",
+      "user": "u0_a212",
+      "pid": 4381,
+      "ppid": 705,
+      "name": "com.spotify.music:service"
+    },
+    {
+      "label": "u:r:isolated_app:s0:c512,c768",
+      "user": "u0_i9",
+      "pid": 4930,
+      "ppid": 1490,
+      "name": "com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0"
+    },
+    {
+      "label": "u:r:shell:s0",
+      "user": "shell",
+      "pid": 6120,
+      "ppid": 802,
+      "name": "sh -c ps -A -o LABEL,USER,PID,PPID,NAME 2>/dev/null; true"
+    },
+    {
+      "label": "u:r:shell:s0",
+      "user": "shell",
+      "pid": 6121,
+      "ppid": 6120,
+      "name": "ps -A -o LABEL,USER,PID,PPID,NAME"
+    }
+  ]
+}

@@ -54,6 +54,15 @@ prove that a phone is not being spied on, and the report says so.
 - **iPhone traces.** Crash reports and, if you choose the deep check, the
   shutdown log, running processes and system log of a sysdiagnose, where some
   spyware leaves processes behind, and signs of a jailbreak.
+- **Code that breaks the phone's own rules.** Spyware nobody has described
+  yet still has to run somewhere. With the deep check, how each running
+  iPhone process was signed, which process started it, the code it was
+  running and the libraries it had loaded: code outside every signed program
+  in an Apple process, a library or program from a data folder, a program
+  started by an app, signing turned off, an unsealed system. On Android, the
+  running processes: root inside an app's sandbox, system processes running
+  programs from writable storage, and apps that carry the system's own
+  identity.
 - **Security updates.** Whether the phone is behind on the security updates
   Apple or Google have published, and how many exploited vulnerabilities
   were fixed since.

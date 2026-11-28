@@ -63,7 +63,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Apps y quién las firmó, procesos y los permisos que usan.",
       "Perfiles de configuración, certificados, integridad del sistema y actualizaciones de seguridad.",
       "Dominios y conexiones, también por DNS privado o proxy.",
-      "Registros del iPhone: fallos de apps, apagados, procesos en marcha y registro del sistema.",
+      "Registros del iPhone: fallos de apps, apagados, procesos en marcha, el código que ejecutan y registro del sistema.",
     ],
     compatTitle: "Compatibilidad",
     compat: [
@@ -116,7 +116,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Apps and who signed them, processes and the permissions they use.",
       "Configuration profiles, certificates, system integrity and security updates.",
       "Domains and connections, including private DNS or a proxy.",
-      "iPhone logs: app crashes, shutdowns, running processes and the system log.",
+      "iPhone logs: app crashes, shutdowns, running processes, the code they run and the system log.",
     ],
     compatTitle: "Compatibility",
     compat: [
@@ -168,7 +168,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Applications et leur signature, processus et autorisations utilisées.",
       "Profils de configuration, certificats, intégrité du système et mises à jour de sécurité.",
       "Domaines et connexions, y compris via DNS privé ou proxy.",
-      "Journaux de l’iPhone : plantages d’applications, arrêts, processus en cours et journal du système.",
+      "Journaux de l’iPhone : plantages d’applications, arrêts, processus en cours, le code qu’ils exécutent et journal du système.",
     ],
     compatTitle: "Compatibilité",
     compat: [
@@ -223,7 +223,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Apps und ihren Signaturen, Prozessen und Berechtigungen.",
       "Konfigurationsprofilen, Zertifikaten, Systemintegrität und Sicherheitsupdates.",
       "Domains und Verbindungen, auch über privates DNS oder Proxy.",
-      "iPhone-Protokollen: App-Abstürze, Ausschaltvorgänge, laufende Prozesse und Systemprotokoll.",
+      "iPhone-Protokollen: App-Abstürze, Ausschaltvorgänge, laufende Prozesse, der Code, den sie ausführen, und Systemprotokoll.",
     ],
     compatTitle: "Kompatibilität",
     compat: [
@@ -275,7 +275,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "App e chi le ha firmate, processi e i permessi che usano.",
       "Profili di configurazione, certificati, integrità del sistema e aggiornamenti di sicurezza.",
       "Domini e connessioni, anche tramite DNS privato o proxy.",
-      "Log dell’iPhone: arresti delle app, spegnimenti, processi in esecuzione e registro di sistema.",
+      "Log dell’iPhone: arresti delle app, spegnimenti, processi in esecuzione, il codice che eseguono e registro di sistema.",
     ],
     compatTitle: "Compatibilità",
     compat: [
@@ -327,7 +327,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Apps e quem as assinou, processos e as permissões que usam.",
       "Perfis de configuração, certificados, integridade do sistema e atualizações de segurança.",
       "Domínios e ligações, também por DNS privado ou proxy.",
-      "Registos do iPhone: falhas de apps, encerramentos, processos em execução e registo do sistema.",
+      "Registos do iPhone: falhas de apps, encerramentos, processos em execução, o código que executam e registo do sistema.",
     ],
     compatTitle: "Compatibilidade",
     compat: [

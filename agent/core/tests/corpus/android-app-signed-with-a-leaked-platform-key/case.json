@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Synthetic: the Samsung case with an app installed outside the system that runs with the system's identity (user ID 1000), as malware signed with phone makers' leaked platform keys did in 2022.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.heuristic.android_app_with_system_identity | com.russian.signato.renewis"
+  ],
+  "allow": []
+}

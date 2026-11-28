@@ -1,0 +1,15 @@
+{
+  "device": "ios",
+  "about": "Synthetic: the iMessage service imagent of the ordinary iOS 27 case runs code from memory no loaded image holds, and has loaded a library from a system database folder, as injected spyware does. No published indicator names either.",
+  "inputs": [
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [
+    "enigm.behavior.ios_code_outside_loaded_images | imagent",
+    "enigm.behavior.ios_library_unusual_location | /private/var/db/"
+  ],
+  "allow": []
+}

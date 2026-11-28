@@ -89,6 +89,9 @@ pub struct Crash {
     pub name: String,
     pub path: Option<String>,
     pub at: Option<String>,
+    /// The crash was a pointer authentication failure: the process followed
+    /// a forged or corrupted code pointer, as a failed exploit does.
+    pub pointer_authentication: bool,
 }
 #[derive(Deserialize)]
 struct IpsHeader {
@@ -108,6 +111,13 @@ struct IpsBody {
     proc_path: Option<String>,
     #[serde(default)]
     proc_name: Option<String>,
+    #[serde(default)]
+    exception: Option<IpsException>,
+}
+#[derive(Deserialize)]
+struct IpsException {
+    #[serde(default)]
+    subtype: Option<String>,
 }
 /// `2026-11-20 10:10:10.00 +0100` → RFC 3339.
 fn ips_time(value: &str) -> Option<String> {
@@ -140,6 +150,11 @@ pub fn parse_crash_report(text: &str) -> Option<Crash> {
             .and_then(|b| b.proc_name.clone())
             .or(header.name)
             .or(header.app_name)?;
+        let pointer_authentication = body
+            .as_ref()
+            .and_then(|b| b.exception.as_ref())
+            .and_then(|e| e.subtype.as_deref())
+            .is_some_and(|s| s.contains("pointer authentication failure"));
         return Some(Crash {
             name: bounded(&name, 200),
             path: body
@@ -147,6 +162,7 @@ pub fn parse_crash_report(text: &str) -> Option<Crash> {
                 .filter(|p| p.starts_with('/'))
                 .map(|p| bounded(&p, 1024)),
             at: header.timestamp.as_deref().and_then(ips_time),
+            pointer_authentication,
         });
     }
     let field = |key: &str| {
@@ -164,6 +180,7 @@ pub fn parse_crash_report(text: &str) -> Option<Crash> {
         name: bounded(&name, 200),
         path: field("Path:").filter(|p| p.starts_with('/')),
         at: None,
+        pointer_authentication: text.contains("possible pointer authentication failure"),
     })
 }
 
@@ -188,6 +205,14 @@ const JAILBREAK: &[&str] = &[
     "/Applications/Sileo.app/",
     "/Applications/Zebra.app/",
     "/Library/MobileSubstrate/",
+    "/Library/TweakInject/",
+    "/Library/Frameworks/CydiaSubstrate.framework/",
+    "/Library/PreferenceLoader/",
+    "/usr/lib/TweakInject/",
+    "/usr/lib/substitute",
+    "/usr/lib/libsubstrate",
+    "/usr/lib/libhooker",
+    "/usr/lib/ellekit",
 ];
 const EXPECTED: &[&str] = &[
     "/System/",
@@ -270,7 +295,7 @@ pub fn location(path: &str) -> Location {
 /// Apple's sealed system volume (iOS 15 and later) and its signed images:
 /// nothing outside Apple can place a program there. A program there sharing
 /// a name with a spyware process is Apple's own (such as `BackupAgent`).
-fn sealed(path: &str) -> bool {
+pub(crate) fn sealed(path: &str) -> bool {
     [
         "/System/",
         "/usr/",
@@ -316,6 +341,32 @@ fn message_parser(name: &str) -> bool {
         ]
         .contains(&name)
 }
+/// Apple services that handle what others send: messages, web pages,
+/// media and the radios. Exploits from afar arrive through them.
+fn remote_surface(name: &str) -> bool {
+    message_parser(name)
+        || name.contains("WebContent")
+        || [
+            "mediaserverd",
+            "audiomxd",
+            "mediaplaybackd",
+            "videocodecd",
+            "avconferenced",
+            "mediaanalysisd",
+            "photoanalysisd",
+            "identityservicesd",
+            "apsd",
+            "wifid",
+            "bluetoothd",
+            "BTLEServer",
+            "CommCenter",
+            "nearbyd",
+            "sharingd",
+            "rapportd",
+            "mDNSResponder",
+        ]
+        .contains(&name)
+}
 fn imitates_apple(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     lower.starts_with("com.apple")
@@ -353,7 +404,7 @@ struct Status {
     #[serde(default)]
     unified_log: StepStatus,
 }
-fn read_bounded(path: &Path, limit: u64) -> Option<String> {
+pub(crate) fn read_bounded(path: &Path, limit: u64) -> Option<String> {
     let meta = std::fs::symlink_metadata(path).ok()?;
     if !meta.is_file() || meta.len() > limit {
         return None;
@@ -486,8 +537,10 @@ pub fn analyze(
     // The system log: every executable that wrote to it over the days it
     // keeps, which shutdown.log alone does not cover on iOS 26.
     let archive = dir.join("logarchive");
+    let mut libraries = Vec::new();
     if status.unified_log.status == "completed" || status.unified_log.status == "truncated" {
-        let summary = crate::unified::processes(&archive, cancel);
+        let mut summary = crate::unified::processes(&archive, cancel);
+        libraries = std::mem::take(&mut summary.libraries);
         for process in &summary.processes {
             let path = executable_of(&process.path);
             let name = path.rsplit('/').next().unwrap_or("");
@@ -603,7 +656,14 @@ pub fn analyze(
         }
     }
     let mut parser_crashes: Vec<(String, String)> = Vec::new();
+    let mut forged_pointers: Vec<&Crash> = Vec::new();
     for (file, crash) in &crashes {
+        if crash.pointer_authentication
+            && remote_surface(&crash.name)
+            && crash.path.as_deref().is_none_or(sealed)
+        {
+            forged_pointers.push(crash);
+        }
         let artifact = format!("crash report {file}");
         if !crash.path.as_deref().is_some_and(sealed) {
             matches.inspect(
@@ -718,20 +778,43 @@ pub fn analyze(
         item.subject = Some(bounded(&format!("process {path}"), 300));
         report.findings.push(item);
     }
+    // How each running process was signed and started, the code it ran and
+    // the system volume: rules of iOS that spyware has to break.
+    let integrity = crate::ios_integrity::analyze(
+        dir,
+        report,
+        &libraries,
+        created.clone(),
+        !jailbroken.is_empty(),
+    );
     // A jailbreak turns off the protections that keep spyware out, and
     // stalkerware for iPhone that reads messages needs one.
-    if !jailbroken.is_empty() && report.findings.len() < 500 {
-        let paths: Vec<&str> = jailbroken.iter().take(5).map(|(p, _)| p.as_str()).collect();
+    let mut paths: Vec<&str> = jailbroken.iter().map(|(p, _)| p.as_str()).collect();
+    for path in &integrity.jailbreak_paths {
+        if !paths.contains(&path.as_str()) {
+            paths.push(path);
+        }
+    }
+    let mut facts = Vec::new();
+    if !paths.is_empty() {
+        facts.push(format!(
+            "the iPhone is jailbroken: programs ran from a jailbreak's folders ({})",
+            paths.iter().take(5).copied().collect::<Vec<_>>().join(", ")
+        ));
+    }
+    facts.extend(integrity.jailbreak.iter().cloned());
+    if !facts.is_empty() && report.findings.len() < 500 {
         report.findings.push(finding(
             "enigm.heuristic.ios_jailbreak",
             "ios_system_integrity",
             "high",
             "medium",
-            &format!(
-                "System integrity: the iPhone is jailbroken: programs ran from a jailbreak's folders ({})",
-                paths.join(", ")
-            ),
-            jailbroken.iter().filter_map(|(_, at)| at.clone()).max(),
+            &format!("System integrity: {}", facts.join("; ")),
+            jailbroken
+                .iter()
+                .filter_map(|(_, at)| at.clone())
+                .max()
+                .or_else(|| (!integrity.jailbreak.is_empty()).then(|| created.clone()).flatten()),
             "Review point: jailbreaking an iPhone is sometimes done by its owner. It also removes the protections that keep spyware out and lets it hide from scans like this one.",
             "If you did not modify this phone, treat it as compromised: stop using it for sensitive communication and have it examined by an expert.",
         ));
@@ -757,6 +840,29 @@ pub fn analyze(
             }
             _ => clusters.push(vec![crash]),
         }
+    }
+    // A pointer authentication failure in a service that handles what
+    // others send: one crash is enough to look at, unlike other crashes.
+    for crash in forged_pointers.iter().take(10) {
+        if report.findings.len() >= 500 {
+            break;
+        }
+        let shown = crash.path.clone().unwrap_or_else(|| crash.name.clone());
+        let mut item = finding(
+            "enigm.heuristic.ios_pointer_authentication_crash",
+            "ios_exploit_crash",
+            "medium",
+            "low",
+            &format!(
+                "{shown}: crashed with a pointer authentication failure{}",
+                crash.at.as_deref().map(|at| format!(" on {at}")).unwrap_or_default()
+            ),
+            crash.at.clone(),
+            "Review point: this protection stops a process that follows a forged code pointer, which is how exploits take control; a failed attempt makes it crash. A bug in Apple's software can cause it too.",
+            "If you are at risk of targeted surveillance, update iOS, turn on Lockdown Mode and ask an expert to review the phone.",
+        );
+        item.subject = Some(bounded(&format!("process {shown}"), 300));
+        report.findings.push(item);
     }
     for cluster in clusters.iter().filter(|c| c.len() >= 2).take(10) {
         if report.findings.len() >= 500 {
@@ -813,7 +919,7 @@ pub fn analyze(
 }
 // Every field of a finding, in the order the report shows them.
 #[allow(clippy::too_many_arguments)]
-fn finding(
+pub(crate) fn finding(
     rule: &str,
     category: &str,
     severity: &str,

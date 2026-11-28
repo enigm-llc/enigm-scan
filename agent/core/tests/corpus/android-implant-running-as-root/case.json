@@ -1,0 +1,12 @@
+{
+  "device": "android",
+  "about": "Synthetic: the Samsung case with a program running from the temporary folder of USB debugging under zygote's identity, as Predator's loader did, and an app process running as root inside its sandbox after a root exploit.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_system_process_from_writable_storage | /data/local/tmp/wd/",
+    "enigm.behavior.android_root_in_app_sandbox | com.spotify.music"
+  ],
+  "allow": []
+}

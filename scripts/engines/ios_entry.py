@@ -467,8 +467,17 @@ SYSDIAGNOSE_DIR = "DiagnosticLogs/sysdiagnose"
 SYSDIAGNOSE_MAX_BYTES = 3 * 1024 ** 3
 SYSDIAGNOSE_WAIT_SECONDS = 10 * 60
 SHUTDOWN_LOG_MAX_BYTES = 16 * 1024 ** 2
-# The list of processes running when the sysdiagnose was created.
-PROCESS_LIST_MAX_BYTES = 8 * 1024 ** 2
+# Files at the top of the sysdiagnose kept for the integrity checks, each
+# within its limit: the processes running when it was created (`ps.txt`), how
+# each was signed (`taskinfo.txt`), the code each had loaded and was running
+# (`spindump-nosymbols.txt`) and how the system volume was mounted
+# (`mount.txt`). They name programs and libraries, never personal content.
+TOP_LEVEL_FILES = {
+    "ps.txt": 8 * 1024 ** 2,
+    "taskinfo.txt": 32 * 1024 ** 2,
+    "spindump-nosymbols.txt": 32 * 1024 ** 2,
+    "mount.txt": 1024 ** 2,
+}
 # A failed service start can leave pymobiledevice3 waiting forever: every
 # diagnostic step is bounded so it can only reduce coverage.
 CRASH_STEP_SECONDS = 10 * 60
@@ -542,15 +551,15 @@ def logarchive_path(name):
 SHUTDOWN_LOG_NAME = re.compile(r"/Extra/shutdown(\.\d{1,3})?\.log$")
 
 
-def extract_shutdown_log(archive, destination, processes=None, logarchive=None):
+def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
     """Read only the shutdown log from a sysdiagnose archive, streaming, and,
-    when `processes` is given, the list of processes that were running when it
-    was created (`ps.txt` at the top of the archive). When `logarchive` is
-    given, the system log (`system_logs.logarchive`) is copied there too, for
-    the analysis to read which programs ran, within LOGARCHIVE_MAX_BYTES.
-    Nothing else is kept. Member names are untrusted and never used as paths
-    as they are. Returns whether the shutdown log was found and what was
-    copied of the system log."""
+    when `top_level` (a folder) is given, the TOP_LEVEL_FILES at the top of the
+    archive, each under its own name. When `logarchive` is given, the system
+    log (`system_logs.logarchive`) is copied there too, for the analysis to
+    read which programs ran, within LOGARCHIVE_MAX_BYTES. Nothing else is
+    kept. Member names are untrusted and never used as paths as they are.
+    Returns whether the shutdown log was found and what was copied of the
+    system log."""
     import tarfile
     found = False
     kept = 0
@@ -569,10 +578,12 @@ def extract_shutdown_log(archive, destination, processes=None, logarchive=None):
                     out.write(data if data.endswith(b"\n") or not data else data + b"\n")
                 kept += len(data) + 1
                 found = True
-            elif processes is not None and not processes.exists() and name.count("/") == 1 \
-                    and name.endswith("/ps.txt") and member.size <= PROCESS_LIST_MAX_BYTES:
-                source = tar.extractfile(member)
-                processes.write_bytes(source.read(PROCESS_LIST_MAX_BYTES + 1)[:PROCESS_LIST_MAX_BYTES])
+            elif top_level is not None and name.count("/") == 1 \
+                    and (limit := TOP_LEVEL_FILES.get(name.rsplit("/", 1)[1])) is not None \
+                    and member.size <= limit and not (target := top_level / name.rsplit("/", 1)[1]).exists():
+                # The name is one of TOP_LEVEL_FILES, never the member's own.
+                with tar.extractfile(member) as source, open(target, "wb") as out:
+                    out.write(source.read(limit))
             if logarchive is not None and (parts := logarchive_path(name)) is not None:
                 if copied["files"] >= LOGARCHIVE_MAX_FILES or copied["bytes"] + member.size > LOGARCHIVE_MAX_BYTES \
                         or shutil.disk_usage(logarchive.parent).free < member.size + 2 * MIN_FREE_SPACE:
@@ -823,7 +834,7 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
                     try:
                         await asyncio.wait_for(read_file(manager.afc, f"{SYSDIAGNOSE_DIR}/{name}", archive,
                                                          SYSDIAGNOSE_MAX_BYTES), SYSDIAGNOSE_STEP_SECONDS)
-                        found, unified = extract_shutdown_log(archive, root / "shutdown.log", root / "ps.txt",
+                        found, unified = extract_shutdown_log(archive, root / "shutdown.log", root,
                                                               root / "logarchive")
                     finally:
                         # The rest of the archive is never kept; the system

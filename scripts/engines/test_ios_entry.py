@@ -104,8 +104,13 @@ def sysdiagnose_archive(shutdown_log):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
         for name, data in (("sysdiagnose_x/ps.txt", PROCESS_LIST),
+                           ("sysdiagnose_x/taskinfo.txt", b'process: "launchd" [1]\n'),
+                           ("sysdiagnose_x/spindump-nosymbols.txt", b"Process: launchd [1]\n"),
+                           ("sysdiagnose_x/mount.txt", b"/dev/disk2s1 on / (apfs, sealed, read-only)\n"),
+                           ("sysdiagnose_x/remotectl_dumpstate.txt", b"not one of the files kept"),
                            ("sysdiagnose_x/logs/personal.log", b"private system log"),
                            ("sysdiagnose_x/logs/ps.txt", b"a nested file of the same name is ignored"),
+                           ("sysdiagnose_x/logs/mount.txt", b"nested, ignored"),
                            ("sysdiagnose_x/system_logs.logarchive/Extra/shutdown.log", shutdown_log),
                            ("sysdiagnose_x/system_logs.logarchive/Persist/0000000000000001.tracev3", b"trace"),
                            ("sysdiagnose_x/system_logs.logarchive/../../../escape.tracev3", b"never written"),
@@ -177,17 +182,38 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             "DiagnosticLogs/sysdiagnose/sysdiagnose_2026.11.24_new.tar.gz": (sysdiagnose_archive(log), 200),
         }
         status, kept, shutdown = await self.collect(files)
-        # Of the sysdiagnose, only the shutdown log, the process list and the
-        # system log (for the programs that ran) are kept; unsafe names never.
+        # Of the sysdiagnose, only the shutdown log, the files of the
+        # integrity checks and the system log (for the programs that ran) are
+        # kept; unsafe names never.
         self.assertEqual(kept, ["crash/Retired/IMTranscoderAgent-2026-11-19-101010.ips",
                                 "crash/WebContent-2026-11-20-101010.ips",
                                 "logarchive/Persist/0000000000000001.tracev3",
-                                "ps.txt", "shutdown.log", "status.json"])
+                                "mount.txt", "ps.txt", "shutdown.log", "spindump-nosymbols.txt",
+                                "status.json", "taskinfo.txt"])
         self.assertEqual(status["unifiedLog"], {"status": "completed", "files": 1, "bytes": 5})
         self.assertEqual(shutdown, log)
         self.assertEqual(status["crashReports"], {"status": "completed", "files": 2, "bytes": 23, "skipped": 1})
         self.assertEqual(status["sysdiagnose"]["status"], "completed")
         self.assertEqual(status["sysdiagnose"]["archive"], "sysdiagnose_2026.11.24_new.tar.gz")
+
+    def test_keeps_each_integrity_file_within_its_limit(self):
+        import io, tarfile
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+            for name, data in (("s/mount.txt", b"x" * (adapter.TOP_LEVEL_FILES["mount.txt"] + 1)),
+                               ("s/ps.txt", b"USER PID PPID COMMAND\n"),
+                               ("s/ps.txt", b"a second member of the same name is ignored")):
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        with tempfile.TemporaryDirectory() as work:
+            archive = Path(work) / "a.tar.gz"
+            archive.write_bytes(buffer.getvalue())
+            kept = Path(work) / "kept"
+            kept.mkdir()
+            adapter.extract_shutdown_log(archive, Path(work) / "shutdown.log", kept)
+            self.assertEqual(sorted(p.name for p in kept.iterdir()), ["ps.txt"])
+            self.assertEqual((kept / "ps.txt").read_bytes(), b"USER PID PPID COMMAND\n")
 
     def test_reads_the_numbered_shutdown_logs_of_ios_27(self):
         import io, tarfile

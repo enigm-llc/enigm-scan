@@ -1,0 +1,431 @@
+process: "launchd" [1]
+unique ID/version: 1 / 1, parent: 0 / 0 / 0
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "UserEventAgent" [33]
+unique ID/version: 33 / 247, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "logd" [35]
+unique ID/version: 35 / 248, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "runningboardd" [36]
+unique ID/version: 36 / 265, parent: 1 / 1 / 1
+cs_flags (0xa6003b01): valid hard kill restrict enforcement require_lv dyld_platform platform_binary signed datavault_controller
+
+process: "SpringBoard" [37]
+unique ID/version: 37 / 141, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "assistantd" [39]
+unique ID/version: 39 / 296, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "routined" [40]
+unique ID/version: 40 / 281, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "mediaremoted" [41]
+unique ID/version: 41 / 286, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "accountsd" [42]
+unique ID/version: 42 / 275, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "axassetsd" [43]
+unique ID/version: 43 / 266, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "healthd" [47]
+unique ID/version: 47 / 293, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "configd" [48]
+unique ID/version: 48 / 245, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "tccd" [50]
+unique ID/version: 50 / 262, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "powerd" [51]
+unique ID/version: 51 / 276, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "atc" [53]
+unique ID/version: 53 / 285, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "WirelessRadioManagerd" [54]
+unique ID/version: 54 / 277, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "biomed" [55]
+unique ID/version: 55 / 268, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "wifid" [56]
+unique ID/version: 56 / 244, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "keybagd" [58]
+unique ID/version: 58 / 222, parent: 1 / 1 / 1
+cs_flags (0xa6003b09): valid installer hard kill restrict enforcement require_lv dyld_platform platform_binary signed datavault_controller
+
+process: "watchdogd" [64]
+unique ID/version: 64 / 224, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "nfcd" [65]
+unique ID/version: 65 / 251, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "identityservicesd" [66]
+unique ID/version: 66 / 232, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "thermalmonitord" [69]
+unique ID/version: 69 / 228, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "contextstored" [70]
+unique ID/version: 70 / 287, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "cameracaptured" [71]
+unique ID/version: 71 / 252, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "appprotectiond" [72]
+unique ID/version: 72 / 284, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "backboardd" [73]
+unique ID/version: 73 / 237, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "aonsensed" [75]
+unique ID/version: 75 / 279, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "timed" [76]
+unique ID/version: 76 / 253, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "sharingd" [77]
+unique ID/version: 77 / 258, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "locationd" [79]
+unique ID/version: 79 / 257, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "powerexceptionsd" [81]
+unique ID/version: 81 / 273, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "imagent" [82]
+unique ID/version: 82 / 256, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "containermanagerd" [83]
+unique ID/version: 83 / 283, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "audioaccessoryd" [84]
+unique ID/version: 84 / 295, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "dasd" [87]
+unique ID/version: 87 / 254, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "sleepd" [88]
+unique ID/version: 88 / 250, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "passd" [90]
+unique ID/version: 90 / 294, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "safetyalertsd" [98]
+unique ID/version: 98 / 291, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "rapportd" [99]
+unique ID/version: 99 / 238, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "bluetoothd" [101]
+unique ID/version: 101 / 236, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "fairplayd.H2" [103]
+unique ID/version: 103 / 246, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "CommCenter" [104]
+unique ID/version: 104 / 255, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "fseventsd" [105]
+unique ID/version: 105 / 230, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "IOMFB_bics_daemon" [107]
+unique ID/version: 107 / 299, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "InputUI" [160]
+unique ID/version: 160 / 442, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "FMDMagSafeExtension" [412]
+unique ID/version: 412 / 1153, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "FindMyDeviceBluetoothExtension" [414]
+unique ID/version: 414 / 1159, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "Camera" [519]
+unique ID/version: 519 / 1461, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "Family" [883]
+unique ID/version: 883 / 2479, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "Photos" [910]
+unique ID/version: 910 / 2554, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "MobileNotes" [1264]
+unique ID/version: 1264 / 3456, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "MobileTimer" [1305]
+unique ID/version: 1305 / 3564, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "SleepLockScreen" [2273]
+unique ID/version: 2273 / 6102, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "AuthenticationServicesUI" [2525]
+unique ID/version: 2525 / 6731, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "CameraOverlayAngel" [3173]
+unique ID/version: 3173 / 8432, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "MobilePhone" [3445]
+unique ID/version: 3445 / 9170, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "StickerPickerService" [4350]
+unique ID/version: 4350 / 11451, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "Spotlight" [4895]
+unique ID/version: 4895 / 12901, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "ReplayKitAngel" [4924]
+unique ID/version: 4924 / 12985, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "WidgetRenderer_Default" [4931]
+unique ID/version: 4931 / 13004, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "WeatherWidget" [4933]
+unique ID/version: 4933 / 13009, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "AuthenticationServicesAgent" [4936]
+unique ID/version: 4936 / 13017, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.Networking" [5049]
+unique ID/version: 5049 / 13334, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "MobileCal" [5057]
+unique ID/version: 5057 / 13352, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "PassbookUIService" [5387]
+unique ID/version: 5387 / 14236, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "webbookmarksd" [5416]
+unique ID/version: 5416 / 14320, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "WhatsApp" [5460]
+unique ID/version: 5460 / 14443, parent: 1 / 1 / 1
+cs_flags (0x22007301): valid hard kill enforcement require_lv entitlements_validated dyld_platform signed
+
+process: "InCallService" [5488]
+unique ID/version: 5488 / 14516, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "InCallActivitiesExtension" [5489]
+unique ID/version: 5489 / 14518, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.GPU" [5507]
+unique ID/version: 5507 / 14569, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5508]
+unique ID/version: 5508 / 14571, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.Networking" [5509]
+unique ID/version: 5509 / 14573, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5528]
+unique ID/version: 5528 / 14623, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.Networking" [5529]
+unique ID/version: 5529 / 14625, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "MomentsUIService" [5543]
+unique ID/version: 5543 / 14663, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "MediaRemoteUI" [5556]
+unique ID/version: 5556 / 14694, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "SafariBookmarksSyncAgent" [5584]
+unique ID/version: 5584 / 14769, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.Safari.History" [5590]
+unique ID/version: 5590 / 14784, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "FamilyOutOfProcessUIExtension" [5622]
+unique ID/version: 5622 / 14869, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "CredentialProviderExtensionHelper" [5623]
+unique ID/version: 5623 / 14872, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "FamilyOutOfProcessUIExtension" [5661]
+unique ID/version: 5661 / 14975, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.Networking" [5666]
+unique ID/version: 5666 / 14986, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "LocalAuthenticationUIService" [5695]
+unique ID/version: 5695 / 15051, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "CredentialProviderExtensionHelper" [5696]
+unique ID/version: 5696 / 15056, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.Networking" [5740]
+unique ID/version: 5740 / 15156, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "BatteriesAvocadoWidgetExtension" [5744]
+unique ID/version: 5744 / 15166, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "RemindersWidgetExtension" [5745]
+unique ID/version: 5745 / 15168, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "TestFlightServiceExtension" [5751]
+unique ID/version: 5751 / 15183, parent: 1 / 1 / 1
+cs_flags (0x22007301): valid hard kill enforcement require_lv entitlements_validated dyld_platform signed
+
+process: "MobileSafari" [5768]
+unique ID/version: 5768 / 15228, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.Networking" [5770]
+unique ID/version: 5770 / 15232, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.GPU" [5771]
+unique ID/version: 5771 / 15234, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.Safari.SearchHelper" [5772]
+unique ID/version: 5772 / 15237, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5773]
+unique ID/version: 5773 / 15239, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "CredentialProviderExtensionHelper" [5775]
+unique ID/version: 5775 / 15245, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5776]
+unique ID/version: 5776 / 15247, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "adattributiond" [5782]
+unique ID/version: 5782 / 15261, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.GPU" [5794]
+unique ID/version: 5794 / 15292, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5795]
+unique ID/version: 5795 / 15294, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.Networking" [5796]
+unique ID/version: 5796 / 15296, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5797]
+unique ID/version: 5797 / 15298, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5799]
+unique ID/version: 5799 / 15302, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "FamilyOutOfProcessUIExtension" [5808]
+unique ID/version: 5808 / 15321, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5826]
+unique ID/version: 5826 / 15358, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.GPU" [5827]
+unique ID/version: 5827 / 15360, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.WebContent" [5828]
+unique ID/version: 5828 / 15362, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "com.apple.WebKit.GPU" [5830]
+unique ID/version: 5830 / 15366, parent: 1 / 1 / 1
+cs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed
+
+process: "bh" [9001]
+unique ID/version: 9001 / 12000, parent: 5460 / 5460 / 1
+cs_flags (0x26003300): hard kill enforcement require_lv dyld_platform platform_binary signed
