@@ -1,0 +1,16 @@
+[
+  {
+    "file_id": "a1",
+    "domain": "HomeDomain",
+    "relative_path": "Library/Preferences/com.apple.Preferences.plist",
+    "flags": 1,
+    "created": ""
+  },
+  {
+    "file_id": "b2",
+    "domain": "AppDomainGroup-group.com.apple.notes",
+    "relative_path": "Library/Caches/.com.apple.notes.cache.plist",
+    "flags": 1,
+    "created": ""
+  }
+]

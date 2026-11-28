@@ -401,6 +401,7 @@ pub fn analyze(dir: &Path, rules: &VerifiedRules, report: &mut Report) {
             matches.inspect(report, Kind::FilePath, &entry.path, &artifact, when.clone());
             if !sealed(&entry.path) {
                 matches.inspect(report, Kind::ProcessName, name, &artifact, when.clone());
+                matches.inspect(report, Kind::FileName, name, &artifact, when.clone());
             }
             if location(&entry.path) != Location::Expected {
                 places

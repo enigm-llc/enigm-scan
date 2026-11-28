@@ -184,10 +184,12 @@ for (const range of shared.ipRanges)
     const [net, bits] = cidr.split("/");
     sharedIps.addSubnet(net, Number(bits), isIP(net) === 6 ? "ipv6" : "ipv4");
   }
+const sharedFileNames = new Set((shared.fileNames ?? []).map((f) => f.value));
 const isShared = ({ kind, value }) =>
   (kind === "ip" &&
     sharedIps.check(value, isIP(value) === 6 ? "ipv6" : "ipv4")) ||
-  (kind === "domain" && shared.domains.includes(value));
+  (kind === "domain" && shared.domains.includes(value)) ||
+  (kind === "file_name" && sharedFileNames.has(value));
 // Family and classification of each indicator, from STIX `indicates`
 // relationships: "Pegasus", "mSpy (stalkerware)", "Life360 (watchware)".
 function families(objects) {

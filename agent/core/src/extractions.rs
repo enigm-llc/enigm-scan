@@ -36,6 +36,13 @@ struct VisitRecord {
     isodate: Option<String>,
 }
 #[derive(Deserialize)]
+struct ManifestRecord {
+    #[serde(default)]
+    relative_path: Option<String>,
+    #[serde(default)]
+    domain: Option<String>,
+}
+#[derive(Deserialize)]
 struct ProfileRecord {
     #[serde(default)]
     plist: serde_json::Value,
@@ -54,6 +61,36 @@ fn read<T: for<'de> Deserialize<'de>>(dir: &Path, name: &str) -> Option<Vec<T>> 
         v.truncate(MAX_RECORDS);
         v
     })
+}
+/// Names of the files in the iPhone backup (MVT's `manifest.json`) compared
+/// with the file names published for spyware. Paths are matched by MVT; a
+/// published name may sit in any folder.
+pub fn file_names(dir: &Path, rules: &crate::rules::VerifiedRules, report: &mut Report) {
+    let Some(records) = read::<ManifestRecord>(dir, "manifest.json") else {
+        return;
+    };
+    let mut matches = crate::scan::Matches::new(rules);
+    for record in &records {
+        let Some(path) = record.relative_path.as_deref() else {
+            continue;
+        };
+        let Some(name) = path.rsplit('/').next().filter(|n| !n.is_empty()) else {
+            continue;
+        };
+        let artifact = bounded(
+            &format!(
+                "file in the iPhone backup: {}{}",
+                record
+                    .domain
+                    .as_deref()
+                    .map(|d| format!("{d} "))
+                    .unwrap_or_default(),
+                path
+            ),
+            500,
+        );
+        matches.inspect(report, crate::rules::Kind::FileName, name, &artifact, None);
+    }
 }
 fn rfc3339(value: Option<&str>) -> Option<String> {
     let value = value?;

@@ -1,0 +1,16 @@
+[
+  {
+    "file_id": "c3",
+    "domain": "HomeDomain",
+    "relative_path": "Library/Preferences/com.apple.photolibraryd.plist",
+    "flags": 1,
+    "created": ""
+  },
+  {
+    "file_id": "d4",
+    "domain": "CameraRollDomain",
+    "relative_path": "Media/PhotoData/Photos.sqlite",
+    "flags": 1,
+    "created": ""
+  }
+]

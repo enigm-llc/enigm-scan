@@ -1,0 +1,9 @@
+{
+  "device": "ios",
+  "about": "An ordinary backup: Apple's own photo library preference file shares its name with a file Coruna drops, and is not reported.",
+  "inputs": [
+    "mvt/manifest.json"
+  ],
+  "expect": [],
+  "allow": []
+}

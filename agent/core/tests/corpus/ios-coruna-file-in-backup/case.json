@@ -1,0 +1,11 @@
+{
+  "device": "ios",
+  "about": "A hidden file that Coruna drops, listed in the iPhone backup's manifest.",
+  "inputs": [
+    "mvt/manifest.json"
+  ],
+  "expect": [
+    "mvt. | Coruna"
+  ],
+  "allow": []
+}

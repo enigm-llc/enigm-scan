@@ -1,5 +1,5 @@
 {
-  "comment": "Infrastructure shared by unrelated customers. Indicators naming it would match ordinary traffic, so the compiler omits them. CIDRs are the providers' published anycast/front-end ranges.",
+  "comment": "Infrastructure shared by unrelated customers. Indicators naming it would match ordinary traffic, so the compiler omits them; fileNames are file names that ordinary phones also have. CIDRs are the providers' published anycast/front-end ranges.",
   "ipRanges": [
     { "owner": "Cloudflare", "cidrs": ["173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32"] },
     { "owner": "Google front ends and public DNS", "cidrs": ["8.8.8.0/24", "8.8.4.0/24", "142.250.0.0/15", "172.217.0.0/16", "216.58.192.0/19", "172.253.0.0/16", "74.125.0.0/16", "64.233.160.0/19", "209.85.128.0/17", "2607:f8b0::/32", "2a00:1450::/32", "2404:6800::/32"] },
@@ -16,5 +16,11 @@
     "web.app", "weebly.com", "wixsite.com", "wordpress.com", "workers.dev", "zapto.org",
     "google.com", "apple.com", "icloud.com", "microsoft.com", "cloudflare.com", "github.com", "facebook.com",
     "whatsapp.com", "whatsapp.net", "telegram.org", "signal.org", "t.me", "bit.ly"
+  ],
+  "fileNames": [
+    {
+      "value": "com.apple.photolibraryd.plist",
+      "reason": "Coruna drops a file with this name, but it is also the preference file of Apple's own photo library service on ordinary iPhones."
+    }
   ]
 }
