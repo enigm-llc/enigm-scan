@@ -2,6 +2,12 @@
 
 ## 1.1.0 — 28 November 2026
 
+- The programs that read the phone's data run isolated. On Linux and macOS,
+  MVT reaches no network and no file outside the scan folder, the iPhone
+  transport only Apple's USB multiplexer, adb only USB devices and its own
+  local port. On Windows MVT runs in an AppContainer with no network and only
+  the scan folder; the programs that copy the phone over USB cannot be
+  isolated there. The report says how the engines ran.
 - What spyware did before becomes rules that do not need its indicators.
   iPhone backup: programs that used the network named like an iOS program
   without being one, as Pegasus named its own (`launchafd`), or that iOS no

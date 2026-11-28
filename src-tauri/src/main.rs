@@ -719,6 +719,9 @@ fn start_scan(
             // Out of the computer's backups and search indexes before the
             // phone's data arrives.
             enigm_scan_runtime::session::keep_private(work.path());
+            // Confined engines may use it (a Windows container is granted it
+            // now, so every file the scan adds inherits the grant).
+            enigm_scan_runtime::confine::prepare_workspace(work.path());
             let acquired = request.usb_id.is_some();
             let target = if let Some(id) = request.usb_id {
                 acquire::acquire(
@@ -829,6 +832,8 @@ fn start_scan(
                 s.phase = "forensics".into();
                 s.checks = report.checks.len() as u64;
             }
+            let (isolated, isolation) = enigm_scan_runtime::confine::check();
+            report.check("engine_isolation", isolated, isolation);
             let complete = copied.skipped == 0 && !copied.truncated;
             report.check("evidence_snapshot", if complete { "completed" } else { "skipped" },
                 &if acquired {
@@ -1459,12 +1464,20 @@ fn main() {
             };
             let catalog = Catalog::new(root, ENGINE_MANIFEST).map_err(std::io::Error::other)?;
             // CI runs this from the extracted/mounted portable package. It
-            // verifies resource discovery and all engine/support hashes, never
-            // opens a device, starts a scan or launches an engine.
+            // verifies resource discovery and all engine/support hashes, and
+            // starts each engine once, confined, with a command that reads
+            // nothing from a phone. It never opens a device or starts a scan.
             if self_check {
                 for id in ["mvt-ios", "mvt-android", "adb", "ios-usb"] {
                     catalog.resolve(id).map_err(std::io::Error::other)?;
                 }
+                let started = enigm_scan_runtime::engines::confined_self_check(&catalog)
+                    .map_err(std::io::Error::other)?;
+                println!(
+                    "engines started confined ({:?}): {}",
+                    enigm_scan_runtime::confine::support(),
+                    started.join("; ")
+                );
                 app.handle().exit(0);
                 return Ok(());
             }

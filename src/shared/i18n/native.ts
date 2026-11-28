@@ -56,6 +56,14 @@ const NAMES: Record<string, T> = {
     "Dati inviati in background",
     "Dados enviados em segundo plano",
   ),
+  engine_isolation: t(
+    "Aislamiento de los motores",
+    "Engine isolation",
+    "Isolement des moteurs",
+    "Isolierung der Engines",
+    "Isolamento dei motori",
+    "Isolamento dos motores",
+  ),
   evidence_snapshot: t(
     "Copia de las pruebas",
     "Evidence copy",
@@ -884,6 +892,52 @@ const STATE: Record<string, T> = {
 /** [pattern, template per language, how each captured group is shown]. */
 type Rule = [RegExp, T, Array<"n" | "b" | "d" | "s" | "raw">?];
 const DETAILS: Record<string, Rule[]> = {
+  engine_isolation: [
+    [
+      /^MVT, which reads the phone's data, ran isolated/,
+      t(
+        "MVT, que lee los datos del móvil, se ejecutó aislado: solo podía acceder a sus propios archivos, a los del sistema y a la carpeta privada de este análisis, y a ninguna red. Los programas que copian el móvil por USB se ejecutaron con los permisos de tu cuenta: un programa aislado no puede llegar al controlador USB ni al servicio de dispositivos de Apple.",
+        "MVT, which reads the phone’s data, ran isolated: it could reach only its own files, the system’s and this scan’s private folder, and no network. The programs that copy the phone over USB ran with your account’s permissions: an isolated program cannot reach the USB driver or Apple’s device service.",
+        "MVT, qui lit les données du téléphone, a été exécuté isolé : il n’avait accès qu’à ses propres fichiers, à ceux du système et au dossier privé de cette analyse, et à aucun réseau. Les programmes qui copient le téléphone par USB ont été exécutés avec les autorisations de votre compte : un programme isolé ne peut atteindre ni le pilote USB ni le service d’appareils d’Apple.",
+        "MVT, das die Daten des Smartphones liest, lief isoliert: Es erreichte nur seine eigenen Dateien, die des Systems und den privaten Ordner dieser Analyse und kein Netzwerk. Die Programme, die das Smartphone per USB kopieren, liefen mit den Rechten Ihres Kontos: Ein isoliertes Programm erreicht weder den USB-Treiber noch Apples Gerätedienst.",
+        "MVT, che legge i dati del telefono, è stato eseguito isolato: poteva accedere solo ai propri file, a quelli del sistema e alla cartella privata di questa analisi, e a nessuna rete. I programmi che copiano il telefono via USB sono stati eseguiti con i permessi del tuo account: un programma isolato non può raggiungere il driver USB né il servizio dispositivi di Apple.",
+        "O MVT, que lê os dados do telemóvel, foi executado isolado: só podia aceder aos seus próprios ficheiros, aos do sistema e à pasta privada desta análise, e a nenhuma rede. Os programas que copiam o telemóvel por USB foram executados com as permissões da sua conta: um programa isolado não consegue chegar ao controlador USB nem ao serviço de dispositivos da Apple.",
+      ),
+    ],
+    [
+      /^The engines that read the phone's data ran confined: only/,
+      t(
+        "Los programas que leen los datos del móvil se ejecutaron aislados: solo podían acceder a sus propios archivos, a los del sistema y a la carpeta privada de este análisis, y a ninguna red más allá de la que cada uno necesita.",
+        "The programs that read the phone’s data ran isolated: they could reach only their own files, the system’s and this scan’s private folder, and no network beyond what each one needs.",
+        "Les programmes qui lisent les données du téléphone ont été exécutés isolés : ils n’avaient accès qu’à leurs propres fichiers, à ceux du système et au dossier privé de cette analyse, et à aucun réseau au-delà de ce dont chacun a besoin.",
+        "Die Programme, die die Daten des Smartphones lesen, liefen isoliert: Sie erreichten nur ihre eigenen Dateien, die des Systems und den privaten Ordner dieser Analyse und kein Netzwerk außer dem, das jedes braucht.",
+        "I programmi che leggono i dati del telefono sono stati eseguiti isolati: potevano accedere solo ai propri file, a quelli del sistema e alla cartella privata di questa analisi, e a nessuna rete oltre a quella che serve a ciascuno.",
+        "Os programas que leem os dados do telemóvel foram executados isolados: só podiam aceder aos seus próprios ficheiros, aos do sistema e à pasta privada desta análise, e a nenhuma rede além da que cada um precisa.",
+      ),
+    ],
+    [
+      /^The engines that read the phone's data ran confined to their own files/,
+      t(
+        "Los programas que leen los datos del móvil se ejecutaron aislados en sus propios archivos, los del sistema y la carpeta privada de este análisis; este sistema no permite limitar su acceso a la red.",
+        "The programs that read the phone’s data ran isolated to their own files, the system’s and this scan’s private folder; this system cannot limit their network access.",
+        "Les programmes qui lisent les données du téléphone ont été isolés dans leurs propres fichiers, ceux du système et le dossier privé de cette analyse ; ce système ne permet pas de limiter leur accès au réseau.",
+        "Die Programme, die die Daten des Smartphones lesen, liefen isoliert auf ihre eigenen Dateien, die des Systems und den privaten Ordner dieser Analyse; dieses System kann ihren Netzwerkzugriff nicht begrenzen.",
+        "I programmi che leggono i dati del telefono sono stati isolati nei propri file, in quelli del sistema e nella cartella privata di questa analisi; questo sistema non permette di limitarne l’accesso alla rete.",
+        "Os programas que leem os dados do telemóvel foram isolados nos seus próprios ficheiros, nos do sistema e na pasta privada desta análise; este sistema não permite limitar o seu acesso à rede.",
+      ),
+    ],
+    [
+      /^This system offers no way to confine the engines/,
+      t(
+        "Este sistema no permite aislar los programas que leen los datos del móvil: se ejecutaron con los permisos de tu cuenta, limitados solo en tiempo, tamaño de archivo y entorno.",
+        "This system offers no way to isolate the programs that read the phone’s data: they ran with your account’s permissions, limited only in time, file size and environment.",
+        "Ce système ne permet pas d’isoler les programmes qui lisent les données du téléphone : ils ont été exécutés avec les autorisations de votre compte, limités seulement en durée, en taille de fichier et en environnement.",
+        "Dieses System bietet keine Möglichkeit, die Programme zu isolieren, die die Daten des Smartphones lesen: Sie liefen mit den Rechten Ihres Kontos, begrenzt nur in Zeit, Dateigröße und Umgebung.",
+        "Questo sistema non permette di isolare i programmi che leggono i dati del telefono: sono stati eseguiti con i permessi del tuo account, limitati solo nel tempo, nella dimensione dei file e nell’ambiente.",
+        "Este sistema não permite isolar os programas que leem os dados do telemóvel: foram executados com as permissões da sua conta, limitados apenas em tempo, tamanho de ficheiro e ambiente.",
+      ),
+    ],
+  ],
   evidence_snapshot: [
     [
       /^(\d+) acquired files checked in place.*?; (\d+) links or special entries removed/s, // NOSONAR: short text written by the app

@@ -1,3 +1,4 @@
+pub use crate::confine::Policy;
 use std::{
     io::{Read, Write},
     path::Path,
@@ -25,6 +26,7 @@ const EVIDENCE_FILE_LIMIT: u64 = 256 * 1024 * 1024 * 1024;
 /// deadline. A fixed 900 s limit would kill (SIGXCPU) an iPhone copy after
 /// about 40-60 minutes (measured: 76 s of CPU per 5 minutes over USB 2.0),
 /// long before its four-hour deadline.
+#[cfg_attr(windows, allow(dead_code))]
 fn cpu_limit_seconds(timeout: Duration) -> u64 {
     timeout.as_secs().saturating_add(60).max(900)
 }
@@ -61,8 +63,9 @@ pub fn run(
     workspace: &Path,
     cancel: &AtomicBool,
     timeout: Duration,
+    policy: Policy,
 ) -> Result<Output, String> {
-    run_with_usb(executable, args, workspace, cancel, timeout, true)
+    run_with_usb(executable, args, workspace, cancel, timeout, true, policy)
 }
 pub(crate) fn run_with_usb(
     executable: &Path,
@@ -71,6 +74,7 @@ pub(crate) fn run_with_usb(
     cancel: &AtomicBool,
     timeout: Duration,
     usb: bool,
+    policy: Policy,
 ) -> Result<Output, String> {
     run_inner(
         executable,
@@ -82,6 +86,7 @@ pub(crate) fn run_with_usb(
         None,
         None,
         DEFAULT_FILE_LIMIT,
+        policy,
     )
 }
 /// Secret input travels over an anonymous pipe, never argv or the environment.
@@ -92,6 +97,7 @@ pub(crate) fn run_with_input(
     cancel: &AtomicBool,
     timeout: Duration,
     input: &[u8],
+    policy: Policy,
 ) -> Result<Output, String> {
     if input.len() > 4096 {
         return Err("secret_input_invalid".into());
@@ -106,6 +112,7 @@ pub(crate) fn run_with_input(
         Some(input),
         None,
         EVIDENCE_FILE_LIMIT,
+        policy,
     )
 }
 /// Observe only fixed adapter status while retaining cancellation and process
@@ -117,6 +124,7 @@ pub(crate) fn run_monitored(
     cancel: &AtomicBool,
     timeout: Duration,
     observe: &dyn Fn(&[u8]),
+    policy: Policy,
 ) -> Result<Output, String> {
     run_inner(
         executable,
@@ -128,6 +136,7 @@ pub(crate) fn run_monitored(
         None,
         Some(observe),
         EVIDENCE_FILE_LIMIT,
+        policy,
     )
 }
 // The private worker behind the public run_* helpers, which fix most of
@@ -143,6 +152,7 @@ fn run_inner(
     input: Option<&[u8]>,
     observe: Option<Observer>,
     file_limit: u64,
+    policy: Policy,
 ) -> Result<Output, String> {
     if cancel.load(Ordering::SeqCst) {
         return Err("cancelled".into());
@@ -155,15 +165,39 @@ fn run_inner(
         && args[0] == "-L"
         && args[2] == "server"
         && args[3] == "nodaemon";
-    let mut cmd = if parent_watch {
-        let mut command = Command::new("/bin/sh");
-        command.args(["-c", "\"$@\" </dev/null & server=$!; IFS= read -r guard; kill -TERM \"$server\" 2>/dev/null; wait \"$server\"", "enigm-adb-guard"]);
-        command.arg(executable);
-        command
+    let (program, leading): (&Path, Vec<std::ffi::OsString>) = if parent_watch {
+        (
+            Path::new("/bin/sh"),
+            vec![
+                "-c".into(),
+                "\"$@\" </dev/null & server=$!; IFS= read -r guard; kill -TERM \"$server\" 2>/dev/null; wait \"$server\"".into(),
+                "enigm-adb-guard".into(),
+                executable.into(),
+            ],
+        )
     } else {
-        Command::new(executable)
+        (executable, Vec::new())
     };
-    cmd.args(args)
+    // macOS: the engine (and the adb server's guard) start under Apple's
+    // sandbox, with the profile of this engine's policy.
+    #[cfg(target_os = "macos")]
+    let sandbox = crate::confine::profile(
+        policy,
+        executable.parent().unwrap_or(Path::new("/")),
+        workspace,
+    );
+    #[cfg(not(target_os = "macos"))]
+    let sandbox: Option<String> = None;
+    let mut cmd = match sandbox {
+        Some(profile) => {
+            let mut command = Command::new(crate::confine::SANDBOX_EXEC);
+            command.arg("-p").arg(profile).arg(program);
+            command
+        }
+        None => Command::new(program),
+    };
+    cmd.args(leading)
+        .args(args)
         .current_dir(workspace)
         .env_clear()
         .stdin(if parent_watch || input.is_some() {
@@ -173,44 +207,51 @@ fn run_inner(
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // The engine's whole environment, built once: the command takes it, and
+    // so does a Windows container, which needs it as a block.
+    let mut environment: Vec<(String, std::ffi::OsString)> = Vec::new();
+    let mut set = |key: &str, value: std::ffi::OsString| environment.push((key.into(), value));
     for key in ["SYSTEMROOT", "WINDIR", "COMSPEC"] {
         if let Some(value) = std::env::var_os(key) {
-            cmd.env(key, value);
+            set(key, value);
         }
     }
-    cmd.env("HOME", workspace)
-        .env("USERPROFILE", workspace)
-        .env("XDG_CONFIG_HOME", workspace.join("config"))
-        .env("XDG_CACHE_HOME", workspace.join("cache"));
+    set("HOME", workspace.into());
+    set("USERPROFILE", workspace.into());
+    set("XDG_CONFIG_HOME", workspace.join("config").into());
+    set("XDG_CACHE_HOME", workspace.join("cache").into());
     // Python, PyInstaller and native helpers must keep temporary files inside
     // the session directory so its cleanup includes their scratch data.
     let temporary = workspace.join("temporary");
     std::fs::create_dir_all(&temporary).map_err(|_| "workspace_failed")?;
-    cmd.env("TMPDIR", &temporary)
-        .env("TMP", &temporary)
-        .env("TEMP", &temporary);
-    cmd.env("ADB_USB", if usb { "1" } else { "0" })
-        .env("ADB_MDNS", "0")
-        .env("ADB_MDNS_AUTO_CONNECT", "0")
-        .env("ADB_EMU", "0")
-        .env("ANDROID_USER_HOME", workspace.join(".android"));
+    for key in ["TMPDIR", "TMP", "TEMP"] {
+        set(key, temporary.clone().into());
+    }
+    set("ADB_USB", if usb { "1" } else { "0" }.into());
+    set("ADB_MDNS", "0".into());
+    set("ADB_MDNS_AUTO_CONNECT", "0".into());
+    set("ADB_EMU", "0".into());
+    set("ANDROID_USER_HOME", workspace.join(".android").into());
     // Lets adapters stop (and remove what they wrote) if this application
     // exits while they run: macOS has no parent-death signal, so an iPhone
     // copy otherwise continued orphaned into an unmanaged workspace.
-    cmd.env("ENIGM_PARENT_PID", std::process::id().to_string());
-    cmd.env("MVT_NETWORK_ACCESS_ALLOWED", "false")
-        .env("ENIGM_MVT_COVERAGE", "1")
-        .env("MVT_CONFIG_FOLDER", workspace.join("mvt-config"))
-        .env("MVT_NO_CHECK_UPDATES", "1")
-        .env("PYTHONNOUSERSITE", "1")
-        .env("PYTHONUTF8", "1")
-        .env("PYTHONPATH", "");
+    set("ENIGM_PARENT_PID", std::process::id().to_string().into());
+    set("MVT_NETWORK_ACCESS_ALLOWED", "false".into());
+    set("ENIGM_MVT_COVERAGE", "1".into());
+    set("MVT_CONFIG_FOLDER", workspace.join("mvt-config").into());
+    set("MVT_NO_CHECK_UPDATES", "1".into());
+    set("PYTHONNOUSERSITE", "1".into());
+    set("PYTHONUTF8", "1".into());
+    set("PYTHONPATH", "".into());
     // A minimal PATH prevents evidence directories from supplying commands.
     #[cfg(unix)]
-    cmd.env("PATH", "/usr/bin:/bin");
+    set("PATH", "/usr/bin:/bin".into());
     #[cfg(windows)]
     if let Some(root) = std::env::var_os("SYSTEMROOT") {
-        cmd.env("PATH", Path::new(&root).join("System32"));
+        set("PATH", Path::new(&root).join("System32").into());
+    }
+    for (key, value) in &environment {
+        cmd.env(key, value);
     }
     #[cfg(unix)]
     {
@@ -219,9 +260,17 @@ fn run_inner(
         #[cfg(target_os = "linux")]
         let parent_pid = std::process::id();
         let cpu_seconds = cpu_limit_seconds(timeout) as libc::rlim_t;
+        // Built here: nothing may allocate in the child before exec.
+        #[cfg(target_os = "linux")]
+        let confinement = crate::confine::Prepared::new(
+            policy,
+            executable.parent().unwrap_or(Path::new("/")),
+            workspace,
+        );
         let file_bytes = file_limit as libc::rlim_t;
         // SAFETY: between fork and exec the closure only makes async-signal-safe
-        // system calls (prctl, getppid, setrlimit) and allocates nothing.
+        // system calls (prctl, getppid, setrlimit, landlock_restrict_self) and
+        // allocates nothing: the confinement was prepared before the fork.
         // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
         unsafe {
             cmd.pre_exec(move || {
@@ -247,16 +296,26 @@ fn run_inner(
                 if libc::setrlimit(libc::RLIMIT_FSIZE, &file) != 0 {
                     return Err(std::io::Error::last_os_error());
                 }
+                #[cfg(target_os = "linux")]
+                confinement.apply()?;
                 Ok(())
             });
         }
     }
-    let mut child = cmd.spawn().map_err(|_| "engine_start_failed")?;
-    let mut lifetime_pipe = child.stdin.take();
     #[cfg(windows)]
-    let mut job = Some(crate::windows_job::Job::attach(&mut child)?);
-    let out = child.stdout.take().ok_or("engine_pipe_failed")?;
-    let err = child.stderr.take().ok_or("engine_pipe_failed")?;
+    let _ = file_limit;
+    let Spawned {
+        mut child,
+        stdin: mut lifetime_pipe,
+        stdout: out,
+        stderr: err,
+        #[cfg(windows)]
+        mut job,
+    } = spawn(cmd, policy, executable, args, workspace, &environment)?;
+    // Without input or a guard to keep alive, the engine reads end of file.
+    if input.is_none() && !parent_watch {
+        lifetime_pipe = None;
+    }
     let tail: Option<Tail> = observe.map(|_| Tail::default());
     let (out_tail, err_tail) = (tail.clone(), tail.clone());
     let stdout = std::thread::spawn(move || drain(out, out_tail));
@@ -266,7 +325,7 @@ fn run_inner(
         // Close stdin immediately so the fixed adapter can read through EOF.
         let mut pipe = lifetime_pipe.take().ok_or("engine_pipe_failed")?;
         if pipe.write_all(input).is_err() {
-            let _ = child.kill();
+            child.kill();
             let _ = child.wait();
             return Err("engine_pipe_failed".into());
         }
@@ -291,53 +350,171 @@ fn run_inner(
             } else {
                 "engine_timeout"
             });
-            #[cfg(unix)]
-            // SAFETY: kill takes plain integers; the group is the one created for this child.
-            // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
-            unsafe {
-                libc::kill(-(child.id() as i32), libc::SIGKILL);
-            }
+            child.kill_group();
             #[cfg(windows)]
             drop(job.take());
-            let _ = child.kill();
+            child.kill();
             break child.wait().map_err(|_| "engine_wait_failed")?;
         }
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) => std::thread::sleep(Duration::from_millis(50)),
             Err(_) => {
-                let _ = child.kill();
+                child.kill();
                 let _ = child.wait();
                 return Err("engine_wait_failed".into());
             }
         }
     };
     // Kill descendants retaining inherited pipes after the parent exits.
-    #[cfg(unix)]
-    // SAFETY: kill takes plain integers; the group is the one created for this child.
-    // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
-    unsafe {
-        libc::kill(-(child.id() as i32), libc::SIGKILL);
-    }
+    child.kill_group();
     #[cfg(windows)]
     drop(job.take());
+    drop(lifetime_pipe);
     let out = stdout.join().unwrap_or_default();
     let err = stderr.join().unwrap_or_default();
     if let Some(reason) = failure {
         return Err(reason.into());
     }
-    #[cfg(unix)]
-    let signal = {
-        use std::os::unix::process::ExitStatusExt;
-        status.signal()
-    };
-    #[cfg(not(unix))]
-    let signal = None;
     Ok(Output {
-        code: status.code(),
-        signal,
+        code: status.code,
+        signal: status.signal,
         stdout: out,
         stderr: err,
+    })
+}
+
+/// How an engine ended.
+struct Exit {
+    code: Option<i32>,
+    signal: Option<i32>,
+}
+impl From<std::process::ExitStatus> for Exit {
+    fn from(status: std::process::ExitStatus) -> Self {
+        #[cfg(unix)]
+        let signal = {
+            use std::os::unix::process::ExitStatusExt;
+            status.signal()
+        };
+        #[cfg(not(unix))]
+        let signal = None;
+        Self {
+            code: status.code(),
+            signal,
+        }
+    }
+}
+/// A running engine: an ordinary child, or one inside a Windows container.
+enum Running {
+    Child(std::process::Child),
+    #[cfg(windows)]
+    Contained(crate::windows_container::Contained),
+}
+impl Running {
+    fn try_wait(&mut self) -> std::io::Result<Option<Exit>> {
+        match self {
+            Running::Child(child) => Ok(child.try_wait()?.map(Exit::from)),
+            #[cfg(windows)]
+            Running::Contained(child) => Ok(child.try_wait()?.map(|code| Exit {
+                code: Some(code),
+                signal: None,
+            })),
+        }
+    }
+    fn wait(&mut self) -> std::io::Result<Exit> {
+        match self {
+            Running::Child(child) => child.wait().map(Exit::from),
+            #[cfg(windows)]
+            Running::Contained(child) => child.wait().map(|code| Exit {
+                code: Some(code),
+                signal: None,
+            }),
+        }
+    }
+    fn kill(&mut self) {
+        match self {
+            Running::Child(child) => {
+                let _ = child.kill();
+            }
+            #[cfg(windows)]
+            Running::Contained(child) => child.kill(),
+        }
+    }
+    /// Unix: ends the whole process group, descendants included.
+    fn kill_group(&self) {
+        // On Unix every engine is an ordinary child.
+        #[cfg(unix)]
+        {
+            let Running::Child(child) = self;
+            // SAFETY: kill takes plain integers; the group is the one created for this child.
+            // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
+            unsafe {
+                libc::kill(-(child.id() as i32), libc::SIGKILL);
+            }
+        }
+    }
+}
+struct Spawned {
+    child: Running,
+    stdin: Option<Box<dyn Write + Send>>,
+    stdout: Box<dyn Read + Send>,
+    stderr: Box<dyn Read + Send>,
+    #[cfg(windows)]
+    job: Option<crate::windows_job::Job>,
+}
+/// Starts the engine: on Windows, MVT inside its container; otherwise (and
+/// where the container is unavailable) as an ordinary child.
+#[cfg_attr(not(windows), allow(unused_variables))]
+fn spawn(
+    mut cmd: Command,
+    policy: Policy,
+    executable: &Path,
+    args: &[String],
+    workspace: &Path,
+    environment: &[(String, std::ffi::OsString)],
+) -> Result<Spawned, String> {
+    #[cfg(windows)]
+    if policy == Policy::Parser && crate::windows_container::available() {
+        let mut job = None;
+        let (child, pipes) =
+            crate::windows_container::spawn(executable, args, workspace, environment, |handle| {
+                job = Some(crate::windows_job::Job::attach(handle)?);
+                Ok(())
+            })?;
+        return Ok(Spawned {
+            child: Running::Contained(child),
+            stdin: Some(Box::new(pipes.stdin)),
+            stdout: Box::new(pipes.stdout),
+            stderr: Box::new(pipes.stderr),
+            job,
+        });
+    }
+    let mut child = cmd.spawn().map_err(|_| "engine_start_failed")?;
+    #[cfg(windows)]
+    let job = {
+        use std::os::windows::io::AsRawHandle;
+        match crate::windows_job::Job::attach(child.as_raw_handle() as _) {
+            Ok(job) => Some(job),
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        }
+    };
+    let stdin = child
+        .stdin
+        .take()
+        .map(|pipe| Box::new(pipe) as Box<dyn Write + Send>);
+    let stdout = Box::new(child.stdout.take().ok_or("engine_pipe_failed")?);
+    let stderr = Box::new(child.stderr.take().ok_or("engine_pipe_failed")?);
+    Ok(Spawned {
+        child: Running::Child(child),
+        stdin,
+        stdout,
+        stderr,
+        #[cfg(windows)]
+        job,
     })
 }
 #[cfg(all(test, unix))]
@@ -354,6 +531,7 @@ mod tests {
             &AtomicBool::new(false),
             Duration::from_secs(2),
             input,
+            Policy::Parser,
         )
         .unwrap();
         assert_eq!(result.code, Some(0));
@@ -369,7 +547,8 @@ mod tests {
                 &[],
                 d.path(),
                 &AtomicBool::new(true),
-                Duration::from_secs(1)
+                Duration::from_secs(1),
+                Policy::Parser,
             )
             .err()
             .unwrap(),
@@ -385,7 +564,8 @@ mod tests {
                 &["10".into()],
                 d.path(),
                 &AtomicBool::new(false),
-                Duration::from_millis(50)
+                Duration::from_millis(50),
+                Policy::Parser,
             )
             .err()
             .unwrap(),
@@ -413,6 +593,7 @@ mod tests {
                 &AtomicBool::new(false),
                 four_hours,
                 &|_| {},
+                Policy::Parser,
             )
             .unwrap()
         });
@@ -426,6 +607,7 @@ mod tests {
                 work,
                 &AtomicBool::new(false),
                 Duration::from_secs(15),
+                Policy::Parser,
             )
             .unwrap()
         });
@@ -444,6 +626,7 @@ mod tests {
             d.path(),
             &AtomicBool::new(false),
             Duration::from_secs(5),
+            Policy::Parser,
         )
         .unwrap();
         assert_eq!((out.code, out.signal), (None, Some(libc::SIGXCPU)));
@@ -457,6 +640,7 @@ mod tests {
             d.path(),
             &AtomicBool::new(false),
             Duration::from_secs(2),
+            Policy::Parser,
         )
         .unwrap();
         let out = String::from_utf8(result.stdout).unwrap();
