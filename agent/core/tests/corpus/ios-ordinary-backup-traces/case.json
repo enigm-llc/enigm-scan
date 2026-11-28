@@ -1,0 +1,13 @@
+{
+  "device": "ios",
+  "about": "An ordinary iPhone backup: Apple's services and apps that used the network, daemons iOS attributes to no service, attachments of Messages (a photo, a GIF) and a conversation deleted with nothing else happening.",
+  "inputs": [
+    "backup/aa/aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
+    "backup/bb/bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22",
+    "mvt/datausage.json",
+    "mvt/manifest.json",
+    "mvt/sms_attachments.json"
+  ],
+  "expect": [],
+  "allow": []
+}

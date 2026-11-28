@@ -456,6 +456,16 @@ pub fn analyze(
     };
     let mut matches = Matches::new(rules);
     let mut places: BTreeMap<String, Sighting> = BTreeMap::new();
+    // The programs this iPhone ran from its system volume: iOS's own, which
+    // the analysis of the backup must not take for imitations.
+    let mut system_programs: std::collections::BTreeSet<String> = Default::default();
+    let mut seen_program = |path: &str| {
+        if sealed(path) && system_programs.len() < 20_000 {
+            if let Some(name) = path.rsplit('/').next().filter(|n| !n.is_empty()) {
+                system_programs.insert(bounded(name, 200));
+            }
+        }
+    };
     // shutdown.log
     let shutdown = read_bounded(&dir.join("shutdown.log"), MAX_SHUTDOWN_BYTES);
     let mut shutdown_detail = String::new();
@@ -471,6 +481,7 @@ pub fn analyze(
                     .unwrap_or_default()
             );
             let name = entry.path.rsplit('/').next().unwrap_or("");
+            seen_program(&entry.path);
             let from = report.findings.len();
             matches.inspect(report, Kind::FilePath, &entry.path, &artifact, when.clone());
             if !sealed(&entry.path) {
@@ -507,6 +518,7 @@ pub fn analyze(
     let created = status.sysdiagnose.modified.and_then(rfc3339);
     for command in &running {
         let executable = executable_of(command);
+        seen_program(executable);
         let name = executable.rsplit('/').next().unwrap_or("");
         let artifact = format!(
             "process running when the sysdiagnose was created{}",
@@ -543,6 +555,7 @@ pub fn analyze(
         libraries = std::mem::take(&mut summary.libraries);
         for process in &summary.processes {
             let path = executable_of(&process.path);
+            seen_program(path);
             let name = path.rsplit('/').next().unwrap_or("");
             let artifact = format!(
                 "system log, program that ran between {} and {}",
@@ -691,6 +704,7 @@ pub fn analyze(
         }
     }
     // Executables outside the system and installed apps.
+    let programs = crate::ios_backup::Programs::load(None);
     let mut detections = 0;
     let mut jailbroken: Vec<(&String, Option<String>)> = Vec::new();
     for (path, seen) in &places {
@@ -732,7 +746,9 @@ pub fn analyze(
                 "wrote {entries} entries to the system log from {first} to {last}"
             ));
         }
-        if imitates_apple(name) {
+        if let Some(real) = programs.imitated(name) {
+            facts.push(format!("its name imitates the iOS program {real}"));
+        } else if imitates_apple(name) {
             facts.push("its name imitates an Apple system service".into());
         }
         let last = seen
@@ -787,6 +803,14 @@ pub fn analyze(
         created.clone(),
         !jailbroken.is_empty(),
     );
+    system_programs.extend(integrity.programs.iter().cloned());
+    if !system_programs.is_empty() {
+        let list: Vec<&str> = system_programs.iter().map(String::as_str).collect();
+        let _ = std::fs::write(
+            dir.join(crate::ios_backup::SEEN_PROGRAMS),
+            list.join("\n") + "\n",
+        );
+    }
     // A jailbreak turns off the protections that keep spyware out, and
     // stalkerware for iPhone that reads messages needs one.
     let mut paths: Vec<&str> = jailbroken.iter().map(|(p, _)| p.as_str()).collect();

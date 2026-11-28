@@ -1,0 +1,16 @@
+{
+  "device": "ios",
+  "about": "Synthetic: the ordinary backup with two programs named like iOS's own with letters changed, as Pegasus named its programs (Amnesty International, 2021). No indicator is needed.",
+  "inputs": [
+    "backup/aa/aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
+    "backup/bb/bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22",
+    "mvt/datausage.json",
+    "mvt/manifest.json",
+    "mvt/sms_attachments.json"
+  ],
+  "expect": [
+    "enigm.heuristic.ios_disguised_program | launchafd",
+    "enigm.heuristic.ios_disguised_program | CommsCenterRootHelper"
+  ],
+  "allow": []
+}

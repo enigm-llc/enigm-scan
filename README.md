@@ -63,6 +63,15 @@ prove that a phone is not being spied on, and the report says so.
   running processes: root inside an app's sandbox, system processes running
   programs from writable storage, and apps that carry the system's own
   identity.
+- **What spyware did before.** Rules drawn from published investigations:
+  programs named like iOS's own (Pegasus) or that iOS no longer has
+  (Operation Triangulation), Messages attachments deleted right after a
+  crash of the service that read them, documents disguised as images
+  (FORCEDENTRY) and Wallet passes holding WebP images (BLASTPASS); on Android,
+  apps hidden from the list of installed apps and root's files in the
+  temporary folder of USB debugging (Predator), libraries added to the
+  firmware (Triada), and Play Protect or security apps turned off (NoviSpy,
+  Morpheus).
 - **Security updates.** Whether the phone is behind on the security updates
   Apple or Google have published, and how many exploited vulnerabilities
   were fixed since.

@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Synthetic: a folder written by root in the temporary folder of USB debugging on a phone that is not rooted, as Predator's loader worked in /data/local/tmp/wd (Cisco Talos, 2023).",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_privileged_temp_files | /data/local/tmp/wd"
+  ],
+  "allow": []
+}

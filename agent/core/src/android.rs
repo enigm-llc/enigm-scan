@@ -114,6 +114,18 @@ pub struct Inventory {
     pub processes_status: String,
     #[serde(default)]
     pub processes: Vec<crate::android_processes::RunningProcess>,
+    /// Signs of tampering (`android_integrity`): "completed" or
+    /// "unsupported"; empty in inventories of older versions.
+    #[serde(default)]
+    pub hardening_status: String,
+    #[serde(default)]
+    pub hardening: crate::android_integrity::Hardening,
+    /// The apps in the system's own records, with their state for user 0.
+    #[serde(default)]
+    pub recorded: Vec<crate::android_integrity::Recorded>,
+    /// Apps whose restricted settings were allowed (Android 13 and later).
+    #[serde(default)]
+    pub restricted_allowed: Vec<String>,
 }
 
 fn package_id(value: &str) -> bool {

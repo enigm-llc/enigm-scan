@@ -1,0 +1,10 @@
+{
+  "crashReports": {
+    "status": "completed",
+    "files": 1,
+    "skipped": 0
+  },
+  "sysdiagnose": {
+    "status": "absent"
+  }
+}

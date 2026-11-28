@@ -1,0 +1,17 @@
+{
+  "device": "ios",
+  "about": "Synthetic: as iVerify found after NICKNAME (2025): the iMessage service crashed, and 20 seconds later attachment folders of Messages were emptied.",
+  "inputs": [
+    "backup/aa/aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
+    "backup/bb/bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22",
+    "diagnostics/crash/imagent-2026-11-20-101010.ips",
+    "diagnostics/status.json",
+    "mvt/datausage.json",
+    "mvt/manifest.json",
+    "mvt/sms_attachments.json"
+  ],
+  "expect": [
+    "enigm.heuristic.ios_messages_cleared | imagent, which reads Messages, crashed just before"
+  ],
+  "allow": []
+}

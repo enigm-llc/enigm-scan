@@ -1,0 +1,65 @@
+[
+  {
+    "file_id": "",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/0a",
+    "flags": 2,
+    "modified": "2026-11-02 19:22:10.000000"
+  },
+  {
+    "file_id": "",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/0a/10",
+    "flags": 2,
+    "modified": "2026-11-02 19:22:10.000000"
+  },
+  {
+    "file_id": "aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/0a/10/5C1E/IMG_2041.HEIC",
+    "flags": 1,
+    "modified": "2026-11-02 19:22:10.000000"
+  },
+  {
+    "file_id": "",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/3f",
+    "flags": 2,
+    "modified": "2026-11-15 12:00:00.000000"
+  },
+  {
+    "file_id": "",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/3f/07",
+    "flags": 2,
+    "modified": "2026-11-15 12:00:00.000000"
+  },
+  {
+    "file_id": "bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/3f/07/9D0B/party.gif",
+    "flags": 1,
+    "modified": "2026-11-15 12:00:00.000000"
+  },
+  {
+    "file_id": "",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/c4",
+    "flags": 2,
+    "modified": "2026-11-18 21:40:00.000000"
+  },
+  {
+    "file_id": "",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/c4/22",
+    "flags": 2,
+    "modified": "2026-11-18 21:40:00.000000"
+  },
+  {
+    "file_id": "cc33cc33cc33cc33cc33cc33cc33cc33cc33cc33",
+    "domain": "MediaDomain",
+    "relative_path": "Library/SMS/Attachments/dc/12/DEAE6789/image.gif",
+    "flags": 1,
+    "modified": "2026-11-17 22:01:00.000000"
+  }
+]

@@ -204,6 +204,83 @@ fn jar_signature(file: &mut File, cd_offset: u64, cd_size: u64) -> Option<Vec<Ve
     Some(ders)
 }
 
+/// The first `head` bytes of each file in a ZIP archive, stored or
+/// deflated, with its name: enough to tell what each file is. Bounded in
+/// entries and sizes; an archive that cannot be read yields nothing.
+pub fn entry_heads(path: &Path, max_entries: usize, head: usize) -> Vec<(String, Vec<u8>)> {
+    const MAX_ENTRY: u64 = 32 * 1024 * 1024;
+    let mut out = Vec::new();
+    let Ok(mut file) = File::open(path) else {
+        return out;
+    };
+    let Ok(size) = file.metadata().map(|m| m.len()) else {
+        return out;
+    };
+    let Ok((cd_offset, cd_size)) = central_directory(&mut file, size) else {
+        return out;
+    };
+    let Ok(cd) = read_at(&mut file, cd_offset, cd_size) else {
+        return out;
+    };
+    let mut at = 0;
+    while u32_at(&cd, at) == Some(CENTRAL) && out.len() < max_entries {
+        let (
+            Some(method),
+            Some(compressed),
+            Some(uncompressed),
+            Some(name_len),
+            Some(extra_len),
+            Some(comment_len),
+            Some(local),
+        ) = (
+            u16_at(&cd, at + 10),
+            u32_at(&cd, at + 20).map(u64::from),
+            u32_at(&cd, at + 24).map(u64::from),
+            u16_at(&cd, at + 28).map(usize::from),
+            u16_at(&cd, at + 30).map(usize::from),
+            u16_at(&cd, at + 32).map(usize::from),
+            u32_at(&cd, at + 42).map(u64::from),
+        )
+        else {
+            break;
+        };
+        let Some(name) = cd.get(at + 46..at + 46 + name_len) else {
+            break;
+        };
+        let name = String::from_utf8_lossy(name).into_owned();
+        at += 46 + name_len + extra_len + comment_len;
+        if compressed > MAX_ENTRY || uncompressed > MAX_ENTRY || local >= size {
+            continue;
+        }
+        let Some(skip) = read_at(&mut file, local, 30)
+            .ok()
+            .filter(|h| u32_at(h, 0) == Some(LOCAL))
+            .and_then(|h| Some(30 + u64::from(u16_at(&h, 26)?) + u64::from(u16_at(&h, 28)?)))
+        else {
+            continue;
+        };
+        if local + skip + compressed > size {
+            continue;
+        }
+        let Ok(data) = read_at(&mut file, local + skip, compressed) else {
+            continue;
+        };
+        let bytes = match method {
+            0 => data,
+            8 => match miniz_oxide::inflate::decompress_to_vec_with_limit(
+                &data,
+                uncompressed as usize,
+            ) {
+                Ok(bytes) => bytes,
+                Err(_) => continue,
+            },
+            _ => continue,
+        };
+        out.push((name, bytes.into_iter().take(head).collect()));
+    }
+    out
+}
+
 /// One DER element: tag, content, the whole element, and what follows it.
 type Element<'a> = (u8, &'a [u8], &'a [u8], &'a [u8]);
 fn der(b: &[u8]) -> Option<Element<'_>> {

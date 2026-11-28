@@ -492,6 +492,14 @@ pub fn analyze_mvt(
     enigm_scan_core::extractions::file_names(&output, rules, report);
     if device == "ios" {
         enigm_scan_core::platform::ios(&output, rules, report);
+        // How spyware has worked, in MVT's extraction and in the backup's
+        // files, next to the crash reports read over USB.
+        enigm_scan_core::ios_backup::analyze(
+            &output,
+            evidence,
+            &workspace.join(crate::acquire::IOS_DIAGNOSTICS),
+            report,
+        );
     }
     report.check("mvt_routine_alerts", "completed", &format!("{} MVT heuristics omitted as routine on ordinary phones: app updates and uninstalls, the manufacturer's own accessibility services, apps from known stores allowed to install updates, the USB debugging session used by this scan, apps from Apple's TestFlight beta channel, and configuration profiles being installed or removed (the profiles themselves are checked). None matched a signed indicator; indicator matches are never omitted.", routine.omitted));
     if let Some(on) = routine.lockdown {

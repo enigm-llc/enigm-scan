@@ -1,0 +1,131 @@
+{
+  "packages": [
+    {
+      "id": "com.samsung.android.messaging",
+      "path": "/system/priv-app/com.samsung.android.messaging/com.samsung.android.messaging.apk",
+      "installer": null,
+      "sha256": null,
+      "system": true,
+      "granted": []
+    },
+    {
+      "id": "com.sec.android.easyMover",
+      "path": "/system/priv-app/com.sec.android.easyMover/com.sec.android.easyMover.apk",
+      "installer": "com.sec.android.easyMover",
+      "sha256": null,
+      "system": true,
+      "granted": []
+    },
+    {
+      "id": "com.sec.android.app.samsungapps",
+      "path": "/system/priv-app/com.sec.android.app.samsungapps/com.sec.android.app.samsungapps.apk",
+      "installer": null,
+      "sha256": null,
+      "system": true,
+      "granted": []
+    },
+    {
+      "id": "com.whatsapp",
+      "path": "/data/app/~~a1==/com.whatsapp-b2==/base.apk",
+      "installer": "com.sec.android.easyMover",
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "CAMERA",
+        "READ_CONTACTS"
+      ]
+    },
+    {
+      "id": "com.spotify.music",
+      "path": "/data/app/~~a1==/com.spotify.music-b2==/base.apk",
+      "installer": "com.android.vending",
+      "sha256": null,
+      "system": false,
+      "granted": []
+    }
+  ],
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "launchable": [
+    "com.samsung.android.messaging",
+    "com.sec.android.app.samsungapps",
+    "com.whatsapp",
+    "com.spotify.music"
+  ],
+  "httpProxy": ":0",
+  "privateDnsMode": "opportunistic",
+  "hardeningStatus": "completed",
+  "hardening": {
+    "verifier": {
+      "package_verifier_enable": "1",
+      "package_verifier_user_consent": "1",
+      "verifier_verify_adb_installs": "1"
+    },
+    "disabled": [
+      "com.samsung.android.game.gametools"
+    ],
+    "temp": [
+      {
+        "path": "/data/local/tmp/scrcpy-server.jar",
+        "uid": 2000,
+        "directory": false
+      }
+    ],
+    "frameworkLibraries": [],
+    "setuid": []
+  },
+  "recorded": [
+    {
+      "id": "com.samsung.android.messaging",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/system/priv-app/com.samsung.android.messaging"
+    },
+    {
+      "id": "com.sec.android.easyMover",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/system/priv-app/com.sec.android.easyMover"
+    },
+    {
+      "id": "com.sec.android.app.samsungapps",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/system/priv-app/com.sec.android.app.samsungapps"
+    },
+    {
+      "id": "com.whatsapp",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/data/app/~~a1==/com.whatsapp-b2=="
+    },
+    {
+      "id": "com.spotify.music",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/data/app/~~a1==/com.spotify.music-b2=="
+    },
+    {
+      "id": "com.google.android.trichromelibrary_651510633",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/data/app/~~T/com.google.android.trichromelibrary_651510633-A"
+    },
+    {
+      "id": "com.android.work.only",
+      "installed": false,
+      "hidden": false,
+      "codePath": "/data/app/~~W/com.android.work.only-B"
+    }
+  ],
+  "restrictedAllowed": []
+}

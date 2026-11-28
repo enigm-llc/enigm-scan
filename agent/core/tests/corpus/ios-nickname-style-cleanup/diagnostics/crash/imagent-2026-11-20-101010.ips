@@ -1,0 +1,2 @@
+{"bug_type": "309", "timestamp": "2026-11-20 10:10:10.00 +0000", "name": "imagent", "app_name": "imagent"}
+{"procName": "imagent", "procPath": "/System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent", "exception": {"type": "EXC_BAD_ACCESS", "signal": "SIGSEGV", "subtype": "KERN_INVALID_ADDRESS at 0x0000000000000010"}}

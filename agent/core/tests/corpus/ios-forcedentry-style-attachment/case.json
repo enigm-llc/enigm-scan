@@ -1,0 +1,16 @@
+{
+  "device": "ios",
+  "about": "Synthetic: a PDF document received in Messages under a .gif name, the way FORCEDENTRY reached the image decoder (Citizen Lab, 2021).",
+  "inputs": [
+    "backup/aa/aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
+    "backup/bb/bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22",
+    "backup/cc/cc33cc33cc33cc33cc33cc33cc33cc33cc33cc33",
+    "mvt/datausage.json",
+    "mvt/manifest.json",
+    "mvt/sms_attachments.json"
+  ],
+  "expect": [
+    "enigm.behavior.ios_disguised_attachment | PDF"
+  ],
+  "allow": []
+}

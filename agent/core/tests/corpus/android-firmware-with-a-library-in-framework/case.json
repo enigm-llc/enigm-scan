@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Synthetic: a counterfeit phone's system image with binder.so in its framework folder, as Triada was built into firmware (Kaspersky, 2025).",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.heuristic.android_system_integrity | binder.so"
+  ],
+  "allow": []
+}

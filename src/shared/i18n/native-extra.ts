@@ -18,6 +18,105 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^Behavioural detection: no published indicator names these files\. Only the USB debugging shell writes/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra estos archivos. En esta carpeta solo escribe la shell de la depuración USB; el cargador de Predator trabajaba como root en /data/local/tmp/wd, y las herramientas forenses de desbloqueo copian ahí sus programas.",
+      "Behavioural detection: no published indicator names these files. Only the USB debugging shell writes in this folder; Predator’s loader worked as root in /data/local/tmp/wd, and forensic unlocking tools copy their programs there.",
+      "Détection comportementale : aucun indicateur publié ne cite ces fichiers. Seul le shell du débogage USB écrit dans ce dossier ; le chargeur de Predator travaillait en root dans /data/local/tmp/wd, et les outils forensiques de déverrouillage y copient leurs programmes.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diese Dateien. In diesen Ordner schreibt nur die Shell des USB-Debuggings; der Loader von Predator arbeitete als Root in /data/local/tmp/wd, und forensische Entsperrwerkzeuge kopieren ihre Programme dorthin.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questi file. In questa cartella scrive solo la shell del debug USB; il loader di Predator lavorava come root in /data/local/tmp/wd, e gli strumenti forensi di sblocco vi copiano i loro programmi.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia estes ficheiros. Nesta pasta só escreve a shell da depuração USB; o carregador do Predator trabalhava como root em /data/local/tmp/wd, e as ferramentas forenses de desbloqueio copiam para lá os seus programas.",
+    ),
+  ],
+  [
+    /^Behavioural detection: no published indicator names this app\. Android lists every installed app/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra esta app. Android muestra todas las apps instaladas; el spyware que controla el sistema, como Predator, se quita de esa lista pero no de los registros del propio sistema.",
+      "Behavioural detection: no published indicator names this app. Android lists every installed app; spyware that controls the system, such as Predator, removes itself from that list but not from the system’s own records.",
+      "Détection comportementale : aucun indicateur publié ne cite cette application. Android liste toutes les applications installées ; un logiciel espion qui contrôle le système, comme Predator, se retire de cette liste mais pas des registres du système lui-même.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diese App. Android listet jede installierte App; Spyware, die das System kontrolliert, wie Predator, entfernt sich aus dieser Liste, aber nicht aus den eigenen Aufzeichnungen des Systems.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questa app. Android elenca tutte le app installate; lo spyware che controlla il sistema, come Predator, si toglie da quell’elenco ma non dai registri del sistema stesso.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia esta app. O Android lista todas as apps instaladas; o spyware que controla o sistema, como o Predator, retira-se dessa lista mas não dos registos do próprio sistema.",
+    ),
+  ],
+  [
+    /^Behavioural detection: no published indicator names this file\. Messages attachments are never packed/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra este archivo. Las apps de Apple nunca empaquetan así los adjuntos de Mensajes; FORCEDENTRY envió PDF con nombre de imagen GIF y BLASTPASS pases de Wallet con imágenes WebP, para que iOS los leyera con un decodificador vulnerable.",
+      "Behavioural detection: no published indicator names this file. Apple’s apps never pack Messages attachments this way; FORCEDENTRY sent PDF files named as GIF images and BLASTPASS sent Wallet passes holding WebP images, so that iOS read them with a vulnerable decoder.",
+      "Détection comportementale : aucun indicateur publié ne cite ce fichier. Les apps d’Apple n’emballent jamais ainsi les pièces jointes de Messages ; FORCEDENTRY envoyait des PDF nommés comme des images GIF et BLASTPASS des cartes Wallet contenant des images WebP, pour qu’iOS les lise avec un décodeur vulnérable.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diese Datei. Apples Apps verpacken Anhänge in Nachrichten nie so; FORCEDENTRY schickte PDF-Dateien mit GIF-Namen und BLASTPASS Wallet-Pässe mit WebP-Bildern, damit iOS sie mit einem verwundbaren Decoder las.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questo file. Le app di Apple non confezionano mai così gli allegati di Messaggi; FORCEDENTRY inviava PDF con nome di immagine GIF e BLASTPASS pass di Wallet con immagini WebP, perché iOS li leggesse con un decoder vulnerabile.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia este ficheiro. As apps da Apple nunca empacotam assim os anexos de Mensagens; o FORCEDENTRY enviou PDF com nome de imagem GIF e o BLASTPASS passes da Wallet com imagens WebP, para que o iOS os lesse com um descodificador vulnerável.",
+    ),
+  ],
+  [
+    /^Review point: Pegasus named its programs like iOS's own with a letter changed/,
+    t(
+      "Punto a revisar: Pegasus llamaba a sus programas como los de iOS con una letra cambiada, y Operation Triangulation se ejecutaba como BackupAgent, un programa que iOS ya no tiene. Un programa de una versión antigua de iOS también puede llamarse parecido a uno actual.",
+      "Point to review: Pegasus named its programs like iOS’s own with a letter changed, and Operation Triangulation ran as BackupAgent, a program iOS no longer has. A program of an older iOS version can also be named like a current one.",
+      "Point à vérifier : Pegasus nommait ses programmes comme ceux d’iOS avec une lettre changée, et Operation Triangulation tournait sous le nom de BackupAgent, un programme qu’iOS n’a plus. Un programme d’une ancienne version d’iOS peut aussi porter un nom proche d’un programme actuel.",
+      "Zu prüfender Punkt: Pegasus benannte seine Programme wie die von iOS mit einem geänderten Buchstaben, und Operation Triangulation lief als BackupAgent, ein Programm, das iOS nicht mehr hat. Auch ein Programm einer älteren iOS-Version kann ähnlich wie ein aktuelles heißen.",
+      "Punto da verificare: Pegasus chiamava i suoi programmi come quelli di iOS con una lettera cambiata, e Operation Triangulation girava come BackupAgent, un programma che iOS non ha più. Anche un programma di una versione precedente di iOS può avere un nome simile a uno attuale.",
+      "Ponto a rever: o Pegasus dava aos seus programas nomes como os do iOS com uma letra trocada, e a Operation Triangulation executava-se como BackupAgent, um programa que o iOS já não tem. Um programa de uma versão antiga do iOS também pode ter um nome parecido com um atual.",
+    ),
+  ],
+  [
+    /^Review point: some people turn these off themselves\. Spyware installed with the phone in hand/,
+    t(
+      "Punto a revisar: algunas personas las desactivan ellas mismas. El spyware que se instala con el móvil en la mano suele empezar así: quienes instalaron NoviSpy desactivaron Play Protect por USB, y Morpheus desactiva las apps de seguridad.",
+      "Point to review: some people turn these off themselves. Spyware installed with the phone in hand often starts so: NoviSpy’s installers turned Play Protect off over USB, and Morpheus turns security apps off.",
+      "Point à vérifier : certaines personnes les désactivent elles-mêmes. Un logiciel espion installé avec le téléphone en main commence souvent ainsi : ceux qui ont installé NoviSpy ont désactivé Play Protect par USB, et Morpheus désactive les applications de sécurité.",
+      "Zu prüfender Punkt: Manche schalten sie selbst aus. Spyware, die mit dem Gerät in der Hand installiert wird, beginnt oft so: Wer NoviSpy installierte, schaltete Play Protect über USB aus, und Morpheus schaltet Sicherheits-Apps aus.",
+      "Punto da verificare: alcune persone le disattivano da sole. Lo spyware installato con il telefono in mano spesso comincia così: chi ha installato NoviSpy ha disattivato Play Protect via USB, e Morpheus disattiva le app di sicurezza.",
+      "Ponto a rever: algumas pessoas desativam-nas elas próprias. O spyware instalado com o telemóvel na mão costuma começar assim: quem instalou o NoviSpy desativou o Play Protect por USB, e o Morpheus desativa as apps de segurança.",
+    ),
+  ],
+  [
+    /^Review point: zero-click attacks delete the message that carried them/,
+    t(
+      "Punto a revisar: los ataques sin clic borran el mensaje que los trajo, lo que vacía estas carpetas segundos después de que falle el servicio que lo leyó (NICKNAME) o antes de que su programa use la red (Operation Triangulation). Borrar una conversación también las vacía.",
+      "Point to review: zero-click attacks delete the message that carried them, which empties these folders seconds after the service that read it crashed (NICKNAME) or before their program used the network (Operation Triangulation). Deleting a conversation also empties them.",
+      "Point à vérifier : les attaques sans clic suppriment le message qui les a apportées, ce qui vide ces dossiers quelques secondes après le plantage du service qui l’a lu (NICKNAME) ou avant que leur programme utilise le réseau (Operation Triangulation). Supprimer une conversation les vide aussi.",
+      "Zu prüfender Punkt: Zero-Click-Angriffe löschen die Nachricht, die sie gebracht hat, was diese Ordner Sekunden nach dem Absturz des Dienstes leert, der sie gelesen hat (NICKNAME), oder bevor ihr Programm das Netz nutzt (Operation Triangulation). Auch das Löschen einer Unterhaltung leert sie.",
+      "Punto da verificare: gli attacchi zero-click cancellano il messaggio che li ha portati, il che svuota queste cartelle pochi secondi dopo l’arresto del servizio che l’ha letto (NICKNAME) o prima che il loro programma usi la rete (Operation Triangulation). Anche eliminare una conversazione le svuota.",
+      "Ponto a rever: os ataques sem clique apagam a mensagem que os trouxe, o que esvazia estas pastas segundos depois de falhar o serviço que a leu (NICKNAME) ou antes de o seu programa usar a rede (Operation Triangulation). Apagar uma conversa também as esvazia.",
+    ),
+  ],
+  [
+    /^Do not delete the message or reset the phone yet/,
+    t(
+      "No borres el mensaje ni restablezcas el móvil todavía: conserva el informe y contacta con un especialista en respuesta a incidentes o una organización de apoyo a personas vigiladas. El Modo de Aislamiento bloquea estos adjuntos.",
+      "Do not delete the message or reset the phone yet: keep the report and contact an incident responder or an organisation that supports people under surveillance. Lockdown Mode blocks such attachments.",
+      "Ne supprimez pas le message et ne réinitialisez pas le téléphone pour l’instant : conservez le rapport et contactez un spécialiste de la réponse aux incidents ou une association d’aide aux personnes surveillées. Le mode Isolement bloque ces pièces jointes.",
+      "Löschen Sie die Nachricht nicht und setzen Sie das Gerät noch nicht zurück: Bewahren Sie den Bericht auf und wenden Sie sich an Fachleute für Vorfallsreaktion oder eine Hilfsorganisation für Überwachte. Der Blockierungsmodus blockiert solche Anhänge.",
+      "Non eliminare il messaggio né ripristinare ancora il telefono: conserva il rapporto e contatta uno specialista di risposta agli incidenti o un’organizzazione di supporto alle persone sorvegliate. La modalità di isolamento blocca questi allegati.",
+      "Não apague a mensagem nem reponha o telemóvel ainda: guarde o relatório e contacte um especialista em resposta a incidentes ou uma organização de apoio a pessoas vigiadas. O Modo de Bloqueio bloqueia estes anexos.",
+    ),
+  ],
+  [
+    /^If you did not delete messages then, keep the phone as it is/,
+    t(
+      "Si no borraste mensajes en ese momento, deja el móvil como está, conserva el informe y pide a un experto que lo revise. El Modo de Aislamiento bloquea la mayoría de los adjuntos que usan estos ataques.",
+      "If you did not delete messages then, keep the phone as it is, keep the report and ask an expert to review it. Lockdown Mode blocks most attachments such attacks use.",
+      "Si vous n’avez pas supprimé de messages à ce moment-là, laissez le téléphone tel quel, conservez le rapport et faites-le examiner par un expert. Le mode Isolement bloque la plupart des pièces jointes utilisées par ces attaques.",
+      "Wenn Sie damals keine Nachrichten gelöscht haben, lassen Sie das Gerät, wie es ist, bewahren Sie den Bericht auf und lassen Sie es prüfen. Der Blockierungsmodus blockiert die meisten Anhänge, die solche Angriffe nutzen.",
+      "Se in quel momento non hai eliminato messaggi, lascia il telefono com’è, conserva il rapporto e fallo esaminare da un esperto. La modalità di isolamento blocca la maggior parte degli allegati usati da questi attacchi.",
+      "Se não apagou mensagens nesse momento, deixe o telemóvel como está, guarde o relatório e peça a um especialista que o reveja. O Modo de Bloqueio bloqueia a maioria dos anexos que estes ataques usam.",
+    ),
+  ],
+  [
+    /^If you did not turn these off yourself, turn them back on in Settings/,
+    t(
+      "Si no las desactivaste tú, vuelve a activarlas en Ajustes, revisa las apps instaladas hace poco y pide a un experto que revise el móvil.",
+      "If you did not turn these off yourself, turn them back on in Settings, check the apps installed recently and ask an expert to review the phone.",
+      "Si vous ne les avez pas désactivées vous-même, réactivez-les dans les Paramètres, vérifiez les applications installées récemment et faites examiner le téléphone par un expert.",
+      "Wenn Sie sie nicht selbst ausgeschaltet haben, schalten Sie sie in den Einstellungen wieder ein, prüfen Sie die zuletzt installierten Apps und lassen Sie das Gerät prüfen.",
+      "Se non le hai disattivate tu, riattivale nelle Impostazioni, controlla le app installate di recente e fai esaminare il telefono da un esperto.",
+      "Se não as desativou, volte a ativá-las nas Definições, verifique as apps instaladas recentemente e peça a um especialista que reveja o telemóvel.",
+    ),
+  ],
+  [
     /^Behavioural detection: no published indicator names this process\. iOS stops any process whose code/,
     t(
       "Detección por comportamiento: ningún indicador publicado nombra este proceso. iOS detiene cualquier proceso cuyo código no coincide con su firma; solo un ataque al sistema, o un jailbreak, mantiene en marcha un proceso así.",
@@ -747,6 +846,182 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
 
 /** Phrases that Enigm composes into evidence lines, longest first. */
 export const FRAGMENTS: Array<[string, T]> = [
+  [
+    "the system image holds native libraries in its framework folders, where Android keeps none",
+    t(
+      "la imagen del sistema tiene bibliotecas nativas en sus carpetas del framework, donde Android no guarda ninguna",
+      "the system image holds native libraries in its framework folders, where Android keeps none",
+      "l’image système contient des bibliothèques natives dans ses dossiers du framework, où Android n’en met aucune",
+      "das Systemabbild enthält native Bibliotheken in seinen Framework-Ordnern, wo Android keine ablegt",
+      "l’immagine di sistema contiene librerie native nelle cartelle del framework, dove Android non ne tiene nessuna",
+      "a imagem do sistema tem bibliotecas nativas nas pastas do framework, onde o Android não guarda nenhuma",
+    ),
+  ],
+  [
+    ", as in firmware built with the Triada backdoor",
+    t(
+      ", como en el firmware fabricado con la puerta trasera Triada",
+      ", as in firmware built with the Triada backdoor",
+      ", comme dans les firmwares fabriqués avec la porte dérobée Triada",
+      ", wie in Firmware, die mit der Hintertür Triada gebaut wurde",
+      ", come nei firmware costruiti con la backdoor Triada",
+      ", como no firmware fabricado com a porta traseira Triada",
+    ),
+  ],
+  [
+    "programs on the system partitions run with their owner's rights for anyone (setuid), which Android has not used since version 4.3: ",
+    t(
+      "programas de las particiones del sistema se ejecutan con los permisos de su dueño para cualquiera (setuid), algo que Android no usa desde la versión 4.3: ",
+      "programs on the system partitions run with their owner’s rights for anyone (setuid), which Android has not used since version 4.3: ",
+      "des programmes des partitions système s’exécutent avec les droits de leur propriétaire pour n’importe qui (setuid), ce qu’Android n’utilise plus depuis la version 4.3 : ",
+      "Programme auf den Systempartitionen laufen für jeden mit den Rechten ihres Eigentümers (setuid), was Android seit Version 4.3 nicht mehr nutzt: ",
+      "programmi delle partizioni di sistema vengono eseguiti con i permessi del proprietario per chiunque (setuid), cosa che Android non usa dalla versione 4.3: ",
+      "programas das partições do sistema são executados com os direitos do seu dono para qualquer pessoa (setuid), algo que o Android não usa desde a versão 4.3: ",
+    ),
+  ],
+  [
+    "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: ",
+    t(
+      "La carpeta temporal de la depuración USB tiene archivos escritos por el sistema o por root en un móvil que no está rooteado: ",
+      "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: ",
+      "Le dossier temporaire du débogage USB contient des fichiers écrits par le système ou par root sur un téléphone qui n’est pas rooté : ",
+      "Der temporäre Ordner des USB-Debuggings enthält Dateien, die das System oder Root auf einem nicht gerooteten Gerät geschrieben hat: ",
+      "La cartella temporanea del debug USB contiene file scritti dal sistema o da root su un telefono che non ha il root: ",
+      "A pasta temporária da depuração USB tem ficheiros escritos pelo sistema ou por root num telemóvel que não tem root: ",
+    ),
+  ],
+  [
+    "root left files in the temporary folder of USB debugging: ",
+    t(
+      "root dejó archivos en la carpeta temporal de la depuración USB: ",
+      "root left files in the temporary folder of USB debugging: ",
+      "root a laissé des fichiers dans le dossier temporaire du débogage USB : ",
+      "Root hat Dateien im temporären Ordner des USB-Debuggings hinterlassen: ",
+      "root ha lasciato file nella cartella temporanea del debug USB: ",
+      "root deixou ficheiros na pasta temporária da depuração USB: ",
+    ),
+  ],
+  [
+    "its restricted settings were allowed, which Android blocks for apps from outside the stores",
+    t(
+      "se permitieron sus ajustes restringidos, que Android bloquea a las apps de fuera de las tiendas",
+      "its restricted settings were allowed, which Android blocks for apps from outside the stores",
+      "ses paramètres restreints ont été autorisés, ce qu’Android bloque pour les applications hors des boutiques",
+      "ihre eingeschränkten Einstellungen wurden erlaubt, die Android für Apps von außerhalb der Stores sperrt",
+      "le sue impostazioni con restrizioni sono state consentite, che Android blocca per le app esterne agli store",
+      "as suas definições restritas foram permitidas, algo que o Android bloqueia para apps de fora das lojas",
+    ),
+  ],
+  [
+    "Protection against harmful apps is turned off: ",
+    t(
+      "La protección contra apps dañinas está desactivada: ",
+      "Protection against harmful apps is turned off: ",
+      "La protection contre les applications malveillantes est désactivée : ",
+      "Der Schutz vor schädlichen Apps ist ausgeschaltet: ",
+      "La protezione contro le app dannose è disattivata: ",
+      "A proteção contra apps prejudiciais está desativada: ",
+    ),
+  ],
+  [
+    "Google Play Protect does not check apps",
+    t(
+      "Google Play Protect no revisa las apps",
+      "Google Play Protect does not check apps",
+      "Google Play Protect ne vérifie pas les applications",
+      "Google Play Protect prüft keine Apps",
+      "Google Play Protect non controlla le app",
+      "o Google Play Protect não verifica as apps",
+    ),
+  ],
+  [
+    "apps installed from a computer over USB are not checked",
+    t(
+      "no se revisan las apps instaladas desde un ordenador por USB",
+      "apps installed from a computer over USB are not checked",
+      "les applications installées depuis un ordinateur par USB ne sont pas vérifiées",
+      "per USB von einem Computer installierte Apps werden nicht geprüft",
+      "le app installate da un computer via USB non vengono controllate",
+      "as apps instaladas a partir de um computador por USB não são verificadas",
+    ),
+  ],
+  [
+    "unknown apps are not sent to Google for checking",
+    t(
+      "las apps desconocidas no se envían a Google para revisarlas",
+      "unknown apps are not sent to Google for checking",
+      "les applications inconnues ne sont pas envoyées à Google pour vérification",
+      "unbekannte Apps werden nicht zur Prüfung an Google gesendet",
+      "le app sconosciute non vengono inviate a Google per il controllo",
+      "as apps desconhecidas não são enviadas à Google para verificação",
+    ),
+  ],
+  [
+    "security apps are turned off: ",
+    t(
+      "hay apps de seguridad desactivadas: ",
+      "security apps are turned off: ",
+      "des applications de sécurité sont désactivées : ",
+      "Sicherheits-Apps sind ausgeschaltet: ",
+      "alcune app di sicurezza sono disattivate: ",
+      "há apps de segurança desativadas: ",
+    ),
+  ],
+  [
+    "an attachment named as an image is a PDF document, the way FORCEDENTRY reached the image decoder",
+    t(
+      "un adjunto con nombre de imagen es un documento PDF, como FORCEDENTRY llegaba al decodificador de imágenes",
+      "an attachment named as an image is a PDF document, the way FORCEDENTRY reached the image decoder",
+      "une pièce jointe nommée comme une image est un document PDF, comme FORCEDENTRY atteignait le décodeur d’images",
+      "ein Anhang mit Bildnamen ist ein PDF-Dokument, so erreichte FORCEDENTRY den Bilddecoder",
+      "un allegato con nome di immagine è un documento PDF, come FORCEDENTRY raggiungeva il decoder delle immagini",
+      "um anexo com nome de imagem é um documento PDF, como o FORCEDENTRY chegava ao descodificador de imagens",
+    ),
+  ],
+  [
+    "an attachment named as an image is a Photoshop document, the way FORCEDENTRY reached the image decoder",
+    t(
+      "un adjunto con nombre de imagen es un documento de Photoshop, como FORCEDENTRY llegaba al decodificador de imágenes",
+      "an attachment named as an image is a Photoshop document, the way FORCEDENTRY reached the image decoder",
+      "une pièce jointe nommée comme une image est un document Photoshop, comme FORCEDENTRY atteignait le décodeur d’images",
+      "ein Anhang mit Bildnamen ist ein Photoshop-Dokument, so erreichte FORCEDENTRY den Bilddecoder",
+      "un allegato con nome di immagine è un documento Photoshop, come FORCEDENTRY raggiungeva il decoder delle immagini",
+      "um anexo com nome de imagem é um documento do Photoshop, como o FORCEDENTRY chegava ao descodificador de imagens",
+    ),
+  ],
+  [
+    "a Wallet pass holds a WebP image, the way BLASTPASS was delivered",
+    t(
+      "un pase de Wallet contiene una imagen WebP, como se entregaba BLASTPASS",
+      "a Wallet pass holds a WebP image, the way BLASTPASS was delivered",
+      "une carte Wallet contient une image WebP, comme BLASTPASS était livré",
+      "ein Wallet-Pass enthält ein WebP-Bild, so wurde BLASTPASS zugestellt",
+      "un pass di Wallet contiene un’immagine WebP, come veniva consegnato BLASTPASS",
+      "um passe da Wallet contém uma imagem WebP, como o BLASTPASS era entregue",
+    ),
+  ],
+  [
+    "; received on ",
+    t(
+      "; recibido el ",
+      "; received on ",
+      " ; reçu le ",
+      "; empfangen am ",
+      "; ricevuto il ",
+      "; recebido em ",
+    ),
+  ],
+  [
+    "its name imitates the iOS program ",
+    t(
+      "su nombre imita el del programa de iOS ",
+      "its name imitates the iOS program ",
+      "son nom imite celui du programme d’iOS ",
+      "sein Name ahmt das iOS-Programm nach: ",
+      "il suo nome imita quello del programma di iOS ",
+      "o seu nome imita o do programa do iOS ",
+    ),
+  ],
   [
     "a debugger had taken control of it, which iOS allows only for apps in development",
     t(
@@ -1797,6 +2072,94 @@ const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];
  *  Applied before FRAGMENTS, which then translate the phrases around them. */
 export const PATTERNS: Array<[RegExp, T]> = [
   [
+    /^Attachment folders of Messages were emptied on (\S+) \((.+?)\): (.+)$/,
+    t(
+      "Las carpetas de adjuntos de Mensajes se vaciaron el $1 ($2): $3",
+      "Attachment folders of Messages were emptied on $1 ($2): $3",
+      "Des dossiers de pièces jointes de Messages ont été vidés le $1 ($2) : $3",
+      "Anhangsordner von Nachrichten wurden am $1 geleert ($2): $3",
+      "Le cartelle degli allegati di Messaggi sono state svuotate il $1 ($2): $3",
+      "As pastas de anexos de Mensagens foram esvaziadas em $1 ($2): $3",
+    ),
+  ],
+  [
+    /(\S+), which reads Messages, crashed just before/g,
+    t(
+      "$1, que lee los mensajes, había fallado justo antes",
+      "$1, which reads Messages, crashed just before",
+      "$1, qui lit les messages, avait planté juste avant",
+      "$1, das die Nachrichten liest, war kurz zuvor abgestürzt",
+      "$1, che legge i messaggi, si era arrestato poco prima",
+      "$1, que lê as mensagens, tinha falhado logo antes",
+    ),
+  ],
+  [
+    /(\S+), a program iOS attributes to no service and does not have, used the network just after/g,
+    t(
+      "$1, un programa que iOS no atribuye a ningún servicio y que no tiene, usó la red justo después",
+      "$1, a program iOS attributes to no service and does not have, used the network just after",
+      "$1, un programme qu’iOS n’attribue à aucun service et qu’il n’a pas, a utilisé le réseau juste après",
+      "$1, ein Programm, das iOS keinem Dienst zuordnet und nicht hat, nutzte kurz danach das Netz",
+      "$1, un programma che iOS non attribuisce a nessun servizio e che non ha, ha usato la rete subito dopo",
+      "$1, um programa que o iOS não atribui a nenhum serviço e que não tem, usou a rede logo depois",
+    ),
+  ],
+  [
+    /(\S+), a program iOS attributes to no service and does not have, used the network just before/g,
+    t(
+      "$1, un programa que iOS no atribuye a ningún servicio y que no tiene, usó la red justo antes",
+      "$1, a program iOS attributes to no service and does not have, used the network just before",
+      "$1, un programme qu’iOS n’attribue à aucun service et qu’il n’a pas, a utilisé le réseau juste avant",
+      "$1, ein Programm, das iOS keinem Dienst zuordnet und nicht hat, nutzte kurz davor das Netz",
+      "$1, un programma che iOS non attribuisce a nessun servizio e che non ha, ha usato la rete subito prima",
+      "$1, um programa que o iOS não atribui a nenhum serviço e que não tem, usou a rede logo antes",
+    ),
+  ],
+  [
+    /: a program that used the network from (\S+) to (\S+), attributed by iOS to no service, is named like the iOS program (\S+), and no iOS program has its name \(([^)]+)\)/,
+    t(
+      ": un programa que usó la red entre $1 y $2, sin servicio atribuido por iOS, se llama casi como el programa de iOS $3, y ningún programa de iOS tiene su nombre ($4)",
+      ": a program that used the network from $1 to $2, attributed by iOS to no service, is named like the iOS program $3, and no iOS program has its name ($4)",
+      " : un programme qui a utilisé le réseau entre $1 et $2, attribué par iOS à aucun service, porte presque le nom du programme d’iOS $3, et aucun programme d’iOS n’a son nom ($4)",
+      ": ein Programm, das zwischen $1 und $2 das Netz nutzte und das iOS keinem Dienst zuordnet, heißt fast wie das iOS-Programm $3, und kein iOS-Programm trägt seinen Namen ($4)",
+      ": un programma che ha usato la rete tra $1 e $2, non attribuito da iOS a nessun servizio, si chiama quasi come il programma di iOS $3, e nessun programma di iOS ha il suo nome ($4)",
+      ": um programa que usou a rede entre $1 e $2, sem serviço atribuído pelo iOS, tem quase o nome do programa do iOS $3, e nenhum programa do iOS tem o seu nome ($4)",
+    ),
+  ],
+  [
+    /: a program that used the network, attributed by iOS to no service, is named like the iOS program (\S+), and no iOS program has its name \(([^)]+)\)/,
+    t(
+      ": un programa que usó la red, sin servicio atribuido por iOS, se llama casi como el programa de iOS $1, y ningún programa de iOS tiene su nombre ($2)",
+      ": a program that used the network, attributed by iOS to no service, is named like the iOS program $1, and no iOS program has its name ($2)",
+      " : un programme qui a utilisé le réseau, attribué par iOS à aucun service, porte presque le nom du programme d’iOS $1, et aucun programme d’iOS n’a son nom ($2)",
+      ": ein Programm, das das Netz nutzte und das iOS keinem Dienst zuordnet, heißt fast wie das iOS-Programm $1, und kein iOS-Programm trägt seinen Namen ($2)",
+      ": un programma che ha usato la rete, non attribuito da iOS a nessun servizio, si chiama quasi come il programma di iOS $1, e nessun programma di iOS ha il suo nome ($2)",
+      ": um programa que usou a rede, sem serviço atribuído pelo iOS, tem quase o nome do programa do iOS $1, e nenhum programa do iOS tem o seu nome ($2)",
+    ),
+  ],
+  [
+    /: an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools \(its code is in (.+)\)$/,
+    t(
+      ": una app instalada en el móvil falta en la lista de apps instaladas que Android da a las apps y herramientas (su código está en $1)",
+      ": an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools (its code is in $1)",
+      " : une application installée sur le téléphone manque dans la liste des applications installées qu’Android donne aux applications et aux outils (son code est dans $1)",
+      ": eine auf dem Gerät installierte App fehlt in der Liste installierter Apps, die Android Apps und Werkzeugen gibt (ihr Code liegt in $1)",
+      ": un’app installata sul telefono manca dall’elenco delle app installate che Android fornisce ad app e strumenti (il suo codice è in $1)",
+      ": uma app instalada no telemóvel falta na lista de apps instaladas que o Android dá às apps e ferramentas (o seu código está em $1)",
+    ),
+  ],
+  [
+    /: an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools$/,
+    t(
+      ": una app instalada en el móvil falta en la lista de apps instaladas que Android da a las apps y herramientas",
+      ": an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools",
+      " : une application installée sur le téléphone manque dans la liste des applications installées qu’Android donne aux applications et aux outils",
+      ": eine auf dem Gerät installierte App fehlt in der Liste installierter Apps, die Android Apps und Werkzeugen gibt",
+      ": un’app installata sul telefono manca dall’elenco delle app installate che Android fornisce ad app e strumenti",
+      ": uma app instalada no telemóvel falta na lista de apps instaladas que o Android dá às apps e ferramentas",
+    ),
+  ],
+  [
     /, seen in (\d+) stack frame\(s\)/,
     t(
       ", visto en {1?un marco de pila|$1 marcos de pila}",
@@ -2182,6 +2545,32 @@ export function translateFragments(value: string, language: Language) {
 type Detail = [RegExp, T];
 /** Check details of the new engines; {n} are the captured numbers. */
 export const EXTRA_DETAILS: Record<string, Detail[]> = {
+  ios_backup_traces: [
+    [
+      /^(\d+) programs that used the network checked for names imitating iOS programs; (\d+) attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; (\d+) attachments checked for documents disguised as images and Wallet passes holding WebP images\. (\d+) sign\(s\) of how spyware has worked\./,
+      t(
+        "{0} {0?programa que usó la red revisado|programas que usaron la red revisados} por si su nombre imitaba a uno de iOS; {1} {1?carpeta de adjuntos de Mensajes revisada|carpetas de adjuntos de Mensajes revisadas} por si {1?se vació|se vaciaron} junto a un fallo del servicio de mensajes o al uso de la red de un programa desconocido; {2} {2?adjunto revisado|adjuntos revisados} por si eran documentos disfrazados de imagen o pases de Wallet con imágenes WebP. {3} {3?indicio|indicios} de cómo ha actuado el spyware.",
+        "{0} {0?program|programs} that used the network checked for names imitating iOS programs; {1} attachment {1?folder|folders} of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; {2} {2?attachment|attachments} checked for documents disguised as images and Wallet passes holding WebP images. {3} {3?sign|signs} of how spyware has worked.",
+        "{0} {0?programme ayant utilisé le réseau vérifié|programmes ayant utilisé le réseau vérifiés} pour des noms imitant des programmes d’iOS ; {1} {1?dossier de pièces jointes de Messages vérifié|dossiers de pièces jointes de Messages vérifiés} pour un vidage à côté d’un plantage du service de messages ou de l’utilisation du réseau par un programme inconnu ; {2} {2?pièce jointe vérifiée|pièces jointes vérifiées} pour des documents déguisés en images et des cartes Wallet contenant des images WebP. {3} {3?indice|indices} de la façon dont les logiciels espions ont agi.",
+        "{0} {0?Programm, das das Netz nutzte, auf Namen geprüft|Programme, die das Netz nutzten, auf Namen geprüft}, die iOS-Programme nachahmen; {1} {1?Anhangsordner|Anhangsordner} von Nachrichten darauf geprüft, ob sie neben einem Absturz des Nachrichtendienstes oder der Netznutzung eines unbekannten Programms geleert wurden; {2} {2?Anhang|Anhänge} auf als Bild getarnte Dokumente und Wallet-Pässe mit WebP-Bildern geprüft. {3} {3?Hinweis|Hinweise} darauf, wie Spyware vorgegangen ist.",
+        "{0} {0?programma che ha usato la rete controllato|programmi che hanno usato la rete controllati} per nomi che imitano programmi di iOS; {1} {1?cartella di allegati di Messaggi controllata|cartelle di allegati di Messaggi controllate} per uno svuotamento accanto a un arresto del servizio di messaggi o all’uso della rete di un programma sconosciuto; {2} {2?allegato controllato|allegati controllati} per documenti travestiti da immagini e pass di Wallet con immagini WebP. {3} {3?indizio|indizi} di come ha agito lo spyware.",
+        "{0} {0?programa que usou a rede verificado|programas que usaram a rede verificados} quanto a nomes que imitam programas do iOS; {1} {1?pasta de anexos de Mensagens verificada|pastas de anexos de Mensagens verificadas} quanto a ser esvaziada junto a uma falha do serviço de mensagens ou ao uso da rede por um programa desconhecido; {2} {2?anexo verificado|anexos verificados} quanto a documentos disfarçados de imagem e passes da Wallet com imagens WebP. {3} {3?indício|indícios} de como o spyware atuou.",
+      ),
+    ],
+  ],
+  android_system_tampering: [
+    [
+      /^(\d+) apps in the system's records compared with the list of installed apps; (\d+) entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and (\d+) disabled apps checked\. (\d+) sign\(s\) of tampering\./,
+      t(
+        "{0} {0?app de los registros del sistema comparada|apps de los registros del sistema comparadas} con la lista de apps instaladas; {1} {1?entrada|entradas} de la carpeta temporal de la depuración USB, las carpetas del framework y las particiones del sistema {1?revisada|revisadas} por si había programas que no deberían estar; revisados los ajustes de Play Protect y {2} {2?app desactivada|apps desactivadas}. {3} {3?indicio|indicios} de manipulación.",
+        "{0} {0?app|apps} in the system’s records compared with the list of installed apps; {1} {1?entry|entries} of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect’s settings and {2} disabled {2?app|apps} checked. {3} {3?sign|signs} of tampering.",
+        "{0} {0?application des registres du système comparée|applications des registres du système comparées} à la liste des applications installées ; {1} {1?entrée|entrées} du dossier temporaire du débogage USB, des dossiers du framework et des partitions système {1?vérifiée|vérifiées} pour des programmes qui ne devraient pas s’y trouver ; paramètres de Play Protect et {2} {2?application désactivée vérifiés|applications désactivées vérifiés}. {3} {3?indice|indices} de manipulation.",
+        "{0} {0?App|Apps} aus den Aufzeichnungen des Systems mit der Liste installierter Apps verglichen; {1} {1?Eintrag|Einträge} im temporären Ordner des USB-Debuggings, in den Framework-Ordnern und auf den Systempartitionen auf Programme geprüft, die dort nicht sein sollten; die Einstellungen von Play Protect und {2} {2?deaktivierte App|deaktivierte Apps} geprüft. {3} {3?Hinweis|Hinweise} auf Manipulation.",
+        "{0} {0?app dei registri di sistema confrontata|app dei registri di sistema confrontate} con l’elenco delle app installate; {1} {1?voce|voci} della cartella temporanea del debug USB, delle cartelle del framework e delle partizioni di sistema {1?controllata|controllate} per programmi che non dovrebbero esserci; controllate le impostazioni di Play Protect e {2} {2?app disattivata|app disattivate}. {3} {3?indizio|indizi} di manomissione.",
+        "{0} {0?app dos registos do sistema comparada|apps dos registos do sistema comparadas} com a lista de apps instaladas; {1} {1?entrada|entradas} da pasta temporária da depuração USB, das pastas do framework e das partições do sistema {1?verificada|verificadas} quanto a programas que não deviam estar lá; verificadas as definições do Play Protect e {2} {2?app desativada|apps desativadas}. {3} {3?indício|indícios} de manipulação.",
+      ),
+    ],
+  ],
   ios_code_integrity: [
     [
       /^(\d+) running processes checked: their code signature, which process started each one, the code (\d+) of them were running and the (\d+) libraries they had loaded\. (\d+) sign\(s\) of code that is neither Apple's nor an installed app's\./,

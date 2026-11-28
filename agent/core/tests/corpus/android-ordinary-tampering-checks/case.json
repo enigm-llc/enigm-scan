@@ -1,0 +1,9 @@
+{
+  "device": "android",
+  "about": "The Samsung case with the tampering checks: Play Protect on, a game tool turned off, the scan's own tool in the temporary folder of USB debugging, a shared library and a work-profile app in the system's records.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [],
+  "allow": []
+}

@@ -573,6 +573,12 @@ struct Profile {
     /// Location followed while not on screen: ordinary for navigation and
     /// fitness apps, so it only weighs together with concealment.
     background_location: bool,
+    /// Its restricted settings were allowed, which Android blocks for apps
+    /// from outside the stores (Android 13 and later).
+    unlocked: bool,
+    /// Unlocked while Play Protect was turned off: the steps NoviSpy's
+    /// installers took by hand, which weigh as concealment.
+    tampered: bool,
 }
 fn words(id: &str, list: &[&str]) -> Vec<String> {
     let mut found: Vec<String> = id
@@ -633,6 +639,8 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
     p.imitates_system = SYSTEM_NAMESPACES.iter().any(|ns| id.starts_with(ns))
         && !GENUINE_APKS.contains(&id)
         && !same_vendor(id, package.installer.as_deref());
+    p.unlocked = inventory.restricted_allowed.iter().any(|a| a == id);
+    p.tampered = p.unlocked && crate::android_integrity::protection_off(inventory);
     p.disguise_words = words(id, DISGUISE_WORDS);
     p.monitoring_words = words(id, MONITORING_WORDS);
     // The most recent access of each kind while the app was not on screen;
@@ -692,7 +700,7 @@ enum Verdict {
     None,
 }
 fn verdict(origin: Origin, id: &str, p: &Profile) -> Verdict {
-    let conceals = p.hidden || p.imitates_system;
+    let conceals = p.hidden || p.imitates_system || p.tampered;
     let sensitive = p.capabilities.len();
     let channels = p.channels.len();
     // Recording out of sight always weighs; following the location only for
@@ -750,6 +758,9 @@ fn describe(package: &Package, origin: Origin, p: &Profile) -> String {
     }
     if p.hidden {
         facts.push("no icon in the app launcher".into());
+    }
+    if p.unlocked {
+        facts.push("its restricted settings were allowed, which Android blocks for apps from outside the stores".into());
     }
     if p.imitates_system {
         facts.push("its name imitates an Android or manufacturer component".into());
@@ -918,6 +929,7 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) -> BTreeSet<String> {
     }
     integrity(inventory, report);
     crate::android_processes::analyze(inventory, report);
+    crate::android_integrity::analyze(inventory, report);
     let (detail, status) = coverage(inventory);
     report.check(
         "android_behavior",
@@ -943,10 +955,13 @@ fn integrity(inventory: &Inventory, report: &mut Report) {
         ));
         severity = "high";
     }
-    // Rooting tools that were running, seen in the process list.
+    // Rooting tools that were running, seen in the process list, and a
+    // system image or partitions changed.
     let tools = crate::android_processes::rooting_facts(&inventory.processes);
-    if !tools.is_empty() {
+    let tampered = crate::android_integrity::integrity_facts(inventory);
+    if !tools.is_empty() || !tampered.is_empty() {
         facts.extend(tools);
+        facts.extend(tampered);
         severity = "high";
     }
     if inventory.selinux.as_deref() == Some("Permissive") {

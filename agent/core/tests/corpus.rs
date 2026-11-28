@@ -8,7 +8,9 @@
 //! - `evidence/`: files of the phone's copy (text is searched for indicators);
 //! - `inventory.json`: an Android inventory as the app reads it over ADB;
 //! - `diagnostics/`: iPhone crash reports and shutdown.log;
-//! - `mvt/`: MVT's JSON results (links, browsing history, profiles).
+//! - `mvt/`: MVT's JSON results (links, browsing history, profiles, data
+//!   usage, the backup's manifest and Messages attachments);
+//! - `backup/`: files of the iPhone backup, named by their ID as in a backup.
 //!
 //! `case.json`: `device` (`ios` or `android`), `about`, `inputs` (every file
 //! of the case, so a file missing from a checkout fails instead of making the
@@ -81,22 +83,41 @@ fn run(case: &Path, rules: &VerifiedRules) -> Report {
         let inventory: android::Inventory = serde_json::from_slice(&bytes).unwrap();
         android::analyze(&inventory, rules, &mut report);
     }
+    // The analysis works on the phone's diagnostics as the app does, in a
+    // folder of the session: it may delete or add files there.
+    let session = tempfile::tempdir().unwrap();
+    let diagnostics = session.path().join("diagnostics");
     if case.join("diagnostics").is_dir() {
-        ios_diagnostics::analyze(
-            &case.join("diagnostics"),
-            rules,
-            &mut report,
-            &AtomicBool::new(false),
-        );
+        copy_tree(&case.join("diagnostics"), &diagnostics);
+        ios_diagnostics::analyze(&diagnostics, rules, &mut report, &AtomicBool::new(false));
     }
     if case.join("mvt").is_dir() {
         extractions::analyze(&case.join("mvt"), &mut report);
         extractions::file_names(&case.join("mvt"), rules, &mut report);
         if device == "ios" {
             enigm_scan_core::platform::ios(&case.join("mvt"), rules, &mut report);
+            enigm_scan_core::ios_backup::analyze(
+                &case.join("mvt"),
+                &case.join("backup"),
+                &diagnostics,
+                &mut report,
+            );
         }
     }
     report
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let path = entry.unwrap().path();
+        let target = to.join(path.file_name().unwrap());
+        if path.is_dir() {
+            copy_tree(&path, &target);
+        } else {
+            std::fs::copy(&path, &target).unwrap();
+        }
+    }
 }
 
 /// Every file under `dir`, relative to it, with `/` separators.

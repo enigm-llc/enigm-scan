@@ -299,6 +299,8 @@ pub struct Outcome {
     pub jailbreak: Vec<String>,
     /// Programs that ran from a jailbreak's folders, seen here.
     pub jailbreak_paths: Vec<String>,
+    /// Names of the programs that ran from Apple's system volume.
+    pub programs: BTreeSet<String>,
 }
 
 /// Reads the integrity files of the sysdiagnose in `dir`, adds its findings
@@ -328,6 +330,14 @@ pub fn analyze(
     let mut signs = 0usize;
     let room = |report: &Report| report.findings.len() < 500;
 
+    outcome.programs = samples
+        .iter()
+        .filter_map(|s| s.path.as_deref())
+        .filter(|p| sealed(p))
+        .filter_map(|p| p.rsplit('/').next())
+        .filter(|n| !n.is_empty())
+        .map(|n| bounded(n, 200))
+        .collect();
     // Where each process ran from: the spindump names it, by process ID.
     let by_pid: BTreeMap<u32, &Sample> = samples.iter().map(|s| (s.pid, s)).collect();
     let tasks_by_pid: BTreeMap<u32, &Task> = tasks.iter().map(|t| (t.pid, t)).collect();

@@ -674,6 +674,9 @@ enum BehaviorCommand {
     AppOps(&'static str),
     Integrity,
     Processes,
+    /// Signs of tampering: Play Protect, disabled apps, the temporary
+    /// folder of USB debugging, the framework folders, setuid programs.
+    Hardening,
 }
 impl BehaviorCommand {
     fn text(self) -> String {
@@ -694,7 +697,7 @@ impl BehaviorCommand {
             Self::Launcher => "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null; true".into(),
             // Filtered on the phone: the full dump exceeds the bounded output.
             Self::Permissions => format!(
-                "dumpsys package packages 2>/dev/null | grep -E '^  Package \\[|firstInstallTime=|permission\\.({}): granted=true'; true",
+                "dumpsys package packages 2>/dev/null | grep -E '^  Package \\[|firstInstallTime=|^    codePath=|^    User 0: |permission\\.({}): granted=true'; true",
                 behavior::SENSITIVE_PERMISSIONS
                     .iter()
                     .map(|(p, _)| *p)
@@ -709,6 +712,7 @@ impl BehaviorCommand {
                 behavior::SU_PATHS.join(" ")
             ),
             Self::Processes => enigm_scan_core::android_processes::COMMAND.into(),
+            Self::Hardening => enigm_scan_core::android_integrity::COMMAND.into(),
         }
     }
 }
@@ -757,6 +761,7 @@ fn behavior_inventory(
         .and_then(|text| behavior::parse_launchable(&text));
     match shell(&BehaviorCommand::Permissions.text(), 120) {
         Some(text) if text.contains("Package [") => {
+            inventory.recorded = enigm_scan_core::android_integrity::parse_recorded(&text);
             let grants = behavior::parse_package_grants(&text);
             for package in inventory.packages.iter_mut() {
                 if let Some((granted, installed)) = grants.get(&package.id) {
@@ -811,6 +816,21 @@ fn behavior_inventory(
     }
     .into();
     inventory.processes = processes;
+    use enigm_scan_core::android_integrity as integrity;
+    match shell(&BehaviorCommand::Hardening.text(), 90) {
+        Some(text) if text.contains("#disabled") => {
+            inventory.hardening = integrity::parse_hardening(&text);
+            inventory.hardening_status = "completed".into();
+        }
+        _ => inventory.hardening_status = "unsupported".into(),
+    }
+    // Restricted settings exist from Android 13; older phones say nothing.
+    if let Some(text) = shell(
+        &BehaviorCommand::AppOps(integrity::RESTRICTED_SETTINGS).text(),
+        60,
+    ) {
+        inventory.restricted_allowed = integrity::parse_restricted_allowed(&text);
+    }
 }
 /// A fixed, non-sensitive diagnostic for an unexplained adapter failure: the
 /// resource limit or signal that ended it, or the adapter's own diagnostic
@@ -1405,6 +1425,9 @@ esac"#,
             .name,
             "init"
         );
+        let hardening = run(BehaviorCommand::Hardening);
+        assert!(hardening.contains("#disabled\n") && hardening.contains("#setuid\n"));
+        let _ = enigm_scan_core::android_integrity::parse_hardening(&hardening);
         let integrity = run(BehaviorCommand::Integrity);
         assert!(integrity.contains("#selinux\nEnforcing\n#su\n"));
         assert_eq!(behavior::parse_properties(&integrity).len(), 2);

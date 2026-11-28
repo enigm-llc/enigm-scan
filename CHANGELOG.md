@@ -2,6 +2,21 @@
 
 ## 1.1.0 — 28 November 2026
 
+- What spyware did before becomes rules that do not need its indicators.
+  iPhone backup: programs that used the network named like an iOS program
+  without being one, as Pegasus named its own (`launchafd`), or that iOS no
+  longer has, as Operation Triangulation ran as `BackupAgent`; Messages
+  attachment folders emptied right after a crash of the service that read
+  them (NICKNAME) or just before such a program used the network
+  (Triangulation); attachments named as images that are PDF or Photoshop
+  documents (FORCEDENTRY) and Wallet passes holding a WebP image
+  (BLASTPASS). Android: apps in the system's records missing from the list
+  of installed apps and root's files in the temporary folder of USB
+  debugging (Predator), native libraries added to the framework folders of
+  the firmware (Triada), setuid programs on the system partitions, Google
+  Play Protect turned off and security apps disabled (NoviSpy, Morpheus);
+  an app from outside the stores whose restricted settings were allowed
+  while Play Protect was off is weighed as concealing itself.
 - Spyware nobody has described yet still has to run somewhere: Enigm Scan
   now checks the rules the phone's own system sets on how code runs, with no
   indicator needed. iPhone, with the deep check: how each running process

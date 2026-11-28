@@ -8,8 +8,8 @@
 //!
 //! CI runs a short pass (the default) on every change.
 use enigm_scan_core::{
-    android, android_processes, apk, behavior, extractions, ios_diagnostics, ios_integrity,
-    model::Report, network,
+    android, android_integrity, android_processes, apk, behavior, extractions, ios_backup,
+    ios_diagnostics, ios_integrity, model::Report, network,
 };
 use std::{
     sync::atomic::AtomicBool,
@@ -177,6 +177,16 @@ fn android_parsers_survive_hostile_input() {
     let processes: &[&[u8]] = &[
         b"LABEL USER PID PPID NAME\nu:r:init:s0 root 1 0 init\nu:r:untrusted_app:s0:c181,c257,c512,c768 u0_a181 5512 820 com.whatsapp\nu:r:zygote:s0 root 8100 1 /data/local/tmp/wd/loader\n",
     ];
+    let hardening: &[&[u8]] = &[
+        b"package_verifier_user_consent=-1\n#disabled\npackage:com.bitdefender.security\n#tmp\n/data/local/tmp:\ndrwxrwxrwx  2 0 0 3452 2026-11-27 18:05 wd\n\n/data/local/tmp/wd:\n-rwxrwxrwx  1 0 0 9000 2026-11-27 18:05 pred.so\n#framework\n/system/framework/arm64:\nbinder.so\n#setuid\n/system/bin/rilcap\n",
+        b"  Package [com.whatsapp] (abc):\n    codePath=/data/app/~~x/com.whatsapp-y\n    User 0: ceDataInode=1 installed=true hidden=false\n",
+        b"  Uid 10233:\n    Package com.evil.spy:\n      ACCESS_RESTRICTED_SETTINGS (allow):\n",
+    ];
+    fuzz("hardening", hardening, |b| {
+        let _ = android_integrity::parse_hardening(&text(b));
+        let _ = android_integrity::parse_recorded(&text(b));
+        let _ = android_integrity::parse_restricted_allowed(&text(b));
+    });
     fuzz("processes", processes, |b| {
         let list = android_processes::parse_processes(&text(b));
         let _ = android_processes::rooting_facts(&list);
@@ -262,6 +272,7 @@ fn apk_reader_and_mvt_results_survive_hostile_files() {
     fuzz("apk", apk_seeds, |b| {
         std::fs::write(&path, b).unwrap();
         let _ = apk::signing_certificates(&path);
+        let _ = apk::entry_heads(&path, 200, 12);
     });
     let mvt = dir.path().join("mvt");
     std::fs::create_dir(&mvt).unwrap();
@@ -284,6 +295,19 @@ fn apk_reader_and_mvt_results_survive_hostile_files() {
         let mut report = Report::new("ios", 1);
         extractions::analyze(&mvt, &mut report);
         extractions::file_names(&mvt, &rules, &mut report);
+    });
+    // The analysis of the backup: data usage, the manifest, attachments.
+    let backup_results: &[&[u8]] = &[
+        br#"[{"proc_name":"BackupAgent","bundle_id":"","first_isodate":"2026-09-13 10:05:14.744570","isodate":"2026-09-13 10:05:14.744570","live_isodate":"2026-09-13 10:05:14.744570","wwan_in":734459.0}]"#,
+        br#"[{"file_id":"0123456789abcdef0123456789abcdef01234567","domain":"MediaDomain","relative_path":"Library/SMS/Attachments/65/05","flags":2,"modified":"2026-09-13 10:04:54.000000"}]"#,
+        br#"[{"filename":"~/Library/SMS/Attachments/65/05/A/x.gif","direction":"received","isodate":"2026-09-13 10:04:50.000000"}]"#,
+    ];
+    fuzz("backup traces", backup_results, |b| {
+        for name in ["datausage.json", "manifest.json", "sms_attachments.json"] {
+            std::fs::write(mvt.join(name), b).unwrap();
+        }
+        let mut report = Report::new("ios", 1);
+        ios_backup::analyze(&mvt, dir.path(), dir.path(), &mut report);
     });
 }
 

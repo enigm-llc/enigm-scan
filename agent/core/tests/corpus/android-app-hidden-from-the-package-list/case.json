@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Synthetic: an app in the system's records that the list of installed apps leaves out, as Predator hid apps (Cisco Talos, 2023).",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_hidden_app | com.jnative.pluginshideapp"
+  ],
+  "allow": []
+}

@@ -1,0 +1,16 @@
+{
+  "device": "ios",
+  "about": "Synthetic: a Wallet pass received in Messages that holds a WebP image, the way BLASTPASS was delivered (Citizen Lab and Google Project Zero, 2023).",
+  "inputs": [
+    "backup/aa/aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
+    "backup/bb/bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22",
+    "backup/dd/dd44dd44dd44dd44dd44dd44dd44dd44dd44dd44",
+    "mvt/datausage.json",
+    "mvt/manifest.json",
+    "mvt/sms_attachments.json"
+  ],
+  "expect": [
+    "enigm.behavior.ios_disguised_attachment | Wallet pass"
+  ],
+  "allow": []
+}

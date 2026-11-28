@@ -1,0 +1,67 @@
+[
+  {
+    "proc_name": "IMTransferAgent/com.apple.datausage.messages",
+    "bundle_id": "com.apple.datausage.messages",
+    "first_isodate": "2026-10-01 08:00:00.000000",
+    "isodate": "2026-11-20 10:00:00.000000",
+    "wwan_in": 5000000.0,
+    "wwan_out": 1000000.0
+  },
+  {
+    "proc_name": "powerd/com.apple.datausage.diagnostics",
+    "bundle_id": "com.apple.datausage.diagnostics",
+    "first_isodate": "2026-10-01 08:00:00.000000",
+    "isodate": "2026-11-20 10:00:00.000000",
+    "wifi_in": 2000.0
+  },
+  {
+    "proc_name": "com.apple.WebKit.Networking/com.apple.mobilesafari",
+    "bundle_id": "com.apple.mobilesafari",
+    "first_isodate": "2026-10-01 08:00:00.000000",
+    "isodate": "2026-11-20 10:00:00.000000",
+    "wifi_in": 90000000.0
+  },
+  {
+    "proc_name": "mDNSResponder",
+    "bundle_id": null,
+    "first_isodate": "2026-10-01 08:00:00.000000",
+    "isodate": "2026-11-20 10:00:00.000000",
+    "wifi_in": 40000.0
+  },
+  {
+    "proc_name": "apsd",
+    "bundle_id": "",
+    "first_isodate": "2026-10-01 08:00:00.000000",
+    "isodate": "2026-11-20 10:00:00.000000",
+    "wwan_in": 300000.0
+  },
+  {
+    "proc_name": "nsurlsessiond",
+    "bundle_id": null,
+    "first_isodate": "2026-10-01 08:00:00.000000",
+    "isodate": "2026-11-20 10:00:00.000000",
+    "wifi_in": 7000000.0
+  },
+  {
+    "proc_name": "WhatsApp",
+    "bundle_id": "net.whatsapp.WhatsApp",
+    "first_isodate": "2026-10-01 08:00:00.000000",
+    "isodate": "2026-11-20 10:00:00.000000",
+    "wwan_in": 20000000.0
+  },
+  {
+    "proc_name": "launchafd",
+    "bundle_id": null,
+    "first_isodate": "2026-11-19 03:12:40.000000",
+    "isodate": "2026-11-19 03:15:02.000000",
+    "wwan_in": 3019409.0,
+    "wwan_out": 147684.0
+  },
+  {
+    "proc_name": "CommsCenterRootHelper",
+    "bundle_id": "",
+    "first_isodate": "2026-11-19 03:12:58.000000",
+    "isodate": "2026-11-19 03:13:30.000000",
+    "wwan_in": 12000.0
+  }
+]

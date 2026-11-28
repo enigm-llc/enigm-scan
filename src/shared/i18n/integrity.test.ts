@@ -23,6 +23,24 @@ const EVIDENCE = [
   "/sdcard/x: a system process (vendor_init, user root) ran a program from shared storage, which apps can write, where Android keeps no system code",
   "/data/data/com.example.game/files/agent: a system process (init, user root) ran a program from an app's private folder, where Android keeps no system code",
   "/System/Library/x/imagent: crashed with a pointer authentication failure",
+  "Attachment folders of Messages were emptied on 2026-11-13T10:04:54Z (Library/SMS/Attachments/65, Library/SMS/Attachments/65/05): BackupAgent, a program iOS attributes to no service and does not have, used the network just after",
+  "Attachment folders of Messages were emptied on 2026-11-20T10:10:30Z (Library/SMS/Attachments/e1, Library/SMS/Attachments/e1/09): imagent, which reads Messages, crashed just before",
+  "BackupAgent: a program that used the network from 2026-11-13T10:05:14Z to 2026-11-13T10:05:14Z, attributed by iOS to no service, is named like the iOS program BackupAgent2, and no iOS program has its name (1.0 MB)",
+  "CommsCenterRootHelper: a program that used the network from 2026-11-19T03:12:58Z to 2026-11-19T03:13:30Z, attributed by iOS to no service, is named like the iOS program CommCenterRootHelper, and no iOS program has its name (12 KB)",
+  "Protection against harmful apps is turned off: Google Play Protect does not check apps; apps installed from a computer over USB are not checked",
+  "System integrity: the system image holds native libraries in its framework folders, where Android keeps none (binder.so), as in firmware built with the Triada backdoor",
+  "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: /data/local/tmp/wd",
+  "com.device.assist.service: installed from a computer over USB (ADB), not from an app store; its restricted settings were allowed, which Android blocks for apps from outside the stores; its name uses system-like words (device, service); accessibility service enabled (can read the screen and typing); permissions granted: SMS, microphone",
+  "com.jnative.pluginshideapp: an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools (its code is in /data/app/~~q/com.jnative.pluginshideapp-z)",
+  "image.gif: an attachment named as an image is a PDF document, the way FORCEDENTRY reached the image decoder; received on 2026-11-17T22:01:00Z",
+  "launchafd: a program that used the network from 2026-11-19T03:12:40Z to 2026-11-19T03:15:02Z, attributed by iOS to no service, is named like the iOS program launchd, and no iOS program has its name (3.2 MB)",
+  "pass.pkpass: a Wallet pass holds a WebP image, the way BLASTPASS was delivered; received on 2026-11-16T09:30:00Z",
+  "/x/bh: delayed 1 reboot(s) in shutdown.log; its name imitates the iOS program launchd",
+  "photo.jpg: an attachment named as an image is a Photoshop document, the way FORCEDENTRY reached the image decoder",
+  "System integrity: programs on the system partitions run with their owner's rights for anyone (setuid), which Android has not used since version 4.3: /system/bin/rilcap; root left files in the temporary folder of USB debugging: /data/local/tmp/frida-server",
+  "Protection against harmful apps is turned off: unknown apps are not sent to Google for checking; security apps are turned off: com.bitdefender.security",
+  "com.x: an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools",
+  "Attachment folders of Messages were emptied on 2026-11-20T10:10:30Z (Library/SMS/Attachments/aa/01): bh, a program iOS attributes to no service and does not have, used the network just before",
 ];
 const TEXTS = [
   "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
@@ -41,6 +59,19 @@ const TEXTS = [
   "If you did not install this app from a computer yourself, delete it and change your Apple Account password.",
   "If you did not modify this phone, treat it as compromised: stop using it for sensitive communication and have it examined by an expert.",
   "If you do not recognise it, ask an expert to review the phone before you keep using it for sensitive communication.",
+  "Behavioural detection: no published indicator names these files. Only the USB debugging shell writes in this folder; Predator's loader worked as root in /data/local/tmp/wd, and forensic unlocking tools copy their programs there.",
+  "Behavioural detection: no published indicator names this app. Android lists every installed app; spyware that controls the system, such as Predator, removes itself from that list but not from the system's own records.",
+  "Behavioural detection: no published indicator names this app. Its combination of concealment and surveillance capabilities is the one used by stalkerware and mercenary spyware.",
+  "Behavioural detection: no published indicator names this file. Messages attachments are never packed this way by Apple's apps; FORCEDENTRY sent PDF files named as GIF images and BLASTPASS sent Wallet passes holding WebP images, so that iOS read them with a vulnerable decoder.",
+  "Parental-control, anti-theft and device-management tools can behave the same way when installed knowingly by the owner.",
+  "Review point: Pegasus named its programs like iOS's own with a letter changed, and Operation Triangulation ran as BackupAgent, a program iOS no longer has. A program of an older iOS version can also be named like a current one.",
+  "Review point: rooting or unlocking a phone is sometimes done by its owner. It also removes the protections that keep spyware out and lets it hide from scans like this one.",
+  "Review point: some people turn these off themselves. Spyware installed with the phone in hand often starts so: NoviSpy's installers turned Play Protect off over USB, and Morpheus turns security apps off.",
+  "Review point: zero-click attacks delete the message that carried them, which empties these folders seconds after the service that read it crashed (NICKNAME) or before their program used the network (Operation Triangulation). Deleting a conversation also empties them.",
+  "Do not delete the message or reset the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. Turning on Lockdown Mode blocks such attachments.",
+  "If you did not delete messages then, keep the phone as it is, preserve the report and ask an expert to review it. Turning on Lockdown Mode blocks most attachments that such attacks use.",
+  "If you did not install this app yourself, do not uninstall it yet: preserve the report, keep the phone away from sensitive conversations and contact a qualified incident responder or a support organisation for people targeted by surveillance.",
+  "If you did not turn these off yourself, turn them back on in Settings, check the apps installed recently and ask an expert to review the phone.",
 ];
 const DETAILS: Array<[string, string]> = [
   [
@@ -91,11 +122,43 @@ const DETAILS: Array<[string, string]> = [
     "android_running_processes",
     "The phone did not list its running processes, so they were not checked.",
   ],
+  [
+    "android_system_tampering",
+    "7 apps in the system's records compared with the list of installed apps; 1 entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 0 sign(s) of tampering.",
+  ],
+  [
+    "android_system_tampering",
+    "7 apps in the system's records compared with the list of installed apps; 3 entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 1 sign(s) of tampering.",
+  ],
+  [
+    "android_system_tampering",
+    "8 apps in the system's records compared with the list of installed apps; 1 entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 1 sign(s) of tampering.",
+  ],
+  [
+    "ios_backup_traces",
+    "3 programs that used the network checked for names imitating iOS programs; 2 attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; 2 attachments checked for documents disguised as images and Wallet passes holding WebP images. 0 sign(s) of how spyware has worked.",
+  ],
+  [
+    "ios_backup_traces",
+    "3 programs that used the network checked for names imitating iOS programs; 2 attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; 3 attachments checked for documents disguised as images and Wallet passes holding WebP images. 1 sign(s) of how spyware has worked.",
+  ],
+  [
+    "ios_backup_traces",
+    "3 programs that used the network checked for names imitating iOS programs; 4 attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; 2 attachments checked for documents disguised as images and Wallet passes holding WebP images. 1 sign(s) of how spyware has worked.",
+  ],
+  [
+    "ios_backup_traces",
+    "4 programs that used the network checked for names imitating iOS programs; 4 attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; 2 attachments checked for documents disguised as images and Wallet passes holding WebP images. 2 sign(s) of how spyware has worked.",
+  ],
+  [
+    "ios_backup_traces",
+    "5 programs that used the network checked for names imitating iOS programs; 2 attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; 2 attachments checked for documents disguised as images and Wallet passes holding WebP images. 2 sign(s) of how spyware has worked.",
+  ],
 ];
 const LANGUAGES = ["es", "fr", "de", "it", "pt"] as const;
 /** Enigm's own words, which must not be left in English. */
 const ENGLISH =
-  /\b(which|was running|were running|ran as root|ran a program|ran with|loaded by|was loaded|started by|no longer|only a jailbreak|Review point|Behavioural|stack frame|pointer authentication|sign\(s\)|process\(es\)|checked)\b/;
+  /\b(which|was running|were running|ran as root|ran a program|ran with|loaded by|was loaded|started by|no longer|only a jailbreak|Review point|Behavioural|stack frame|pointer authentication|sign\(s\)|process\(es\)|checked|emptied|attachment|Wallet pass holds|named like|imitating|imitates|tampering|records|harmful apps|turned off|security apps|framework folders|temporary folder|USB debugging|crashed just|used the network|is missing)\b/;
 
 it("translates every text of the integrity rules in every language", () => {
   for (const language of LANGUAGES) {

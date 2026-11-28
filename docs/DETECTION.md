@@ -14,7 +14,9 @@ and how we check that it detects what it should and warns about nothing else.
   intercept traffic, modified Android systems, unrecognised iPhone process
   locations, iPhone apps signed for development, programs run over USB
   debugging, Android apps with the system's identity, a crash typical of a
-  failed exploit, known monitoring apps such as parental-control apps, a system
+  failed exploit, programs named like iOS's own, Messages attachments
+  deleted next to an attack, protections against harmful apps turned off,
+  known monitoring apps such as parental-control apps, a system
   without its latest security updates (`enigm.heuristic.*`, `mvt.heuristic.*`,
   `watchware.<uuid>`), and spyware domains and addresses published years ago
   (category `historical_*`), which may belong to someone else today.
@@ -106,6 +108,27 @@ proof of an infection, and no figure is a probability of infection.
   history, and hosts on services that spyware without servers of its own
   reports to, checked in with at a steady pace.
 
+- **What spyware did before, generalised.** The investigations below
+  describe what each family did on the phone. Each rule checks the behaviour,
+  not the family's indicators, so a family nobody has described is caught
+  when it works the same way.
+
+  | Published investigation | What the spyware did | What Enigm Scan checks |
+  | --- | --- | --- |
+  | Pegasus (Amnesty International, 2021) | Named its programs like iOS's own with a letter changed (`launchafd`, `CommsCenterRootHelper`) | Programs in the backup's network records that iOS attributes to no service and that are named like an iOS program without being one |
+  | Operation Triangulation (Kaspersky, 2023) | Deleted the iMessage that carried the exploit, then ran as `BackupAgent`, a program iOS no longer has | Attachment folders of Messages emptied just before a program iOS does not have used the network; that program's name |
+  | NICKNAME (iVerify, 2025) | Messages folders emptied 20 seconds after a crash of the iMessage service | Attachment folders emptied within three minutes after a crash of a service that reads Messages |
+  | FORCEDENTRY (Citizen Lab, 2021) | PDF files with a `.gif` name, so the image decoder opened them | Attachments named as images that are PDF or Photoshop documents |
+  | BLASTPASS (Citizen Lab, Project Zero, 2023) | A Wallet pass holding a WebP image | Wallet passes in Messages that hold a WebP image |
+  | iShutdown (Kaspersky, 2024), Pegasus | Processes running from `/private/var/db`, `/private/var/tmp` | Programs and libraries running from folders where iOS keeps no code |
+  | Exploits generally (Project Zero, Apple) | Injected code; signing checks turned off; failed attempts crash | Code outside every loaded image, signing anomalies, pointer authentication crashes in exposed services |
+  | Predator (Cisco Talos, 2023) | Root loader in `/data/local/tmp/wd`; apps hidden from the package list | Root's files in the temporary folder of USB debugging; apps in the system's records missing from the list of installed apps |
+  | Root exploits (Hermit, Chrysaor, Predator) | Root inside an app's process; setuid backdoors | Root processes in an app's sandbox; system processes running programs from writable storage; setuid programs |
+  | Triada (Kaspersky, 2025) | A library added to the framework folder of counterfeit phones' firmware | Native libraries in `/system/framework` |
+  | NoviSpy (Amnesty International, 2024) | Installed over USB in police custody after turning Play Protect off and allowing restricted settings for accessibility | Play Protect and its check of USB installs; restricted settings allowed for an app from outside the stores, which counts as concealment when Play Protect is off |
+  | Morpheus (Osservatorio Nessuno, 2026) | Turned security apps off | Security apps disabled |
+  | Leaked platform keys (Android, 2022) | Malware signed with phone makers' keys ran as the system | Apps installed outside the system that run with the system's identity |
+
 ## What it cannot see
 
 - **Unknown spyware.** Indicators cover what has been published. Mercenary
@@ -141,13 +164,19 @@ analyses the app runs, with the signed indicators the app ships
   spyware powers, code injected into the iMessage service, an implant
   started by an app, a jailbroken system volume, an Android implant running
   from the temporary folder of USB debugging and an app process running as
-  root, an app signed with a leaked platform key);
+  root, an app signed with a leaked platform key, Pegasus-style program
+  names, Triangulation- and NICKNAME-style cleanups of Messages, FORCEDENTRY-
+  and BLASTPASS-style attachments, an app hidden from the package list, root's
+  files in the temporary folder of USB debugging, Triada-style firmware and a
+  NoviSpy-style installation);
 - ordinary phones, which must give no finding beyond the ones they list (the
   kernel's line in the shutdown log, two restarts recorded by a real iPhone
   on iOS 27, 107 processes of a real iPhone on iOS 27 with how each was
   signed, started and what it ran, an Android phone's running processes, an
   iPhone app signed for development and one pointer authentication crash as
-  review points, the companies' own domains, manufacturer apps on Samsung and
+  review points, an ordinary backup's network records and Messages
+  attachments, an Android phone's records, temporary folder and Play Protect
+  settings, the companies' own domains, manufacturer apps on Samsung and
   Xiaomi phones, Signal installed from its website, a security app's block
   list, a Pegasus domain published in 2018 as a review point, phones up to
   date and behind on security updates).

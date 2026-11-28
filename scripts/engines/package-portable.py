@@ -52,7 +52,10 @@ WHAT IT CHECKS
 - Spyware nobody has described yet: code that breaks the rules the phone's
   own system sets, such as code running outside every signed program,
   programs started by an app or run from where the system keeps no code,
-  and root inside an app's sandbox.
+  and root inside an app's sandbox; and what known spyware did, as rules
+  that need no indicator: programs named like iOS's own, messages deleted
+  right after an attack, attachments disguised as images, apps hidden from
+  the app list, protections turned off.
 
 You get a clear report you can save as a PDF. A match is evidence to
 review with an expert, not a verdict, and settings that are merely unusual

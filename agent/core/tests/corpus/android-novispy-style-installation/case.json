@@ -1,0 +1,12 @@
+{
+  "device": "android",
+  "about": "Synthetic: as Amnesty International found NoviSpy installed in Serbia (2024): Play Protect turned off over USB, an app installed from a computer, its restricted settings allowed and its accessibility service enabled. Its icon shows; no indicator names it.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_spyware_profile | com.device.assist.service",
+    "enigm.heuristic.android_protection_disabled | Play Protect"
+  ],
+  "allow": []
+}

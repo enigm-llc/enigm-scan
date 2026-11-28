@@ -272,6 +272,22 @@ const NAMES: Record<string, T> = {
     "Processi in esecuzione sull’iPhone",
     "Processos em execução no iPhone",
   ),
+  ios_backup_traces: t(
+    "Rastros en la copia del iPhone",
+    "Traces in the iPhone backup",
+    "Traces dans la sauvegarde de l’iPhone",
+    "Spuren im iPhone-Backup",
+    "Tracce nel backup dell’iPhone",
+    "Vestígios na cópia do iPhone",
+  ),
+  android_system_tampering: t(
+    "Manipulación del sistema",
+    "System tampering",
+    "Manipulation du système",
+    "Manipulation des Systems",
+    "Manomissione del sistema",
+    "Manipulação do sistema",
+  ),
   ios_code_integrity: t(
     "Código en ejecución del iPhone",
     "Code running on the iPhone",

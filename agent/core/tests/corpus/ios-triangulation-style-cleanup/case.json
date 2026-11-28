@@ -1,0 +1,16 @@
+{
+  "device": "ios",
+  "about": "Synthetic: as Operation Triangulation left it (Kaspersky, 2023): an attachment folder of Messages emptied, then a program iOS no longer has, BackupAgent, using the network. Neither needs an indicator.",
+  "inputs": [
+    "backup/aa/aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
+    "backup/bb/bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22",
+    "mvt/datausage.json",
+    "mvt/manifest.json",
+    "mvt/sms_attachments.json"
+  ],
+  "expect": [
+    "enigm.heuristic.ios_disguised_program | BackupAgent",
+    "enigm.heuristic.ios_messages_cleared | BackupAgent, a program iOS attributes to no service"
+  ],
+  "allow": []
+}
