@@ -155,7 +155,7 @@ if SYSTEM == 'Windows':
         with tempfile.TemporaryDirectory(prefix='enigm-portable-check-') as check:
             with zipfile.ZipFile(target) as archive:
                 archive.extractall(check)
-            subprocess.run([str(pathlib.Path(check) / 'Enigm Scan/Enigm Scan.exe'), '--portable-self-check'], check=True, timeout=90)
+            subprocess.run([str(pathlib.Path(check) / 'Enigm Scan/Enigm Scan.exe'), '--portable-self-check'], check=True, timeout=600)
 elif SYSTEM == 'Darwin':
     with tempfile.TemporaryDirectory(prefix='enigm-portable-') as staging:
         # ditto preserves the bundle's symlinks and executable permissions.
@@ -196,7 +196,7 @@ elif SYSTEM == 'Darwin':
                 raise SystemExit('Portable DMG must not contain an installation shortcut')
             if IDENTITY:
                 subprocess.run(['spctl', '--assess', '--type', 'execute', VERBOSE, str(mount / 'Enigm Scan.app')], check=True)
-            subprocess.run([str(mount / 'Enigm Scan.app/Contents/MacOS/enigm-scan'), '--portable-self-check'], check=True, timeout=90)
+            subprocess.run([str(mount / 'Enigm Scan.app/Contents/MacOS/enigm-scan'), '--portable-self-check'], check=True, timeout=600)
         finally:
             # The just-exited self-check can keep the volume briefly busy, and a
             # failed eject may still unmount it. Retry; succeed once unmounted.
@@ -231,7 +231,7 @@ else:
         settings = os.environ.copy()
         settings.update(APPIMAGE_EXTRACT_AND_RUN='1', LDAI_OUTPUT=str(target), ARCH='x86_64')
         subprocess.run([str(plugins[0]), '--appdir', str(appdir)], env=settings, check=True, timeout=180)
-    subprocess.run(['xvfb-run', '-a', str(target), '--appimage-extract-and-run', '--portable-self-check'], check=True, timeout=120)
+    subprocess.run(['xvfb-run', '-a', str(target), '--appimage-extract-and-run', '--portable-self-check'], check=True, timeout=600)
 
 (OUT / README_NAME).write_text(README, encoding='utf-8')
 with target.open('rb') as file:

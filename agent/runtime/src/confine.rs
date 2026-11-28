@@ -6,10 +6,12 @@
 //! their job needs. On Linux this is Landlock (files, TCP ports, abstract
 //! sockets and signals) and a seccomp filter on the socket calls Landlock
 //! does not cover. Everything that allocates is prepared in the parent; the
-//! child only makes three system calls between fork and exec.
+//! child only makes three system calls between fork and exec. On macOS each
+//! engine starts under Apple's sandbox with a profile written for it.
+
 /// The access an engine gets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
 pub enum Policy {
     /// MVT: analysis and decryption. No network of any kind.
     Parser,
@@ -20,6 +22,9 @@ pub enum Policy {
     /// An ADB command: only a connection to the session's server.
     AdbClient { port: u16 },
 }
+
+/// Apple's sandbox launcher, which applies a profile and runs the engine.
+pub const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
 
 /// How far confinement reaches on this computer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -41,18 +46,115 @@ pub fn check() -> (&'static str, &'static str) {
 
 #[cfg(target_os = "linux")]
 pub use linux::{support, Prepared};
+#[cfg(target_os = "macos")]
+pub use macos::{profile, support};
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub fn support() -> Support {
     Support::default()
+}
+
+#[cfg(target_os = "macos")]
+mod macos {
+    use super::{sandbox_profile, Policy, Support, SANDBOX_EXEC};
+    use std::path::Path;
+
+    pub fn support() -> Support {
+        let available = Path::new(SANDBOX_EXEC).is_file();
+        Support {
+            files: available,
+            network: available,
+        }
+    }
+
+    /// The sandbox profile of an engine, or None where it cannot be written
+    /// (a path that is not text, a folder that does not exist).
+    pub fn profile(policy: Policy, engine: &Path, workspace: &Path) -> Option<String> {
+        if !support().files {
+            return None;
+        }
+        // The sandbox matches resolved paths: /var is /private/var.
+        let engine = std::fs::canonicalize(engine).ok()?;
+        let work = std::fs::canonicalize(workspace).ok()?;
+        Some(sandbox_profile(policy, engine.to_str()?, work.to_str()?))
+    }
+}
+
+/// A quoted string for Apple's sandbox profile language.
+#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+fn quoted(text: &str) -> String {
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+/// The macOS sandbox profile for `policy`, given resolved paths. Written in
+/// plain Rust so that it is built and tested on every platform.
+#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+fn sandbox_profile(policy: Policy, engine: &str, work: &str) -> String {
+    let (engine, work) = (quoted(engine), quoted(work));
+    let mut rules = format!(
+        r#"(version 1)
+(deny default)
+(import "system.sb")
+(allow process-fork)
+(allow process-exec (subpath {engine}) (literal "/bin/sh"))
+(allow signal (target same-sandbox))
+(allow process-info* (target same-sandbox))
+(allow sysctl-read)
+(allow file-read-metadata)
+(allow file-read*
+  (subpath {engine})
+  (subpath {work})
+  (subpath "/System")
+  (subpath "/usr/lib")
+  (subpath "/usr/share")
+  (subpath "/Library/Apple/System")
+  (subpath "/private/etc")
+  (subpath "/private/var/db/timezone")
+  (literal "/bin/sh")
+  (literal "/dev/null")
+  (literal "/dev/random")
+  (literal "/dev/urandom")
+  (literal "/dev/dtracehelper"))
+(allow file-write* (subpath {work}))
+(allow file-write-data (literal "/dev/null") (literal "/dev/dtracehelper"))
+(allow file-ioctl (literal "/dev/dtracehelper"))
+"#
+    );
+    match policy {
+        Policy::Parser => {}
+        Policy::Iphone => {
+            rules.push_str(
+                r#"(allow network-outbound (remote unix-socket (path-literal "/private/var/run/usbmuxd")))
+(allow iokit-get-properties)
+"#,
+            );
+        }
+        Policy::AdbServer { port } => {
+            rules.push_str(&format!(
+                r#"(allow network-bind (local ip "localhost:{port}"))
+(allow network-inbound (local ip "localhost:{port}"))
+(allow network-outbound (remote ip "localhost:{port}"))
+(allow iokit-open)
+(allow iokit-get-properties)
+(allow iokit-set-properties)
+"#
+            ));
+        }
+        Policy::AdbClient { port } => {
+            rules.push_str(&format!(
+                "(allow network-outbound (remote ip \"localhost:{port}\"))\n"
+            ));
+        }
+    }
+    rules
 }
 
 #[cfg(target_os = "linux")]
 mod linux {
     use super::{Policy, Support};
-    use std::path::Path;
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
     use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
     use std::sync::OnceLock;
 
     // Landlock (include/uapi/linux/landlock.h); the same numbers on every
@@ -533,5 +635,58 @@ mod tests {
             "denied"
         ));
         assert!(says(&python(client, work.path(), &udp), "denied"));
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::*;
+
+    fn balanced(text: &str) -> bool {
+        let mut depth = 0i32;
+        let mut in_string = false;
+        let mut escaped = false;
+        for c in text.chars() {
+            match (in_string, escaped, c) {
+                (true, true, _) => escaped = false,
+                (true, false, '\\') => escaped = true,
+                (true, false, '"') => in_string = false,
+                (false, _, '"') => in_string = true,
+                (false, _, '(') => depth += 1,
+                (false, _, ')') => depth -= 1,
+                _ => {}
+            }
+            if depth < 0 {
+                return false;
+            }
+        }
+        depth == 0 && !in_string
+    }
+
+    #[test]
+    fn each_macos_engine_gets_only_its_own_network() {
+        let engine = "/Applications/Enigm Scan.app/Contents/Resources/engines/mvt-engine";
+        let work = "/private/var/folders/x/T/enigm-scan-\"odd\\name";
+        let parser = sandbox_profile(Policy::Parser, engine, work);
+        assert!(parser.starts_with("(version 1)\n(deny default)\n"));
+        assert!(!parser.contains("network"));
+        assert!(!parser.contains("iokit-open"));
+        // Paths are quoted, quotes and backslashes escaped.
+        assert!(parser.contains(r#"(subpath "/private/var/folders/x/T/enigm-scan-\"odd\\name")"#));
+        assert!(parser.contains("(allow file-write* (subpath \"/private/var"));
+        let iphone = sandbox_profile(Policy::Iphone, engine, work);
+        assert!(
+            iphone.contains(r#"(remote unix-socket (path-literal "/private/var/run/usbmuxd"))"#)
+        );
+        assert!(!iphone.contains("remote ip"));
+        let server = sandbox_profile(Policy::AdbServer { port: 40123 }, engine, work);
+        assert!(server.contains(r#"(allow network-bind (local ip "localhost:40123"))"#));
+        assert!(server.contains("(allow iokit-open)"));
+        let client = sandbox_profile(Policy::AdbClient { port: 40123 }, engine, work);
+        assert!(client.contains(r#"(allow network-outbound (remote ip "localhost:40123"))"#));
+        assert!(!client.contains("network-bind") && !client.contains("iokit-open"));
+        for profile in [parser, iphone, server, client] {
+            assert!(balanced(&profile), "{profile}");
+        }
     }
 }

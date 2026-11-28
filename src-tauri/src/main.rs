@@ -1461,12 +1461,20 @@ fn main() {
             };
             let catalog = Catalog::new(root, ENGINE_MANIFEST).map_err(std::io::Error::other)?;
             // CI runs this from the extracted/mounted portable package. It
-            // verifies resource discovery and all engine/support hashes, never
-            // opens a device, starts a scan or launches an engine.
+            // verifies resource discovery and all engine/support hashes, and
+            // starts each engine once, confined, with a command that reads
+            // nothing from a phone. It never opens a device or starts a scan.
             if self_check {
                 for id in ["mvt-ios", "mvt-android", "adb", "ios-usb"] {
                     catalog.resolve(id).map_err(std::io::Error::other)?;
                 }
+                let started = enigm_scan_runtime::engines::confined_self_check(&catalog)
+                    .map_err(std::io::Error::other)?;
+                println!(
+                    "engines started confined ({:?}): {}",
+                    enigm_scan_runtime::confine::support(),
+                    started.join("; ")
+                );
                 app.handle().exit(0);
                 return Ok(());
             }

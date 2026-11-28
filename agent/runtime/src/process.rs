@@ -164,15 +164,39 @@ fn run_inner(
         && args[0] == "-L"
         && args[2] == "server"
         && args[3] == "nodaemon";
-    let mut cmd = if parent_watch {
-        let mut command = Command::new("/bin/sh");
-        command.args(["-c", "\"$@\" </dev/null & server=$!; IFS= read -r guard; kill -TERM \"$server\" 2>/dev/null; wait \"$server\"", "enigm-adb-guard"]);
-        command.arg(executable);
-        command
+    let (program, leading): (&Path, Vec<std::ffi::OsString>) = if parent_watch {
+        (
+            Path::new("/bin/sh"),
+            vec![
+                "-c".into(),
+                "\"$@\" </dev/null & server=$!; IFS= read -r guard; kill -TERM \"$server\" 2>/dev/null; wait \"$server\"".into(),
+                "enigm-adb-guard".into(),
+                executable.into(),
+            ],
+        )
     } else {
-        Command::new(executable)
+        (executable, Vec::new())
     };
-    cmd.args(args)
+    // macOS: the engine (and the adb server's guard) start under Apple's
+    // sandbox, with the profile of this engine's policy.
+    #[cfg(target_os = "macos")]
+    let sandbox = crate::confine::profile(
+        policy,
+        executable.parent().unwrap_or(Path::new("/")),
+        workspace,
+    );
+    #[cfg(not(target_os = "macos"))]
+    let sandbox: Option<String> = None;
+    let mut cmd = match sandbox {
+        Some(profile) => {
+            let mut command = Command::new(crate::confine::SANDBOX_EXEC);
+            command.arg("-p").arg(profile).arg(program);
+            command
+        }
+        None => Command::new(program),
+    };
+    cmd.args(leading)
+        .args(args)
         .current_dir(workspace)
         .env_clear()
         .stdin(if parent_watch || input.is_some() {
@@ -270,8 +294,8 @@ fn run_inner(
             });
         }
     }
-    // macOS and Windows confine engines by other means, or not yet.
-    #[cfg(not(target_os = "linux"))]
+    // Windows does not confine engines yet.
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     let _ = policy;
     let mut child = cmd.spawn().map_err(|_| "engine_start_failed")?;
     let mut lifetime_pipe = child.stdin.take();

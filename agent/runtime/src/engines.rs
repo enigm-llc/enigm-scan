@@ -15,6 +15,79 @@ use std::{
 };
 /// Only evidence inside the private session workspace may be supplied here.
 /// Decrypted files remain inside the session and are sanitized before parsing.
+/// Starts every engine once, confined by its own policy, with a command that
+/// reads nothing from a phone. Run by the portable package's self-check on
+/// each platform, it proves that confinement lets the engines work there.
+pub fn confined_self_check(catalog: &Catalog) -> Result<Vec<String>, String> {
+    use crate::confine::Policy;
+    let work = tempfile::Builder::new()
+        .prefix("enigm-self-check-")
+        .tempdir()
+        .map_err(|_| "workspace_failed")?;
+    let cancel = AtomicBool::new(false);
+    let failed = |id: &str, out: &process::Output| {
+        // Engines print versions and errors here, never phone data.
+        let tail: String = String::from_utf8_lossy(&out.stderr)
+            .chars()
+            .rev()
+            .take(1500)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        format!("{id}: exit {:?}, signal {:?}\n{tail}", out.code, out.signal)
+    };
+    let mut started = Vec::new();
+    let mut runs: Vec<(&str, Vec<String>, Policy)> = vec![
+        (
+            "mvt-ios",
+            vec!["ios".into(), "version".into()],
+            Policy::Parser,
+        ),
+        (
+            "mvt-android",
+            vec!["android".into(), "version".into()],
+            Policy::Parser,
+        ),
+        ("ios-usb", vec!["self-check".into()], Policy::Iphone),
+    ];
+    // Apple's multiplexer runs on every Mac: listing (no iPhone) reaches it.
+    if cfg!(target_os = "macos") {
+        runs.push(("ios-usb", vec!["list".into()], Policy::Iphone));
+    }
+    for (id, args, policy) in runs {
+        let (program, _) = catalog.resolve(id)?;
+        let out = process::run(
+            &program,
+            &args,
+            work.path(),
+            &cancel,
+            Duration::from_secs(300),
+            policy,
+        )?;
+        if out.code != Some(0) {
+            return Err(failed(id, &out));
+        }
+        started.push(format!("{id} {}", args.join(" ")));
+    }
+    // adb: its private server under its policy, and a command sent to it.
+    let session = crate::adb::Session::start(catalog)?;
+    let out = session.run(
+        catalog,
+        &["devices".into()],
+        work.path(),
+        &cancel,
+        Duration::from_secs(60),
+    );
+    session.shutdown();
+    let out = out?;
+    if out.code != Some(0) {
+        return Err(failed("adb", &out));
+    }
+    started.push("adb server, adb devices".into());
+    Ok(started)
+}
+
 pub fn decrypt_ios_backup(
     catalog: &Catalog,
     source: &Path,
