@@ -9,61 +9,61 @@ type DeviceErrorCopy = {
 export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
   es: {
     failed:
-      "No hemos podido detectar el móvil. Desbloquéalo, comprueba el cable y vuelve a intentarlo con su tipo de dispositivo.",
+      "No detectamos el móvil: desbloquéalo, revisa el cable y vuelve a intentarlo.",
     consent:
-      "Marca la casilla para confirmar que el móvil es tuyo o que tienes permiso de su dueño, y vuelve a buscarlo.",
+      "Marca la casilla para confirmar que el móvil es tuyo o tienes permiso, y búscalo de nuevo.",
     permission:
-      "Tu ordenador ve el móvil, pero no tiene permiso para abrirlo por USB. En Linux, instala las reglas de Android para USB (por ejemplo, el paquete android-sdk-platform-tools-common), desconecta y vuelve a conectar el cable, e inténtalo de nuevo.",
+      "Sin permiso USB para abrir el móvil: instala las reglas udev de Android y reconecta el cable.",
     ios: "Reintentar con iPhone",
     android: "Reintentar con Android",
   },
   en: {
     failed:
-      "We could not detect the phone. Unlock it, check the cable and retry with its device type.",
+      "We could not detect the phone: unlock it, check the cable and try again.",
     consent:
-      "Tick the box to confirm the phone is yours or that you have its owner’s permission, then search again.",
+      "Tick the box to confirm the phone is yours or you have permission, then search again.",
     permission:
-      "Your computer sees the phone but isn’t allowed to open it over USB. On Linux, install the Android USB rules (for example, the android-sdk-platform-tools-common package), unplug and replug the cable, and try again.",
+      "No USB permission to open the phone: install Android’s udev rules and replug the cable.",
     ios: "Retry with iPhone",
     android: "Retry with Android",
   },
   fr: {
     failed:
-      "Le téléphone n’a pas pu être détecté. Déverrouillez-le, vérifiez le câble et réessayez avec son type d’appareil.",
+      "Téléphone non détecté : déverrouillez-le, vérifiez le câble et réessayez.",
     consent:
-      "Cochez la case pour confirmer que le téléphone est à vous ou que son propriétaire vous l’autorise, puis relancez la recherche.",
+      "Cochez la case : le téléphone est à vous ou vous avez l’autorisation. Puis relancez.",
     permission:
-      "Votre ordinateur voit le téléphone mais n’a pas le droit de l’ouvrir en USB. Sous Linux, installez les règles USB Android (par exemple le paquet android-sdk-platform-tools-common), débranchez puis rebranchez le câble et réessayez.",
+      "Pas d’autorisation USB : installez les règles udev d’Android et rebranchez le câble.",
     ios: "Réessayer avec iPhone",
     android: "Réessayer avec Android",
   },
   de: {
     failed:
-      "Das Telefon konnte nicht erkannt werden. Entsperren Sie es, prüfen Sie das Kabel und versuchen Sie es mit seinem Gerätetyp erneut.",
+      "Smartphone nicht erkannt: Entsperren Sie es, prüfen Sie das Kabel, versuchen Sie es erneut.",
     consent:
-      "Bestätigen Sie mit dem Kästchen, dass das Smartphone Ihnen gehört oder Sie die Erlaubnis des Eigentümers haben, und suchen Sie erneut.",
+      "Bestätigen Sie mit dem Kästchen, dass Sie das Smartphone prüfen dürfen, und suchen Sie erneut.",
     permission:
-      "Ihr Computer erkennt das Smartphone, darf es aber nicht über USB öffnen. Installieren Sie unter Linux die Android-USB-Regeln (zum Beispiel das Paket android-sdk-platform-tools-common), stecken Sie das Kabel neu ein und versuchen Sie es erneut.",
+      "Keine USB-Berechtigung: Installieren Sie die udev-Regeln für Android und stecken Sie neu ein.",
     ios: "Mit iPhone erneut versuchen",
     android: "Mit Android erneut versuchen",
   },
   it: {
     failed:
-      "Non è stato possibile rilevare il telefono. Sbloccalo, controlla il cavo e riprova con il suo tipo di dispositivo.",
+      "Non rileviamo il telefono: sbloccalo, controlla il cavo e riprova.",
     consent:
-      "Seleziona la casella per confermare che il telefono è tuo o che hai il permesso del proprietario, poi cerca di nuovo.",
+      "Seleziona la casella per confermare che il telefono è tuo o hai il permesso, poi cercalo.",
     permission:
-      "Il computer vede il telefono ma non ha il permesso di aprirlo via USB. Su Linux, installa le regole USB per Android (per esempio il pacchetto android-sdk-platform-tools-common), scollega e ricollega il cavo e riprova.",
+      "Nessun permesso USB: installa le regole udev di Android e ricollega il cavo.",
     ios: "Riprova con iPhone",
     android: "Riprova con Android",
   },
   pt: {
     failed:
-      "Não foi possível detetar o telemóvel. Desbloqueie-o, verifique o cabo e tente novamente com o seu tipo de dispositivo.",
+      "Não detetamos o telemóvel: desbloqueie-o, verifique o cabo e tente novamente.",
     consent:
-      "Marque a caixa para confirmar que o telemóvel é seu ou que tem autorização do proprietário e procure de novo.",
+      "Marque a caixa para confirmar que o telemóvel é seu ou tem autorização e procure de novo.",
     permission:
-      "O computador vê o telemóvel, mas não tem permissão para o abrir por USB. No Linux, instale as regras USB do Android (por exemplo, o pacote android-sdk-platform-tools-common), desligue e volte a ligar o cabo e tente novamente.",
+      "Sem permissão USB: instale as regras udev do Android e volte a ligar o cabo.",
     ios: "Tentar com iPhone",
     android: "Tentar com Android",
   },

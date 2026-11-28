@@ -1,7 +1,7 @@
 import type { Language } from "./i18n";
 const en = {
   backupError:
-    "The backup could not be decrypted completely. Check its password and integrity, then retry. No completed analysis is implied.",
+    "The backup could not be fully decrypted: check its password and try again.",
   encryptedBackup: "Encrypted iOS backup",
   backupPassword: "Backup password",
   passwordHelp:
@@ -28,14 +28,13 @@ const en = {
   consent: "This phone is mine, or its owner has given me permission",
   device: "Device",
   usb: "Connected phone",
-  deviceLocked:
-    "The iPhone was locked. Unlock it, keep the screen on and press “Try again”.",
+  deviceLocked: "The iPhone was locked: unlock it and press “Try again”.",
   awaiting_trust: "Tap “Trust” on your iPhone",
   awaiting_passcode: "Enter the passcode on your iPhone",
   trustNow: "Unlock it and accept. We’ll start right away.",
   passcodeNow: "It authorizes the copy. We continue as soon as you enter it.",
   deviceDisconnected:
-    "The iPhone was disconnected, restarted or began updating. Check the cable, wait for any update to finish and start again.",
+    "The iPhone was disconnected, restarted or is updating: wait, then start again.",
   deviceNotTrusted: "The iPhone did not answer “Trust”.",
   deviceCancelled:
     "The copy was cancelled on the iPhone. Press “Try again” whenever you like.",
@@ -62,38 +61,36 @@ const en = {
   finishError:
     "The session could not be closed. Your report remains available. Wait for the operation to finish and retry.",
   failNotAuthorized:
-    "The phone was not available when the scan started. Check that it is still connected and unlocked and, on Android, that USB debugging was accepted. Then search for it again.",
+    "The phone was not available: check it is still connected and unlocked, then search again.",
   failAdbExpired:
     "The USB connection to the phone closed. Search for it again to start over.",
   failCopy:
-    "The phone could not be copied. Check that the cable is still connected and the screen unlocked, do not update or restart the phone during the scan, then start again.",
-  failBusy:
-    "A scan is already running. Wait for it to finish or cancel it in the Enigm Scan window.",
+    "The phone could not be copied: keep it connected and unlocked, without updating it, and start again.",
+  failBusy: "A scan is already running: wait for it to finish or cancel it.",
   failAppleUsb:
-    "To check an iPhone, this computer needs Apple’s USB service: on Windows, install Apple Devices from the Microsoft Store; on Linux, install usbmuxd. Then try again.",
+    "Apple’s USB service is missing: install Apple Devices (Windows) or usbmuxd (Linux).",
   failIphoneMissing:
-    "We could not find the iPhone. Check that it is connected and unlocked. On Windows this needs Apple Devices from the Microsoft Store; on Linux, usbmuxd.",
-  failAdbStart:
-    "The Android USB tool took too long to start. Try again; if it keeps happening, restart the computer.",
+    "We could not find the iPhone: check it is connected and unlocked (on Windows, with Apple Devices).",
+  failAdbStart: "The Android USB tool took too long to start. Try again.",
   failIosStart:
-    "The iPhone component took too long to start; the first time, an antivirus may be checking it. Try again.",
+    "The iPhone component took too long to start (perhaps an antivirus). Try again.",
   passcode_retry: "Enter the passcode again",
   passcodeRetryNow:
     "The iPhone closed the passcode request unanswered, so the copy starts again. Unlock it and enter the passcode when asked.",
   waitLeft: "Waiting time left: {t}",
   deviceTrustDenied: "“Trust” was declined on the iPhone.",
   devicePasscodeTimeout:
-    "The iPhone closed the passcode request several times unanswered. Press “Try again” and enter the passcode when it appears.",
+    "The iPhone got no passcode in time: press “Try again” and enter it when asked.",
   androidAllow: "Accept “Allow USB debugging” on the phone.",
   androidAllowTimeout: "USB debugging was not allowed on the phone.",
   enginesMissing:
-    "Some parts of Enigm Scan are missing on this computer; an antivirus may have removed them. Download Enigm Scan again from scan.enigm.io.",
+    "Parts of Enigm Scan are missing (perhaps an antivirus): download it again at scan.enigm.io.",
   noEngines:
     "USB or forensic engines are unavailable in this build. Local file checks remain available, with reduced coverage.",
   files: "Existing local evidence",
   ready: "Ready",
   capError:
-    "Rules are unavailable, expired or invalid. Load a valid signed update before scanning.",
+    "Rules are missing, expired or invalid: load a valid signed update before scanning.",
   stepConnect: "Connect",
   stepCopy: "Local copy",
   stepExtract: "Extract",
@@ -109,7 +106,7 @@ const en = {
 export type AgentCopy = typeof en;
 const es: AgentCopy = {
   backupError:
-    "No se ha podido descifrar la copia completamente. Revisa la contraseña y la integridad de la copia e inténtalo de nuevo. El análisis no se considera completado.",
+    "No se pudo descifrar toda la copia: revisa la contraseña y vuelve a intentarlo.",
   encryptedBackup: "Copia iOS cifrada",
   backupPassword: "Contraseña de la copia",
   passwordHelp:
@@ -137,16 +134,16 @@ const es: AgentCopy = {
   device: "Dispositivo",
   usb: "Teléfono conectado",
   deviceLocked:
-    "El iPhone estaba bloqueado. Desbloquéalo, deja la pantalla encendida y pulsa «Reintentar».",
+    "El iPhone estaba bloqueado: desbloquéalo y pulsa «Reintentar».",
   awaiting_trust: "Pulsa «Confiar» en tu iPhone",
   awaiting_passcode: "Introduce el código en tu iPhone",
   trustNow: "Desbloquéalo y acepta. Empezamos al instante.",
   passcodeNow: "Sirve para autorizar la copia. Seguimos en cuanto lo escribas.",
   deviceDisconnected:
-    "El iPhone se ha desconectado, se ha reiniciado o ha empezado a actualizarse. Revisa el cable, espera a que termine cualquier actualización y vuelve a empezar.",
+    "El iPhone se desconectó, se reinició o se está actualizando: espera y vuelve a empezar.",
   deviceNotTrusted: "El iPhone no respondió a «Confiar».",
   deviceCancelled:
-    "La copia se canceló desde el iPhone. Pulsa «Reintentar» cuando quieras.",
+    "La copia se canceló en el iPhone. Pulsa «Reintentar» cuando quieras.",
   elapsed: "Llevamos {t}",
   lessThanMinute: "menos de un minuto",
   actCapture:
@@ -170,38 +167,37 @@ const es: AgentCopy = {
   finishError:
     "No se ha podido cerrar la sesión. El informe sigue disponible. Espera a que termine la operación y vuelve a intentarlo.",
   failNotAuthorized:
-    "El móvil no estaba disponible al empezar. Comprueba que sigue conectado y desbloqueado y, en Android, que aceptaste la depuración USB. Después, vuelve a buscarlo.",
+    "El móvil no estaba disponible: comprueba que sigue conectado y desbloqueado, y búscalo.",
   failAdbExpired:
     "La conexión USB con el móvil se cerró. Vuelve a buscarlo para empezar de nuevo.",
   failCopy:
-    "No se pudo copiar el móvil. Comprueba que el cable sigue conectado y la pantalla desbloqueada, no lo actualices ni lo reinicies durante el análisis, y vuelve a empezar.",
-  failBusy:
-    "Ya hay un análisis en marcha. Espera a que termine o cancélalo en la ventana de Enigm Scan.",
+    "No se pudo copiar el móvil: déjalo conectado y desbloqueado, sin actualizarlo, y vuelve a empezar.",
+  failBusy: "Ya hay un análisis en marcha: espera a que termine o cancélalo.",
   failAppleUsb:
-    "Para revisar un iPhone, este ordenador necesita el servicio USB de Apple: en Windows, instala Apple Devices desde Microsoft Store; en Linux, instala usbmuxd. Después, vuelve a intentarlo.",
+    "Falta el servicio USB de Apple: instala Apple Devices (Windows) o usbmuxd (Linux).",
   failIphoneMissing:
-    "No encontramos el iPhone. Comprueba que está conectado y desbloqueado. En Windows hace falta Apple Devices, de Microsoft Store; en Linux, usbmuxd.",
+    "No encontramos el iPhone: conéctalo y desbloquéalo (en Windows, con Apple Devices).",
   failAdbStart:
-    "La herramienta USB de Android tardó demasiado en arrancar. Vuelve a intentarlo; si se repite, reinicia el ordenador.",
+    "La herramienta USB de Android tardó demasiado en arrancar. Inténtalo de nuevo.",
   failIosStart:
-    "El componente de iPhone tardó demasiado en arrancar; la primera vez puede estar revisándolo el antivirus. Vuelve a intentarlo.",
+    "El componente de iPhone tardó demasiado en arrancar (quizá por el antivirus). Inténtalo de nuevo.",
   passcode_retry: "Vuelve a escribir el código",
   passcodeRetryNow:
     "El iPhone cerró la petición del código sin respuesta, así que la copia vuelve a empezar. Desbloquéalo y escribe el código cuando te lo pida.",
   waitLeft: "Tiempo de espera restante: {t}",
   deviceTrustDenied: "Se rechazó «Confiar» en el iPhone.",
   devicePasscodeTimeout:
-    "El iPhone cerró varias veces la petición del código sin respuesta. Pulsa «Reintentar» y escribe el código cuando aparezca.",
+    "El iPhone no recibió el código a tiempo: pulsa «Reintentar» y escríbelo cuando lo pida.",
   androidAllow: "Acepta «Permitir depuración USB» en el teléfono.",
   androidAllowTimeout: "No se permitió la depuración USB en el móvil.",
   enginesMissing:
-    "Faltan partes de Enigm Scan en este ordenador; puede que un antivirus las haya quitado. Descárgalo de nuevo desde scan.enigm.io.",
+    "Faltan partes de Enigm Scan (quizá por un antivirus): descárgalo de nuevo en scan.enigm.io.",
   noEngines:
     "Los motores USB o forenses no están disponibles en esta compilación. Puedes analizar archivos locales con cobertura reducida.",
   files: "Evidencias locales existentes",
   ready: "Preparado",
   capError:
-    "Las reglas no están disponibles, han caducado o no son válidas. Carga una actualización firmada válida antes de analizar.",
+    "Las reglas faltan, han caducado o no son válidas: carga una actualización firmada válida.",
   stepConnect: "Conectar",
   stepCopy: "Copia local",
   stepExtract: "Extraer",
@@ -216,7 +212,7 @@ const es: AgentCopy = {
 };
 const fr: AgentCopy = {
   backupError:
-    "La sauvegarde n’a pas pu être entièrement déchiffrée. Vérifiez son mot de passe et son intégrité, puis réessayez. L’analyse n’est pas terminée.",
+    "La sauvegarde n’a pas pu être déchiffrée : vérifiez le mot de passe et réessayez.",
   encryptedBackup: "Sauvegarde iOS chiffrée",
   backupPassword: "Mot de passe de la sauvegarde",
   passwordHelp:
@@ -244,14 +240,14 @@ const fr: AgentCopy = {
   device: "Appareil",
   usb: "Téléphone connecté",
   deviceLocked:
-    "L’iPhone était verrouillé. Déverrouillez-le, laissez l’écran allumé et appuyez sur « Réessayer ».",
+    "L’iPhone était verrouillé : déverrouillez-le et appuyez sur « Réessayer ».",
   awaiting_trust: "Touchez « Se fier » sur votre iPhone",
   awaiting_passcode: "Saisissez le code sur votre iPhone",
   trustNow: "Déverrouillez-le et acceptez. Nous commençons aussitôt.",
   passcodeNow:
     "Il autorise la copie. Nous continuons dès que vous l’avez saisi.",
   deviceDisconnected:
-    "L’iPhone a été déconnecté, a redémarré ou a commencé une mise à jour. Vérifiez le câble, attendez la fin de toute mise à jour et recommencez.",
+    "L’iPhone s’est déconnecté, a redémarré ou se met à jour : patientez, puis recommencez.",
   deviceNotTrusted: "L’iPhone n’a pas répondu à « Se fier ».",
   deviceCancelled:
     "La copie a été annulée sur l’iPhone. Appuyez sur « Réessayer » quand vous voulez.",
@@ -278,38 +274,38 @@ const fr: AgentCopy = {
   finishError:
     "La session n’a pas pu être fermée. Le rapport reste disponible. Attendez la fin de l’opération puis réessayez.",
   failNotAuthorized:
-    "Le téléphone n’était pas disponible au démarrage. Vérifiez qu’il est toujours branché et déverrouillé et, sur Android, que le débogage USB a été accepté. Puis recherchez-le à nouveau.",
+    "Le téléphone était indisponible : vérifiez qu’il est branché et déverrouillé, puis cherchez-le.",
   failAdbExpired:
     "La connexion USB avec le téléphone s’est fermée. Recherchez-le à nouveau pour recommencer.",
   failCopy:
-    "Le téléphone n’a pas pu être copié. Vérifiez que le câble est toujours branché et l’écran déverrouillé, ne mettez pas à jour ni ne redémarrez le téléphone pendant l’analyse, puis recommencez.",
+    "La copie a échoué : gardez le téléphone branché et déverrouillé, sans mise à jour, puis recommencez.",
   failBusy:
-    "Une analyse est déjà en cours. Attendez qu’elle se termine ou annulez-la dans la fenêtre d’Enigm Scan.",
+    "Une analyse est déjà en cours : attendez qu’elle se termine ou annulez-la.",
   failAppleUsb:
-    "Pour vérifier un iPhone, cet ordinateur a besoin du service USB d’Apple : sous Windows, installez Apple Devices depuis le Microsoft Store ; sous Linux, installez usbmuxd. Puis réessayez.",
+    "Le service USB d’Apple manque : installez Apple Devices (Windows) ou usbmuxd (Linux).",
   failIphoneMissing:
-    "L’iPhone est introuvable. Vérifiez qu’il est branché et déverrouillé. Sous Windows, il faut Apple Devices depuis le Microsoft Store ; sous Linux, usbmuxd.",
+    "iPhone introuvable : vérifiez qu’il est branché et déverrouillé (sous Windows, avec Apple Devices).",
   failAdbStart:
-    "L’outil USB Android a mis trop de temps à démarrer. Réessayez ; si cela se reproduit, redémarrez l’ordinateur.",
+    "L’outil USB Android a mis trop de temps à démarrer. Réessayez.",
   failIosStart:
-    "Le composant iPhone a mis trop de temps à démarrer ; la première fois, un antivirus peut l’analyser. Réessayez.",
+    "Le composant iPhone a mis trop de temps à démarrer (un antivirus ?). Réessayez.",
   passcode_retry: "Saisissez à nouveau le code",
   passcodeRetryNow:
     "L’iPhone a fermé la demande de code sans réponse : la copie recommence. Déverrouillez-le et saisissez le code quand il le demande.",
   waitLeft: "Temps d’attente restant : {t}",
   deviceTrustDenied: "« Se fier » a été refusé sur l’iPhone.",
   devicePasscodeTimeout:
-    "L’iPhone a fermé plusieurs fois la demande de code sans réponse. Appuyez sur « Réessayer » et saisissez le code quand il s’affiche.",
+    "L’iPhone n’a pas reçu le code à temps : appuyez sur « Réessayer » et saisissez-le.",
   androidAllow: "Acceptez « Autoriser le débogage USB » sur le téléphone.",
   androidAllowTimeout: "Le débogage USB n’a pas été autorisé sur le téléphone.",
   enginesMissing:
-    "Des éléments d’Enigm Scan manquent sur cet ordinateur ; un antivirus les a peut-être supprimés. Téléchargez à nouveau Enigm Scan depuis scan.enigm.io.",
+    "Des éléments d’Enigm Scan manquent (un antivirus ?) : retéléchargez-le sur scan.enigm.io.",
   noEngines:
     "Les moteurs USB ou forensiques sont indisponibles dans cette version. Les vérifications locales restent disponibles avec une couverture réduite.",
   files: "Preuves locales existantes",
   ready: "Prêt",
   capError:
-    "Règles absentes, expirées ou invalides. Chargez une mise à jour signée valide avant l’analyse.",
+    "Règles absentes, expirées ou invalides : chargez une mise à jour signée valide.",
   stepConnect: "Connecter",
   stepCopy: "Copie locale",
   stepExtract: "Extraire",
@@ -324,7 +320,7 @@ const fr: AgentCopy = {
 };
 const de: AgentCopy = {
   backupError:
-    "Das Backup konnte nicht vollständig entschlüsselt werden. Prüfen Sie Passwort und Integrität und versuchen Sie es erneut. Die Analyse ist nicht abgeschlossen.",
+    "Das Backup ließ sich nicht entschlüsseln: Prüfen Sie das Passwort und versuchen Sie es erneut.",
   encryptedBackup: "Verschlüsseltes iOS-Backup",
   backupPassword: "Backup-Passwort",
   passwordHelp:
@@ -352,16 +348,16 @@ const de: AgentCopy = {
   device: "Gerät",
   usb: "Verbundenes Telefon",
   deviceLocked:
-    "Das iPhone war gesperrt. Entsperren Sie es, lassen Sie den Bildschirm an und tippen Sie auf „Erneut versuchen“.",
+    "Das iPhone war gesperrt: Entsperren Sie es und tippen Sie auf „Erneut versuchen“.",
   awaiting_trust: "Tippen Sie auf dem iPhone auf „Vertrauen“",
   awaiting_passcode: "Geben Sie den Code auf Ihrem iPhone ein",
   trustNow: "Entsperren Sie es und bestätigen Sie. Wir starten sofort.",
   passcodeNow: "Er erlaubt die Kopie. Es geht weiter, sobald Sie ihn eingeben.",
   deviceDisconnected:
-    "Das iPhone wurde getrennt, neu gestartet oder hat ein Update begonnen. Prüfen Sie das Kabel, warten Sie das Ende eines Updates ab und starten Sie neu.",
+    "Das iPhone wurde getrennt, neu gestartet oder wird aktualisiert: Warten Sie und starten Sie neu.",
   deviceNotTrusted: "Das iPhone hat „Vertrauen“ nicht beantwortet.",
   deviceCancelled:
-    "Die Kopie wurde auf dem iPhone abgebrochen. Tippen Sie auf „Erneut versuchen“, wann Sie möchten.",
+    "Die Kopie wurde auf dem iPhone abgebrochen. Tippen Sie auf „Erneut versuchen“.",
   elapsed: "Bisher {t}",
   lessThanMinute: "weniger als eine Minute",
   actCapture:
@@ -386,38 +382,38 @@ const de: AgentCopy = {
   finishError:
     "Die Sitzung konnte nicht geschlossen werden. Der Bericht bleibt verfügbar. Warten Sie auf das Ende des Vorgangs und versuchen Sie es erneut.",
   failNotAuthorized:
-    "Das Smartphone war beim Start nicht verfügbar. Prüfen Sie, ob es noch verbunden und entsperrt ist und ob unter Android das USB-Debugging bestätigt wurde. Suchen Sie es dann erneut.",
+    "Das Smartphone war nicht verfügbar: Ist es verbunden und entsperrt? Suchen Sie es erneut.",
   failAdbExpired:
-    "Die USB-Verbindung zum Smartphone wurde beendet. Suchen Sie es erneut, um neu zu beginnen.",
+    "Die USB-Verbindung zum Smartphone wurde beendet. Suchen Sie es erneut.",
   failCopy:
-    "Das Smartphone konnte nicht kopiert werden. Prüfen Sie, ob das Kabel noch steckt und der Bildschirm entsperrt ist, aktualisieren oder starten Sie das Smartphone während der Analyse nicht neu, und beginnen Sie erneut.",
+    "Kopieren fehlgeschlagen: Lassen Sie das Smartphone verbunden und entsperrt, ohne Update.",
   failBusy:
-    "Es läuft bereits eine Analyse. Warten Sie, bis sie fertig ist, oder brechen Sie sie im Fenster von Enigm Scan ab.",
+    "Es läuft bereits eine Analyse: Warten Sie oder brechen Sie sie ab.",
   failAppleUsb:
-    "Um ein iPhone zu prüfen, braucht dieser Computer den USB-Dienst von Apple: Installieren Sie unter Windows Apple Devices aus dem Microsoft Store, unter Linux usbmuxd. Versuchen Sie es dann erneut.",
+    "Apples USB-Dienst fehlt: Installieren Sie Apple Devices (Windows) oder usbmuxd (Linux).",
   failIphoneMissing:
-    "Wir finden das iPhone nicht. Prüfen Sie, ob es verbunden und entsperrt ist. Unter Windows wird Apple Devices aus dem Microsoft Store benötigt, unter Linux usbmuxd.",
+    "iPhone nicht gefunden: Ist es verbunden und entsperrt (unter Windows mit Apple Devices)?",
   failAdbStart:
-    "Das USB-Werkzeug für Android hat zu lange zum Starten gebraucht. Versuchen Sie es erneut; passiert das wieder, starten Sie den Computer neu.",
+    "Das USB-Werkzeug für Android startete zu langsam. Versuchen Sie es erneut.",
   failIosStart:
-    "Die iPhone-Komponente hat zu lange zum Starten gebraucht; beim ersten Mal prüft sie eventuell der Virenschutz. Versuchen Sie es erneut.",
+    "Die iPhone-Komponente startete zu langsam (Virenschutz?). Versuchen Sie es erneut.",
   passcode_retry: "Geben Sie den Code erneut ein",
   passcodeRetryNow:
     "Das iPhone hat die Code-Abfrage unbeantwortet geschlossen, daher beginnt die Kopie neu. Entsperren Sie es und geben Sie den Code ein, wenn es danach fragt.",
   waitLeft: "Verbleibende Wartezeit: {t}",
   deviceTrustDenied: "„Vertrauen“ wurde auf dem iPhone abgelehnt.",
   devicePasscodeTimeout:
-    "Das iPhone hat die Code-Abfrage mehrmals unbeantwortet geschlossen. Tippen Sie auf „Erneut versuchen“ und geben Sie den Code ein, sobald er abgefragt wird.",
+    "Das iPhone erhielt den Code nicht rechtzeitig: Tippen Sie auf „Erneut versuchen“.",
   androidAllow: "Bestätigen Sie „USB-Debugging zulassen“ auf dem Smartphone.",
   androidAllowTimeout: "USB-Debugging wurde auf dem Smartphone nicht erlaubt.",
   enginesMissing:
-    "Auf diesem Computer fehlen Teile von Enigm Scan; möglicherweise hat ein Virenschutz sie entfernt. Laden Sie Enigm Scan erneut von scan.enigm.io herunter.",
+    "Teile von Enigm Scan fehlen (Virenschutz?): Laden Sie es neu von scan.enigm.io.",
   noEngines:
     "USB- oder Forensik-Engines sind in diesem Build nicht verfügbar. Lokale Dateiprüfungen mit eingeschränkter Abdeckung sind möglich.",
   files: "Vorhandene lokale Belege",
   ready: "Bereit",
   capError:
-    "Regeln fehlen, sind abgelaufen oder ungültig. Vor der Analyse ein gültiges signiertes Update laden.",
+    "Regeln fehlen, sind abgelaufen oder ungültig: Laden Sie ein gültiges signiertes Update.",
   stepConnect: "Verbinden",
   stepCopy: "Lokale Kopie",
   stepExtract: "Extrahieren",
@@ -432,7 +428,7 @@ const de: AgentCopy = {
 };
 const it: AgentCopy = {
   backupError:
-    "Il backup non è stato decifrato completamente. Verifica la password e l’integrità e riprova. L’analisi non è completata.",
+    "Il backup non è stato decifrato del tutto: verifica la password e riprova.",
   encryptedBackup: "Backup iOS cifrato",
   backupPassword: "Password del backup",
   passwordHelp:
@@ -459,15 +455,14 @@ const it: AgentCopy = {
   consent: "Questo telefono è mio o il proprietario mi ha dato il permesso",
   device: "Dispositivo",
   usb: "Telefono collegato",
-  deviceLocked:
-    "L’iPhone era bloccato. Sbloccalo, lascia lo schermo acceso e premi «Riprova».",
+  deviceLocked: "L’iPhone era bloccato: sbloccalo e premi «Riprova».",
   awaiting_trust: "Tocca «Autorizza» sul tuo iPhone",
   awaiting_passcode: "Inserisci il codice sul tuo iPhone",
   trustNow: "Sbloccalo e accetta. Iniziamo subito.",
   passcodeNow:
     "Serve ad autorizzare la copia. Continuiamo appena lo inserisci.",
   deviceDisconnected:
-    "L’iPhone si è scollegato, si è riavviato o ha iniziato un aggiornamento. Controlla il cavo, attendi la fine di qualsiasi aggiornamento e ricomincia.",
+    "L’iPhone si è scollegato, riavviato o si sta aggiornando: attendi e ricomincia.",
   deviceNotTrusted: "L’iPhone non ha risposto ad «Autorizza».",
   deviceCancelled:
     "La copia è stata annullata sull’iPhone. Premi «Riprova» quando vuoi.",
@@ -494,38 +489,37 @@ const it: AgentCopy = {
   finishError:
     "Non è stato possibile chiudere la sessione. Il rapporto resta disponibile. Attendi il completamento dell’operazione e riprova.",
   failNotAuthorized:
-    "Il telefono non era disponibile all’avvio. Controlla che sia ancora collegato e sbloccato e, su Android, che il debug USB sia stato accettato. Poi cercalo di nuovo.",
+    "Il telefono non era disponibile: controlla che sia collegato e sbloccato, poi cercalo.",
   failAdbExpired:
     "La connessione USB con il telefono si è chiusa. Cercalo di nuovo per ricominciare.",
   failCopy:
-    "Non è stato possibile copiare il telefono. Controlla che il cavo sia ancora collegato e lo schermo sbloccato, non aggiornare né riavviare il telefono durante l’analisi, poi ricomincia.",
-  failBusy:
-    "C’è già un’analisi in corso. Attendi che finisca o annullala nella finestra di Enigm Scan.",
+    "Copia non riuscita: tieni il telefono collegato e sbloccato, senza aggiornarlo, e ricomincia.",
+  failBusy: "C’è già un’analisi in corso: attendi che finisca o annullala.",
   failAppleUsb:
-    "Per controllare un iPhone, questo computer ha bisogno del servizio USB di Apple: su Windows installa Apple Devices dal Microsoft Store; su Linux installa usbmuxd. Poi riprova.",
+    "Manca il servizio USB di Apple: installa Apple Devices (Windows) o usbmuxd (Linux).",
   failIphoneMissing:
-    "Non troviamo l’iPhone. Controlla che sia collegato e sbloccato. Su Windows serve Apple Devices dal Microsoft Store; su Linux, usbmuxd.",
+    "Non troviamo l’iPhone: controlla che sia collegato e sbloccato (su Windows, con Apple Devices).",
   failAdbStart:
-    "Lo strumento USB per Android ha impiegato troppo ad avviarsi. Riprova; se succede di nuovo, riavvia il computer.",
+    "Lo strumento USB per Android ha impiegato troppo ad avviarsi. Riprova.",
   failIosStart:
-    "Il componente per iPhone ha impiegato troppo ad avviarsi; la prima volta un antivirus potrebbe analizzarlo. Riprova.",
+    "Il componente per iPhone ha impiegato troppo ad avviarsi (un antivirus?). Riprova.",
   passcode_retry: "Inserisci di nuovo il codice",
   passcodeRetryNow:
     "L’iPhone ha chiuso la richiesta del codice senza risposta, quindi la copia ricomincia. Sbloccalo e inserisci il codice quando lo chiede.",
   waitLeft: "Tempo di attesa rimanente: {t}",
   deviceTrustDenied: "«Autorizza» è stato rifiutato sull’iPhone.",
   devicePasscodeTimeout:
-    "L’iPhone ha chiuso più volte la richiesta del codice senza risposta. Premi «Riprova» e inserisci il codice quando compare.",
+    "L’iPhone non ha ricevuto il codice in tempo: premi «Riprova» e inseriscilo.",
   androidAllow: "Accetta «Consentire il debug USB» sul telefono.",
   androidAllowTimeout: "Il debug USB non è stato consentito sul telefono.",
   enginesMissing:
-    "Mancano parti di Enigm Scan su questo computer; forse le ha rimosse un antivirus. Scarica di nuovo Enigm Scan da scan.enigm.io.",
+    "Mancano parti di Enigm Scan (forse un antivirus): scaricalo di nuovo da scan.enigm.io.",
   noEngines:
     "I motori USB o forensi non sono disponibili in questa versione. Puoi verificare file locali con copertura ridotta.",
   files: "Prove locali esistenti",
   ready: "Pronto",
   capError:
-    "Regole assenti, scadute o non valide. Carica un aggiornamento firmato valido prima dell’analisi.",
+    "Regole assenti, scadute o non valide: carica un aggiornamento firmato valido.",
   stepConnect: "Collega",
   stepCopy: "Copia locale",
   stepExtract: "Estrai",
@@ -540,7 +534,7 @@ const it: AgentCopy = {
 };
 const pt: AgentCopy = {
   backupError:
-    "Não foi possível decifrar a cópia completamente. Verifique a palavra-passe e a integridade e tente novamente. A análise não está concluída.",
+    "Não foi possível decifrar toda a cópia: verifique a palavra-passe e tente novamente.",
   encryptedBackup: "Cópia iOS cifrada",
   backupPassword: "Palavra-passe da cópia",
   passwordHelp:
@@ -568,14 +562,14 @@ const pt: AgentCopy = {
   device: "Dispositivo",
   usb: "Telefone ligado",
   deviceLocked:
-    "O iPhone estava bloqueado. Desbloqueie-o, deixe o ecrã ligado e prima «Tentar novamente».",
+    "O iPhone estava bloqueado: desbloqueie-o e prima «Tentar novamente».",
   awaiting_trust: "Toque em «Confiar» no seu iPhone",
   awaiting_passcode: "Introduza o código no seu iPhone",
   trustNow: "Desbloqueie-o e aceite. Começamos de imediato.",
   passcodeNow:
     "Serve para autorizar a cópia. Continuamos assim que o introduzires.",
   deviceDisconnected:
-    "O iPhone desligou-se, reiniciou-se ou começou a atualizar-se. Verifique o cabo, aguarde o fim de qualquer atualização e recomece.",
+    "O iPhone desligou-se, reiniciou ou está a atualizar-se: aguarde e recomece.",
   deviceNotTrusted: "O iPhone não respondeu a «Confiar».",
   deviceCancelled:
     "A cópia foi cancelada no iPhone. Prima «Tentar novamente» quando quiser.",
@@ -602,38 +596,37 @@ const pt: AgentCopy = {
   finishError:
     "Não foi possível encerrar a sessão. O relatório continua disponível. Aguarda o fim da operação e tenta novamente.",
   failNotAuthorized:
-    "O telemóvel não estava disponível ao começar. Confirme que continua ligado e desbloqueado e, no Android, que aceitou a depuração USB. Depois, procure-o de novo.",
+    "O telemóvel não estava disponível: confirme que está ligado e desbloqueado e procure-o.",
   failAdbExpired:
     "A ligação USB com o telemóvel fechou-se. Procure-o de novo para recomeçar.",
   failCopy:
-    "Não foi possível copiar o telemóvel. Confirme que o cabo continua ligado e o ecrã desbloqueado, não atualize nem reinicie o telemóvel durante a análise, e recomece.",
-  failBusy:
-    "Já há uma análise em curso. Aguarde que termine ou cancele-a na janela do Enigm Scan.",
+    "A cópia falhou: mantenha o telemóvel ligado e desbloqueado, sem o atualizar, e recomece.",
+  failBusy: "Já há uma análise em curso: aguarde que termine ou cancele-a.",
   failAppleUsb:
-    "Para verificar um iPhone, este computador precisa do serviço USB da Apple: no Windows, instale o Apple Devices a partir da Microsoft Store; no Linux, instale o usbmuxd. Depois, tente novamente.",
+    "Falta o serviço USB da Apple: instale o Apple Devices (Windows) ou o usbmuxd (Linux).",
   failIphoneMissing:
-    "Não encontramos o iPhone. Confirme que está ligado e desbloqueado. No Windows é necessário o Apple Devices, da Microsoft Store; no Linux, o usbmuxd.",
+    "Não encontramos o iPhone: ligue-o e desbloqueie-o (no Windows, com o Apple Devices).",
   failAdbStart:
-    "A ferramenta USB do Android demorou demasiado a arrancar. Tente novamente; se voltar a acontecer, reinicie o computador.",
+    "A ferramenta USB do Android demorou a arrancar. Tente novamente.",
   failIosStart:
-    "O componente do iPhone demorou demasiado a arrancar; na primeira vez, um antivírus pode estar a analisá-lo. Tente novamente.",
+    "O componente do iPhone demorou a arrancar (talvez um antivírus). Tente novamente.",
   passcode_retry: "Introduza o código de novo",
   passcodeRetryNow:
     "O iPhone fechou o pedido do código sem resposta, por isso a cópia recomeça. Desbloqueie-o e introduza o código quando o pedir.",
   waitLeft: "Tempo de espera restante: {t}",
   deviceTrustDenied: "«Confiar» foi recusado no iPhone.",
   devicePasscodeTimeout:
-    "O iPhone fechou várias vezes o pedido do código sem resposta. Prima «Tentar novamente» e introduza o código quando aparecer.",
+    "O iPhone não recebeu o código a tempo: prima «Tentar novamente» e introduza-o.",
   androidAllow: "Aceite «Permitir depuração USB» no telemóvel.",
   androidAllowTimeout: "A depuração USB não foi permitida no telemóvel.",
   enginesMissing:
-    "Faltam partes do Enigm Scan neste computador; talvez um antivírus as tenha removido. Descarregue de novo o Enigm Scan em scan.enigm.io.",
+    "Faltam partes do Enigm Scan (talvez um antivírus): descarregue-o de novo em scan.enigm.io.",
   noEngines:
     "Os motores USB ou forenses não estão disponíveis nesta compilação. As verificações locais continuam disponíveis com cobertura reduzida.",
   files: "Evidências locais existentes",
   ready: "Pronto",
   capError:
-    "Regras indisponíveis, expiradas ou inválidas. Carregue uma atualização assinada válida antes de analisar.",
+    "Regras indisponíveis, expiradas ou inválidas: carregue uma atualização assinada válida.",
   stepConnect: "Ligar",
   stepCopy: "Cópia local",
   stepExtract: "Extrair",
