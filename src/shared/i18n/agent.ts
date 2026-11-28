@@ -35,7 +35,7 @@ const en = {
   trustNow: "Unlock it and accept. We’ll start right away.",
   passcodeNow: "It authorizes the copy. We continue as soon as you enter it.",
   deviceDisconnected:
-    "The iPhone was disconnected. Check the cable and start again.",
+    "The iPhone was disconnected, restarted or began updating. Check the cable, wait for any update to finish and start again.",
   deviceNotTrusted: "The iPhone did not answer “Trust”.",
   deviceCancelled:
     "The copy was cancelled on the iPhone. Press “Try again” whenever you like.",
@@ -66,7 +66,7 @@ const en = {
   failAdbExpired:
     "The USB connection to the phone closed. Search for it again to start over.",
   failCopy:
-    "The phone could not be copied. Check that the cable is still connected and the screen unlocked, then start again.",
+    "The phone could not be copied. Check that the cable is still connected and the screen unlocked, do not update or restart the phone during the scan, then start again.",
   failBusy:
     "A scan is already running. Wait for it to finish or cancel it in the Enigm Scan window.",
   failAppleUsb:
@@ -143,7 +143,7 @@ const es: AgentCopy = {
   trustNow: "Desbloquéalo y acepta. Empezamos al instante.",
   passcodeNow: "Sirve para autorizar la copia. Seguimos en cuanto lo escribas.",
   deviceDisconnected:
-    "El iPhone se ha desconectado. Revisa el cable y vuelve a empezar.",
+    "El iPhone se ha desconectado, se ha reiniciado o ha empezado a actualizarse. Revisa el cable, espera a que termine cualquier actualización y vuelve a empezar.",
   deviceNotTrusted: "El iPhone no respondió a «Confiar».",
   deviceCancelled:
     "La copia se canceló desde el iPhone. Pulsa «Reintentar» cuando quieras.",
@@ -174,7 +174,7 @@ const es: AgentCopy = {
   failAdbExpired:
     "La conexión USB con el móvil se cerró. Vuelve a buscarlo para empezar de nuevo.",
   failCopy:
-    "No se pudo copiar el móvil. Comprueba que el cable sigue conectado y la pantalla desbloqueada, y vuelve a empezar.",
+    "No se pudo copiar el móvil. Comprueba que el cable sigue conectado y la pantalla desbloqueada, no lo actualices ni lo reinicies durante el análisis, y vuelve a empezar.",
   failBusy:
     "Ya hay un análisis en marcha. Espera a que termine o cancélalo en la ventana de Enigm Scan.",
   failAppleUsb:
@@ -251,7 +251,7 @@ const fr: AgentCopy = {
   passcodeNow:
     "Il autorise la copie. Nous continuons dès que vous l’avez saisi.",
   deviceDisconnected:
-    "L’iPhone a été déconnecté. Vérifiez le câble et recommencez.",
+    "L’iPhone a été déconnecté, a redémarré ou a commencé une mise à jour. Vérifiez le câble, attendez la fin de toute mise à jour et recommencez.",
   deviceNotTrusted: "L’iPhone n’a pas répondu à « Se fier ».",
   deviceCancelled:
     "La copie a été annulée sur l’iPhone. Appuyez sur « Réessayer » quand vous voulez.",
@@ -282,7 +282,7 @@ const fr: AgentCopy = {
   failAdbExpired:
     "La connexion USB avec le téléphone s’est fermée. Recherchez-le à nouveau pour recommencer.",
   failCopy:
-    "Le téléphone n’a pas pu être copié. Vérifiez que le câble est toujours branché et l’écran déverrouillé, puis recommencez.",
+    "Le téléphone n’a pas pu être copié. Vérifiez que le câble est toujours branché et l’écran déverrouillé, ne mettez pas à jour ni ne redémarrez le téléphone pendant l’analyse, puis recommencez.",
   failBusy:
     "Une analyse est déjà en cours. Attendez qu’elle se termine ou annulez-la dans la fenêtre d’Enigm Scan.",
   failAppleUsb:
@@ -358,7 +358,7 @@ const de: AgentCopy = {
   trustNow: "Entsperren Sie es und bestätigen Sie. Wir starten sofort.",
   passcodeNow: "Er erlaubt die Kopie. Es geht weiter, sobald Sie ihn eingeben.",
   deviceDisconnected:
-    "Das iPhone wurde getrennt. Prüfen Sie das Kabel und starten Sie neu.",
+    "Das iPhone wurde getrennt, neu gestartet oder hat ein Update begonnen. Prüfen Sie das Kabel, warten Sie das Ende eines Updates ab und starten Sie neu.",
   deviceNotTrusted: "Das iPhone hat „Vertrauen“ nicht beantwortet.",
   deviceCancelled:
     "Die Kopie wurde auf dem iPhone abgebrochen. Tippen Sie auf „Erneut versuchen“, wann Sie möchten.",
@@ -390,7 +390,7 @@ const de: AgentCopy = {
   failAdbExpired:
     "Die USB-Verbindung zum Smartphone wurde beendet. Suchen Sie es erneut, um neu zu beginnen.",
   failCopy:
-    "Das Smartphone konnte nicht kopiert werden. Prüfen Sie, ob das Kabel noch steckt und der Bildschirm entsperrt ist, und beginnen Sie erneut.",
+    "Das Smartphone konnte nicht kopiert werden. Prüfen Sie, ob das Kabel noch steckt und der Bildschirm entsperrt ist, aktualisieren oder starten Sie das Smartphone während der Analyse nicht neu, und beginnen Sie erneut.",
   failBusy:
     "Es läuft bereits eine Analyse. Warten Sie, bis sie fertig ist, oder brechen Sie sie im Fenster von Enigm Scan ab.",
   failAppleUsb:
@@ -467,7 +467,7 @@ const it: AgentCopy = {
   passcodeNow:
     "Serve ad autorizzare la copia. Continuiamo appena lo inserisci.",
   deviceDisconnected:
-    "L’iPhone si è scollegato. Controlla il cavo e ricomincia.",
+    "L’iPhone si è scollegato, si è riavviato o ha iniziato un aggiornamento. Controlla il cavo, attendi la fine di qualsiasi aggiornamento e ricomincia.",
   deviceNotTrusted: "L’iPhone non ha risposto ad «Autorizza».",
   deviceCancelled:
     "La copia è stata annullata sull’iPhone. Premi «Riprova» quando vuoi.",
@@ -498,7 +498,7 @@ const it: AgentCopy = {
   failAdbExpired:
     "La connessione USB con il telefono si è chiusa. Cercalo di nuovo per ricominciare.",
   failCopy:
-    "Non è stato possibile copiare il telefono. Controlla che il cavo sia ancora collegato e lo schermo sbloccato, poi ricomincia.",
+    "Non è stato possibile copiare il telefono. Controlla che il cavo sia ancora collegato e lo schermo sbloccato, non aggiornare né riavviare il telefono durante l’analisi, poi ricomincia.",
   failBusy:
     "C’è già un’analisi in corso. Attendi che finisca o annullala nella finestra di Enigm Scan.",
   failAppleUsb:
@@ -574,7 +574,8 @@ const pt: AgentCopy = {
   trustNow: "Desbloqueie-o e aceite. Começamos de imediato.",
   passcodeNow:
     "Serve para autorizar a cópia. Continuamos assim que o introduzires.",
-  deviceDisconnected: "O iPhone desligou-se. Verifique o cabo e recomece.",
+  deviceDisconnected:
+    "O iPhone desligou-se, reiniciou-se ou começou a atualizar-se. Verifique o cabo, aguarde o fim de qualquer atualização e recomece.",
   deviceNotTrusted: "O iPhone não respondeu a «Confiar».",
   deviceCancelled:
     "A cópia foi cancelada no iPhone. Prima «Tentar novamente» quando quiser.",
@@ -605,7 +606,7 @@ const pt: AgentCopy = {
   failAdbExpired:
     "A ligação USB com o telemóvel fechou-se. Procure-o de novo para recomeçar.",
   failCopy:
-    "Não foi possível copiar o telemóvel. Confirme que o cabo continua ligado e o ecrã desbloqueado, e recomece.",
+    "Não foi possível copiar o telemóvel. Confirme que o cabo continua ligado e o ecrã desbloqueado, não atualize nem reinicie o telemóvel durante a análise, e recomece.",
   failBusy:
     "Já há uma análise em curso. Aguarde que termine ou cancele-a na janela do Enigm Scan.",
   failAppleUsb:
