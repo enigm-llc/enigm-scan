@@ -438,7 +438,8 @@ it("offers iPhone-only discovery after automatic discovery fails, preserving con
   const retry = await screen.findByRole("button", {
     name: "Retry with iPhone",
   });
-  expect(screen.getByText("adb_server_failed")).toBeTruthy();
+  // The explanation only, never the internal code.
+  expect(screen.queryByText("adb_server_failed")).toBeNull();
   fireEvent.click(retry);
   await screen.findByRole("button", { name: "Start scan" });
   expect(native).toHaveBeenCalledWith("list_devices", {
@@ -492,29 +493,23 @@ it("prepares the user for iPhone prompts and explains each phone-side failure", 
     cleanup();
   }
 });
-it("shows an allowlisted diagnostic code when an iPhone copy fails unexpectedly", async () => {
-  for (const [diagnostic, shown] of [
-    [
-      "exc:RuntimeError>OSError",
-      "acquisition_failed · exc:RuntimeError>OSError",
-    ],
-    ["/Users/someone/secret backup", "acquisition_failed"],
-  ]) {
-    const state = iphoneSession({ trusted: true });
-    state.afterStart = { phase: "failed", error: "acquisition_failed" };
-    state.diagnostic = diagnostic;
-    const { start } = await readyIphone();
-    await waitFor(() => expect(start.disabled).toBe(false));
-    fireEvent.click(start);
-    expect((await screen.findByRole("alert")).textContent).toBe(a.failCopy);
-    await waitFor(() =>
-      expect(document.querySelector(".diagnostic-code code")?.textContent).toBe(
-        shown,
-      ),
-    );
-    expect(document.body.textContent).not.toContain("secret");
-    cleanup();
-  }
+it("never shows a diagnostic code when an iPhone copy fails unexpectedly", async () => {
+  const state = iphoneSession({ trusted: true });
+  state.afterStart = { phase: "failed", error: "acquisition_failed" };
+  state.diagnostic = "exc:RuntimeError>OSError";
+  const { start } = await readyIphone();
+  await waitFor(() => expect(start.disabled).toBe(false));
+  fireEvent.click(start);
+  expect((await screen.findByRole("alert")).textContent).toBe(a.failCopy);
+  // The plain-language message only: no code, no exception, no label.
+  for (const text of [
+    "acquisition_failed",
+    "exc:",
+    "RuntimeError",
+    a.failCopy + a.failCopy,
+  ])
+    expect(document.body.textContent).not.toContain(text);
+  expect(document.querySelector(".diagnostic-code, details code")).toBeNull();
 });
 it("keeps the ready step to the options: no USB speed note, no second consent", async () => {
   for (const usbSpeed of [480_000_000, 5_000_000_000, undefined]) {

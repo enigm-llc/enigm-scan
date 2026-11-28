@@ -19,11 +19,7 @@ import { Notice } from "./Notice";
 import { flowCopy } from "../shared/i18n/flow";
 import { ScanProgress } from "./ScanProgress";
 import { useGlide } from "./glide";
-import {
-  deviceErrorCopy,
-  deviceErrorCode,
-  diagnosticCode,
-} from "../shared/i18n/device-errors";
+import { deviceErrorCopy, deviceErrorCode } from "../shared/i18n/device-errors";
 
 /** Ends the scan on the app, retrying briefly while it is still busy. */
 async function clearSession(attempt = 0): Promise<void> {
@@ -677,10 +673,6 @@ export function Scanner({
               </button>
             ))}
           </div>
-          <details>
-            <summary>{detectionCopy.code}</summary>
-            <code>{discoveryError}</code>
-          </details>
         </Notice>
       )}
       {((error && !busy && !discoveryError) || status.phase === "failed") && (
@@ -706,21 +698,6 @@ export function Scanner({
               >
                 {f.tryAgain}
               </button>
-            )}
-          {status.phase === "failed" &&
-            // Not for what the person fixes on the phone: the checks beside
-            // it already say what to do.
-            !RETRYABLE.has(status.error ?? "") &&
-            diagnosticCode(status.error) && (
-              <details className="diagnostic-code">
-                <summary>{detectionCopy.code}</summary>
-                <code>
-                  {[status.error, status.diagnostic]
-                    .map(diagnosticCode)
-                    .filter(Boolean)
-                    .join(" · ")}
-                </code>
-              </details>
             )}
         </>
       )}

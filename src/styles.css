@@ -1467,11 +1467,3 @@ header nav .nav-link:focus-visible {
 #progress-heading:focus:not(:focus-visible) {
   outline: none;
 }
-.diagnostic-code {
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.diagnostic-code code {
-  overflow-wrap: anywhere;
-}

@@ -117,6 +117,42 @@ def sysdiagnose_archive(shutdown_log):
     return buffer.getvalue()
 
 
+class CopyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_the_phone_may_copy_a_folder_onto_one_that_exists(self):
+        # Seen on a Mac: a copy the phone asked for into a folder made
+        # earlier in the backup ended the scan with FileExistsError.
+        class Link:
+            preserve_file = None
+            post_file_receive = None
+            def __init__(self, root): self.root_path, self.answers, self.discarded = root, [], []
+            def _copy_discarded_files(self, *args, **kwargs): self.discarded.append(args)
+            async def status_response(self, code): self.answers.append(code)
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "udid/Snapshot").mkdir(parents=True)
+            (root / "udid/Snapshot/Manifest.db").write_bytes(b"new")
+            (root / "udid/copy").mkdir()
+            (root / "udid/copy/Manifest.db").write_bytes(b"old")
+            link = Link(root)
+            await adapter.copy_item_over_existing(link, ["DLMessageCopyItem", "udid/Snapshot", "udid/copy"])
+            self.assertEqual((root / "udid/copy/Manifest.db").read_bytes(), b"new")
+            self.assertEqual(link.answers, [0])
+
+    def test_a_retried_copy_starts_from_an_empty_folder_even_with_read_only_files(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work) / "ios-backup"
+            (folder / "udid").mkdir(parents=True)
+            (folder / "udid/Info.plist").write_bytes(b"x")
+            os.chmod(folder / "udid", 0o500)
+            try:
+                adapter.remove_tree(folder)
+            finally:
+                if folder.exists():
+                    os.chmod(folder / "udid", 0o700)
+            self.assertFalse(folder.exists())
+            adapter.remove_tree(folder)  # nothing there: no error
+
+
 class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
     async def collect(self, files, wait=0):
         manager = FakeCrashReports(files)

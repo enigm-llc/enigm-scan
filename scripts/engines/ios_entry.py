@@ -100,6 +100,43 @@ async def stream_transfer(link, size, code, destination=None):
     return size, code
 
 
+async def copy_item_over_existing(link, message):
+    """DLMessageCopyItem, copying over a destination that already exists.
+    pymobiledevice3 copies a folder with shutil.copytree, which fails with
+    FileExistsError when the phone asks for a copy into a folder it created
+    earlier in the same backup, and the whole copy stopped there."""
+    from typing import cast
+    from pymobiledevice3.safe_paths import resolve_device_path
+    src = resolve_device_path(link.root_path, cast(str, message[1]))
+    if not src.exists() and link.preserve_file is not None:
+        await link.status_response(0)
+        return
+    dest = resolve_device_path(link.root_path, cast(str, message[2]))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    is_dir = src.is_dir()
+    if is_dir:
+        shutil.copytree(src, dest, dirs_exist_ok=True)
+    else:
+        shutil.copy(src, dest)
+    link._copy_discarded_files(Path(cast(str, message[1])), Path(cast(str, message[2])), is_dir=is_dir)
+    if link.post_file_receive is not None:
+        link.post_file_receive(cast(str, message[2]), cast(str, message[1]))
+    await link.status_response(0)
+
+
+def remove_tree(path):
+    """Removes a folder this adapter wrote, read-only entries included."""
+    def writable_then_retry(function, name, _error):
+        # Deleting an entry needs write access to the folder holding it.
+        try:
+            os.chmod(os.path.dirname(name), 0o700)
+            os.chmod(name, 0o700)
+            function(name)
+        except OSError:
+            pass
+    shutil.rmtree(path, onexc=writable_then_retry) if path.exists() else None
+
+
 async def report_room_for_selective_copy(link, _message):
     """Answer DLMessageGetFreeDiskSpace with room for the selective copy, so the
     phone does not refuse a backup whose stored part fits on this computer.
@@ -182,6 +219,7 @@ def api():
     from pymobiledevice3.services.device_link import DeviceLink
     DeviceLink._consume_file_transfer = stream_transfer
     DeviceLink.get_free_disk_space = report_room_for_selective_copy
+    DeviceLink.copy_item = copy_item_over_existing
     Mobilebackup2Service._log_backup_notification = observe_backup_notification
     return list_devices, create_using_usbmux, Mobilebackup2Service
 
@@ -812,7 +850,9 @@ async def copy_once(client, backup_api, work, output, password_supplied, capture
         if await backup.get_will_encrypt() and not password_supplied:
             raise ValueError("backup_password_required")
         phase(work, "acquiring")
-        output.mkdir(mode=0o700)
+        # A retried copy starts from an empty folder (see acquire()); were
+        # anything left of the first attempt, the new copy writes over it.
+        output.mkdir(mode=0o700, exist_ok=True)
         excluded = 0
         def select_file(item):
             nonlocal excluded
@@ -945,7 +985,7 @@ async def acquire(serial, work, password_supplied, capture=False, deep=False, ho
                 if attempt >= PASSCODE_RETRIES:
                     raise ValueError("device_passcode_timeout") from error
                 attempt += 1
-                shutil.rmtree(output, ignore_errors=True)
+                remove_tree(output)
                 SESSION.update(percent=None, kept=0, discarded=0, receivedBytes=0, storedBytes=0,
                                before_prompt=None, step=None)
                 phase(work, "passcode_retry")
