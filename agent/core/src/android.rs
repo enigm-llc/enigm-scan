@@ -355,7 +355,8 @@ fn hex_ipv4(hex: &str) -> Option<IpAddr> {
     Some(IpAddr::V4(Ipv4Addr::from(value.swap_bytes())))
 }
 fn hex_ipv6(hex: &str) -> Option<IpAddr> {
-    if hex.len() != 32 {
+    // ASCII only: the slices below are by byte.
+    if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     let mut bytes = [0u8; 16];
@@ -941,6 +942,12 @@ UID tag stats:\n\
         assert_eq!(n, 2);
         assert_eq!(p[0].split_sha256, vec!["bb".repeat(32)]);
         assert!(p[1].split_sha256.is_empty());
+    }
+    #[test]
+    fn a_non_ascii_ipv6_field_is_skipped() {
+        // Found by fuzzing: 32 bytes that are not 32 ASCII digits.
+        let text = "  sl  local_address rem_address   st\n   0: 0100007F:1F90 0000000000000000FFFF0000010101é:01BB 01\n";
+        assert!(parse_proc_net(text).is_empty());
     }
     #[test]
     fn parses_public_remote_addresses_from_proc_net() {

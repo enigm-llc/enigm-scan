@@ -45,7 +45,12 @@ pub fn parse_shutdown_log(text: &str) -> (Vec<ShutdownEntry>, usize) {
     for line in text.lines() {
         let line = line.trim();
         if let Some(rest) = line.strip_prefix("remaining client pid:") {
-            if let (Some(open), Some(close)) = (rest.find('('), rest.rfind(')')) {
+            // `)` before `(` in a damaged line must not split the text backwards.
+            if let Some((open, close)) = rest
+                .find('(')
+                .zip(rest.rfind(')'))
+                .filter(|(open, close)| open < close)
+            {
                 let pid = rest[..open].trim();
                 let path = rest[open + 1..close].trim();
                 if path.starts_with('/')
@@ -788,6 +793,14 @@ SIGTERM: [1732600000]
         )
     }
 
+    #[test]
+    fn a_damaged_shutdown_log_line_is_skipped() {
+        // Found by fuzzing: `)` before `(` once split the line backwards.
+        let (entries, reboots) =
+            parse_shutdown_log("remaining client pid: 1) (/usr/libexec/x\nSIGTERM: [1]\n");
+        assert!(entries.is_empty());
+        assert_eq!(reboots, 1);
+    }
     #[test]
     fn parses_shutdown_log_reboots_and_crash_reports() {
         let (entries, reboots) = parse_shutdown_log(SHUTDOWN);
