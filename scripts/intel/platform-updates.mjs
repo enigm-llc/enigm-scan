@@ -44,9 +44,9 @@ async function get(url) {
 }
 const text = (html) =>
   html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
+    .replace(/<[^<>]*>/g, " ")
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&amp;", "&")
     .replace(/\s+/g, " ")
     .trim();
 const cells = (row) =>
@@ -62,8 +62,11 @@ function appleDate(value) {
     : null;
 }
 
-const pages = {};
-for (const [name, url] of Object.entries(SOURCES)) pages[name] = await get(url);
+const pages = Object.fromEntries(
+  await Promise.all(
+    Object.entries(SOURCES).map(async ([name, url]) => [name, await get(url)]),
+  ),
+);
 
 // iOS releases: "iOS 26.7.3 and iPadOS 26.7.3", with or without security content.
 const ios = [];
@@ -87,7 +90,10 @@ const bulletins = rows(pages.android)
   .map(([, , , levels]) => (levels ?? "").match(/\d{4}-\d{2}-\d{2}/g) ?? [])
   .filter((levels) => levels.length);
 if (!bulletins.length) throw new Error("Android's bulletin list did not parse");
-const latestPatch = bulletins.flat().sort().at(-1);
+const latestPatch = bulletins
+  .flat()
+  .sort((a, b) => a.localeCompare(b))
+  .at(-1);
 
 // Exploited vulnerabilities of iPhones and Android phones.
 const kev = JSON.parse(pages.kev);
@@ -96,11 +102,15 @@ const phone = (v) => {
   if (v.vendorProject === "Apple")
     return /iOS|iPadOS|Multiple Products|WebKit/.test(v.product) ? "ios" : null;
   if (v.vendorProject === "Android") return "android";
-  if (/^Google (Pixel|Android)/.test(product)) return "android";
-  if (/^Samsung Mobile/.test(product)) return "android";
+  if (
+    ["Google Pixel", "Google Android", "Samsung Mobile"].some((p) =>
+      product.startsWith(p),
+    )
+  )
+    return "android";
   if (/^(Qualcomm|MediaTek) .*(Chipsets|Snapdragon Mobile)/.test(product))
     return "android";
-  if (/^Arm Mali/.test(product)) return "android";
+  if (product.startsWith("Arm Mali")) return "android";
   return null;
 };
 const exploited = { ios: [], android: [] };

@@ -643,8 +643,12 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
     p.tampered = p.unlocked && crate::android_integrity::protection_off(inventory);
     p.disguise_words = words(id, DISGUISE_WORDS);
     p.monitoring_words = words(id, MONITORING_WORDS);
-    // The most recent access of each kind while the app was not on screen;
-    // precise and approximate location count as one.
+    off_screen_use(inventory, id, &mut p);
+    p
+}
+/// The most recent access of each kind while the app was not on screen;
+/// precise and approximate location count as one.
+fn off_screen_use(inventory: &Inventory, id: &str, p: &mut Profile) {
     let mut latest: BTreeMap<&'static str, u64> = BTreeMap::new();
     for op in inventory.app_ops.iter().filter(|o| o.package == id) {
         let off_screen = op
@@ -689,7 +693,6 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
             });
         }
     }
-    p
 }
 #[derive(Debug, PartialEq, Eq)]
 enum Verdict {

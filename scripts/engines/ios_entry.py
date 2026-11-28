@@ -551,6 +551,46 @@ def logarchive_path(name):
 SHUTDOWN_LOG_NAME = re.compile(r"/Extra/shutdown(\.\d{1,3})?\.log$")
 
 
+def _append_shutdown_log(tar, member, destination, kept):
+    """Every numbered log is kept, one after the other, within the limit:
+    each reboot record ends its own block of processes. Returns the new total."""
+    source = tar.extractfile(member)
+    data = source.read(SHUTDOWN_LOG_MAX_BYTES - kept)
+    with open(destination, "ab") as out:
+        out.write(data if data.endswith(b"\n") or not data else data + b"\n")
+    return kept + len(data) + 1
+
+
+def _keep_top_level(tar, member, name, folder):
+    """One of TOP_LEVEL_FILES, written under its own name, never the member's."""
+    if name.count("/") != 1:
+        return
+    base = name.rsplit("/", 1)[1]
+    limit = TOP_LEVEL_FILES.get(base)
+    target = folder / base
+    if limit is None or member.size > limit or target.exists():
+        return
+    with tar.extractfile(member) as source, open(target, "wb") as out:
+        out.write(source.read(limit))
+
+
+def _copy_logarchive(tar, member, parts, logarchive, copied):
+    """Copies one file of the system log within the limits; records a
+    truncated copy when a limit is reached."""
+    if copied["files"] >= LOGARCHIVE_MAX_FILES or copied["bytes"] + member.size > LOGARCHIVE_MAX_BYTES \
+            or shutil.disk_usage(logarchive.parent).free < member.size + 2 * MIN_FREE_SPACE:
+        copied["status"] = "truncated"
+        return
+    target = logarchive.joinpath(*parts)
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with tar.extractfile(member) as source, open(target, "wb") as out:
+        shutil.copyfileobj(source, out, 1024 * 1024)
+    copied["files"] += 1
+    copied["bytes"] += member.size
+    if copied["status"] == "absent":
+        copied["status"] = "completed"
+
+
 def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
     """Read only the shutdown log from a sysdiagnose archive, streaming, and,
     when `top_level` (a folder) is given, the TOP_LEVEL_FILES at the top of the
@@ -570,33 +610,12 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
                 continue
             name = member.name.replace("\\", "/")
             if SHUTDOWN_LOG_NAME.search(name) and kept < SHUTDOWN_LOG_MAX_BYTES:
-                # Every numbered log is kept, one after the other, within the
-                # limit: each reboot record ends its own block of processes.
-                source = tar.extractfile(member)
-                data = source.read(SHUTDOWN_LOG_MAX_BYTES - kept)
-                with open(destination, "ab") as out:
-                    out.write(data if data.endswith(b"\n") or not data else data + b"\n")
-                kept += len(data) + 1
+                kept = _append_shutdown_log(tar, member, destination, kept)
                 found = True
-            elif top_level is not None and name.count("/") == 1 \
-                    and (limit := TOP_LEVEL_FILES.get(name.rsplit("/", 1)[1])) is not None \
-                    and member.size <= limit and not (target := top_level / name.rsplit("/", 1)[1]).exists():
-                # The name is one of TOP_LEVEL_FILES, never the member's own.
-                with tar.extractfile(member) as source, open(target, "wb") as out:
-                    out.write(source.read(limit))
+            elif top_level is not None:
+                _keep_top_level(tar, member, name, top_level)
             if logarchive is not None and (parts := logarchive_path(name)) is not None:
-                if copied["files"] >= LOGARCHIVE_MAX_FILES or copied["bytes"] + member.size > LOGARCHIVE_MAX_BYTES \
-                        or shutil.disk_usage(logarchive.parent).free < member.size + 2 * MIN_FREE_SPACE:
-                    copied["status"] = "truncated"
-                    continue
-                target = logarchive.joinpath(*parts)
-                target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-                with tar.extractfile(member) as source, open(target, "wb") as out:
-                    shutil.copyfileobj(source, out, 1024 * 1024)
-                copied["files"] += 1
-                copied["bytes"] += member.size
-                if copied["status"] == "absent":
-                    copied["status"] = "completed"
+                _copy_logarchive(tar, member, parts, logarchive, copied)
     return found, copied
 
 

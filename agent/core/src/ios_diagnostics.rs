@@ -20,8 +20,8 @@ use crate::{
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
-    path::{Path, PathBuf},
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
 };
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
@@ -443,33 +443,41 @@ pub fn parse_process_list(text: &str) -> Vec<String> {
         .collect()
 }
 
-pub fn analyze(
-    dir: &Path,
-    rules: &VerifiedRules,
-    report: &mut Report,
-    cancel: &std::sync::atomic::AtomicBool,
-) {
-    let Some(status) = read_bounded(&dir.join("status.json"), 64 * 1024)
-        .and_then(|t| serde_json::from_str::<Status>(&t).ok())
-    else {
-        return;
-    };
-    let mut matches = Matches::new(rules);
-    let mut places: BTreeMap<String, Sighting> = BTreeMap::new();
-    // The programs this iPhone ran from its system volume: iOS's own, which
-    // the analysis of the backup must not take for imitations.
-    let mut system_programs: std::collections::BTreeSet<String> = Default::default();
-    let mut seen_program = |path: &str| {
-        if sealed(path) && system_programs.len() < 20_000 {
+/// Process traces gathered from the sysdiagnose and the crash reports.
+struct Traces<'a> {
+    matches: Matches<'a>,
+    places: BTreeMap<String, Sighting>,
+    /// The programs this iPhone ran from its system volume: iOS's own, which
+    /// the analysis of the backup must not take for imitations.
+    programs: BTreeSet<String>,
+}
+impl Traces<'_> {
+    fn seen(&mut self, path: &str) {
+        if sealed(path) && self.programs.len() < 20_000 {
             if let Some(name) = path.rsplit('/').next().filter(|n| !n.is_empty()) {
-                system_programs.insert(bounded(name, 200));
+                self.programs.insert(bounded(name, 200));
             }
         }
-    };
-    // shutdown.log
-    let shutdown = read_bounded(&dir.join("shutdown.log"), MAX_SHUTDOWN_BYTES);
-    let mut shutdown_detail = String::new();
-    if let Some(text) = &shutdown {
+    }
+    /// Signed indicators for a program: its path always, its process and
+    /// file names only outside Apple's sealed volume, where another program
+    /// may share a spyware's name.
+    fn inspect(&mut self, report: &mut Report, path: &str, artifact: &str, when: Option<String>) {
+        let from = report.findings.len();
+        self.matches
+            .inspect(report, Kind::FilePath, path, artifact, when.clone());
+        if !sealed(path) {
+            let name = path.rsplit('/').next().unwrap_or("");
+            self.matches
+                .inspect(report, Kind::ProcessName, name, artifact, when.clone());
+            self.matches
+                .inspect(report, Kind::FileName, name, artifact, when.clone());
+        }
+        crate::model::about(report, from, &format!("process {path}"));
+    }
+    /// shutdown.log: the processes that delayed each reboot. Returns the
+    /// detail of its check.
+    fn shutdown(&mut self, text: &str, report: &mut Report) -> String {
         let (entries, reboots) = parse_shutdown_log(text);
         let times: Vec<i64> = entries.iter().filter_map(|e| e.at).collect();
         for entry in &entries {
@@ -480,17 +488,10 @@ pub fn analyze(
                     .map(|w| format!(" on {w}"))
                     .unwrap_or_default()
             );
-            let name = entry.path.rsplit('/').next().unwrap_or("");
-            seen_program(&entry.path);
-            let from = report.findings.len();
-            matches.inspect(report, Kind::FilePath, &entry.path, &artifact, when.clone());
-            if !sealed(&entry.path) {
-                matches.inspect(report, Kind::ProcessName, name, &artifact, when.clone());
-                matches.inspect(report, Kind::FileName, name, &artifact, when.clone());
-            }
-            crate::model::about(report, from, &format!("process {}", entry.path));
+            self.seen(&entry.path);
+            self.inspect(report, &entry.path, &artifact, when);
             if location(&entry.path) != Location::Expected {
-                places
+                self.places
                     .entry(entry.path.clone())
                     .or_default()
                     .reboots
@@ -505,21 +506,14 @@ pub fn analyze(
             ),
             _ => String::new(),
         };
-        shutdown_detail = format!(
+        format!(
             "{reboots} reboot record(s){span}; {} process(es) delayed a reboot. Each was checked against signed process and path indicators and for executables running from unusual folders (the method Kaspersky used to find Pegasus).",
             entries.len()
-        );
+        )
     }
-    // Processes running when the sysdiagnose was created: an active infection
-    // shows here even if it never crashed or delayed a reboot.
-    let running = read_bounded(&dir.join("ps.txt"), 8 * 1024 * 1024)
-        .map(|text| parse_process_list(&text))
-        .unwrap_or_default();
-    let created = status.sysdiagnose.modified.and_then(rfc3339);
-    for command in &running {
-        let executable = executable_of(command);
-        seen_program(executable);
-        let name = executable.rsplit('/').next().unwrap_or("");
+    /// Processes running when the sysdiagnose was created: an active
+    /// infection shows here even if it never crashed or delayed a reboot.
+    fn running(&mut self, commands: &[String], created: &Option<String>, report: &mut Report) {
         let artifact = format!(
             "process running when the sysdiagnose was created{}",
             created
@@ -527,72 +521,61 @@ pub fn analyze(
                 .map(|w| format!(" on {w}"))
                 .unwrap_or_default()
         );
-        matches.inspect(
-            report,
-            Kind::FilePath,
-            executable,
-            &artifact,
-            created.clone(),
-        );
-        if !sealed(executable) {
-            matches.inspect(report, Kind::ProcessName, name, &artifact, created.clone());
-        }
-        // Only folders where code never runs, and jailbreaks: an unrecognised
-        // but plausible system folder in a full process list would be noise.
-        if matches!(
-            location(executable),
-            Location::Suspicious(_) | Location::Jailbreak
-        ) {
-            places.entry(executable.to_string()).or_default().running = true;
+        for command in commands {
+            let executable = executable_of(command);
+            self.seen(executable);
+            self.matches.inspect(
+                report,
+                Kind::FilePath,
+                executable,
+                &artifact,
+                created.clone(),
+            );
+            if !sealed(executable) {
+                let name = executable.rsplit('/').next().unwrap_or("");
+                self.matches
+                    .inspect(report, Kind::ProcessName, name, &artifact, created.clone());
+            }
+            // Only folders where code never runs, and jailbreaks: an
+            // unrecognised but plausible system folder in a full process list
+            // would be noise.
+            if matches!(
+                location(executable),
+                Location::Suspicious(_) | Location::Jailbreak
+            ) {
+                self.places
+                    .entry(executable.to_string())
+                    .or_default()
+                    .running = true;
+            }
         }
     }
-    // The system log: every executable that wrote to it over the days it
-    // keeps, which shutdown.log alone does not cover on iOS 26.
-    let archive = dir.join("logarchive");
-    let mut libraries = Vec::new();
-    if status.unified_log.status == "completed" || status.unified_log.status == "truncated" {
-        let mut summary = crate::unified::processes(&archive, cancel);
-        libraries = std::mem::take(&mut summary.libraries);
+    /// The system log: every executable that wrote to it over the days it
+    /// keeps, which shutdown.log alone does not cover on iOS 26. Returns the
+    /// libraries from outside the system that wrote to it.
+    fn unified(
+        &mut self,
+        archive: &Path,
+        status: &Status,
+        cancel: &std::sync::atomic::AtomicBool,
+        report: &mut Report,
+    ) -> Vec<crate::unified::Library> {
+        let mut summary = crate::unified::processes(archive, cancel);
         for process in &summary.processes {
             let path = executable_of(&process.path);
-            seen_program(path);
-            let name = path.rsplit('/').next().unwrap_or("");
+            self.seen(path);
             let artifact = format!(
                 "system log, program that ran between {} and {}",
                 process.first, process.last
             );
-            let from = report.findings.len();
-            matches.inspect(
-                report,
-                Kind::FilePath,
-                path,
-                &artifact,
-                Some(process.last.clone()),
-            );
-            if !sealed(path) {
-                matches.inspect(
-                    report,
-                    Kind::ProcessName,
-                    name,
-                    &artifact,
-                    Some(process.last.clone()),
-                );
-                matches.inspect(
-                    report,
-                    Kind::FileName,
-                    name,
-                    &artifact,
-                    Some(process.last.clone()),
-                );
-            }
-            crate::model::about(report, from, &format!("process {path}"));
+            self.inspect(report, path, &artifact, Some(process.last.clone()));
             // As with the process list: only folders where code never runs
             // and jailbreaks; days of ordinary programs would otherwise be noise.
             if matches!(
                 location(path),
                 Location::Suspicious(_) | Location::Jailbreak
             ) {
-                places.entry(path.to_string()).or_default().logged =
+                self.places.entry(path.to_string()).or_default().logged =
                     Some((process.entries, process.first.clone(), process.last.clone()));
             }
         }
@@ -611,7 +594,88 @@ pub fn analyze(
         if !complete {
             report.limitations.push("The system log of the sysdiagnose was read in part: it was larger than the analysis limits or partly unreadable. Programs that ran only in the unread part were not checked.".into());
         }
+        std::mem::take(&mut summary.libraries)
     }
+    /// Crash reports: signed indicators and unusual locations. Returns the
+    /// crashes of the iMessage parsers and the pointer authentication
+    /// failures of services that handle what others send.
+    fn crashes<'c>(
+        &mut self,
+        crashes: &'c [(String, Crash)],
+        report: &mut Report,
+    ) -> (Vec<(String, String)>, Vec<&'c Crash>) {
+        let mut parsers = Vec::new();
+        let mut forged = Vec::new();
+        for (file, crash) in crashes {
+            if crash.pointer_authentication
+                && remote_surface(&crash.name)
+                && crash.path.as_deref().is_none_or(sealed)
+            {
+                forged.push(crash);
+            }
+            let artifact = format!("crash report {file}");
+            if !crash.path.as_deref().is_some_and(sealed) {
+                self.matches.inspect(
+                    report,
+                    Kind::ProcessName,
+                    &crash.name,
+                    &artifact,
+                    crash.at.clone(),
+                );
+            }
+            if let Some(path) = &crash.path {
+                self.matches
+                    .inspect(report, Kind::FilePath, path, &artifact, crash.at.clone());
+                if location(path) != Location::Expected {
+                    self.places
+                        .entry(path.clone())
+                        .or_default()
+                        .crashes
+                        .push(crash.at.clone());
+                }
+            }
+            if let Some(at) = crash.at.as_ref().filter(|_| message_parser(&crash.name)) {
+                parsers.push((at.clone(), crash.name.clone()));
+            }
+        }
+        (parsers, forged)
+    }
+}
+
+const REINFECTION: &str = "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.";
+
+pub fn analyze(
+    dir: &Path,
+    rules: &VerifiedRules,
+    report: &mut Report,
+    cancel: &std::sync::atomic::AtomicBool,
+) {
+    let Some(status) = read_bounded(&dir.join("status.json"), 64 * 1024)
+        .and_then(|t| serde_json::from_str::<Status>(&t).ok())
+    else {
+        return;
+    };
+    let mut traces = Traces {
+        matches: Matches::new(rules),
+        places: BTreeMap::new(),
+        programs: BTreeSet::new(),
+    };
+    let shutdown = read_bounded(&dir.join("shutdown.log"), MAX_SHUTDOWN_BYTES);
+    let shutdown_detail = shutdown
+        .as_deref()
+        .map(|text| traces.shutdown(text, report))
+        .unwrap_or_default();
+    let running = read_bounded(&dir.join("ps.txt"), 8 * 1024 * 1024)
+        .map(|text| parse_process_list(&text))
+        .unwrap_or_default();
+    let created = status.sysdiagnose.modified.and_then(rfc3339);
+    traces.running(&running, &created, report);
+    let archive = dir.join("logarchive");
+    let libraries = if ["completed", "truncated"].contains(&status.unified_log.status.as_str()) {
+        traces.unified(&archive, &status, cancel, report)
+    } else {
+        Vec::new()
+    };
     // The system log is personal data: deleted as soon as it has been read.
     let _ = std::fs::remove_dir_all(&archive);
     if !running.is_empty() {
@@ -625,6 +689,43 @@ pub fn analyze(
             ),
         );
     }
+    sysdiagnose_check(&status, shutdown.is_some(), &shutdown_detail, report);
+    let (crashes, unreadable) = read_crashes(dir, &status);
+    let (parser_crashes, forged) = traces.crashes(&crashes, report);
+    let (detections, jailbroken) = place_findings(&traces.places, &created, report);
+    // How each running process was signed and started, the code it ran and
+    // the system volume: rules of iOS that spyware has to break.
+    let integrity = crate::ios_integrity::analyze(
+        dir,
+        report,
+        &libraries,
+        created.clone(),
+        !jailbroken.is_empty(),
+    );
+    traces.programs.extend(integrity.programs.iter().cloned());
+    if !traces.programs.is_empty() {
+        let list: Vec<&str> = traces.programs.iter().map(String::as_str).collect();
+        let _ = std::fs::write(
+            dir.join(crate::ios_backup::SEEN_PROGRAMS),
+            list.join("\n") + "\n",
+        );
+    }
+    jailbreak_finding(&jailbroken, &integrity, &created, report);
+    forged_pointer_findings(&forged, report);
+    cluster_findings(&parser_clusters(parser_crashes), report);
+    crash_check(&status, &crashes, unreadable, detections, report);
+    if traces.matches.truncated {
+        report.check(
+            "ios_diagnostics_finding_limit",
+            "skipped",
+            "Finding limit reached; process traces are incomplete.",
+        );
+    }
+}
+
+/// The check of the shutdown log, from what the adapter found of the
+/// sysdiagnose.
+fn sysdiagnose_check(status: &Status, has_shutdown: bool, detail: &str, report: &mut Report) {
     let sysdiagnose = &status.sysdiagnose;
     let archive = match (&sysdiagnose.archive, sysdiagnose.modified.and_then(rfc3339)) {
         (Some(a), Some(m)) => format!(" Source: {} (created {m}).", bounded(a, 120)),
@@ -632,138 +733,125 @@ pub fn analyze(
         _ => String::new(),
     };
     let how = "To include it, press and release both volume buttons and the side button together (about one second, until a short vibration; do not hold them, which starts Emergency SOS), wait about 10 minutes and scan again.";
-    match (sysdiagnose.status.as_str(), shutdown.is_some()) {
-        ("completed", true) => report.check("ios_shutdown_log", "completed", &format!("{shutdown_detail}{archive}")),
+    match (sysdiagnose.status.as_str(), has_shutdown) {
+        ("completed", true) => report.check("ios_shutdown_log", "completed", &format!("{detail}{archive}")),
         ("absent", _) => report.check("ios_shutdown_log", "skipped", &format!("The phone has no sysdiagnose, which holds the shutdown log of past reboots. {how}")),
         ("timeout", _) => report.check("ios_shutdown_log", "skipped", &format!("A sysdiagnose was still being generated when the scan ended. Scan again in a few minutes to include it.{archive}")),
         ("too_large", _) => report.check("ios_shutdown_log", "skipped", &format!("The newest sysdiagnose is too large for the free disk space; its shutdown log was not read.{archive}")),
         ("no_shutdown_log", _) => report.check("ios_shutdown_log", "skipped", &format!("The newest sysdiagnose has no shutdown log.{archive} {how}")),
         _ => report.check("ios_shutdown_log", "failed", "The sysdiagnose could not be read over USB. The shutdown log was not analysed."),
     }
-    // Crash reports
+}
+/// The crash reports read over USB, with their file names, and how many
+/// could not be read.
+fn read_crashes(dir: &Path, status: &Status) -> (Vec<(String, Crash)>, u64) {
     let mut crashes = Vec::new();
     let mut unreadable = 0;
-    if status.crash_reports.status == "completed" {
-        let files: Vec<PathBuf> = walkdir::WalkDir::new(dir.join("crash"))
-            .follow_links(false)
-            .max_depth(6)
-            .into_iter()
-            .filter_map(Result::ok)
-            .filter(|e| e.file_type().is_file())
-            .map(|e| e.into_path())
-            .take(MAX_REPORTS)
-            .collect();
-        for file in files {
-            let name = file
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            match read_bounded(&file, MAX_REPORT_BYTES)
-                .as_deref()
-                .map(parse_crash_report)
-            {
-                Some(Some(crash)) => crashes.push((bounded(&name, 200), crash)),
-                Some(None) => {}
-                None => unreadable += 1,
-            }
-        }
+    if status.crash_reports.status != "completed" {
+        return (crashes, unreadable);
     }
-    let mut parser_crashes: Vec<(String, String)> = Vec::new();
-    let mut forged_pointers: Vec<&Crash> = Vec::new();
-    for (file, crash) in &crashes {
-        if crash.pointer_authentication
-            && remote_surface(&crash.name)
-            && crash.path.as_deref().is_none_or(sealed)
+    let files = walkdir::WalkDir::new(dir.join("crash"))
+        .follow_links(false)
+        .max_depth(6)
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_file())
+        .map(|e| e.into_path())
+        .take(MAX_REPORTS);
+    for file in files {
+        let name = file
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        match read_bounded(&file, MAX_REPORT_BYTES)
+            .as_deref()
+            .map(parse_crash_report)
         {
-            forged_pointers.push(crash);
-        }
-        let artifact = format!("crash report {file}");
-        if !crash.path.as_deref().is_some_and(sealed) {
-            matches.inspect(
-                report,
-                Kind::ProcessName,
-                &crash.name,
-                &artifact,
-                crash.at.clone(),
-            );
-        }
-        if let Some(path) = &crash.path {
-            matches.inspect(report, Kind::FilePath, path, &artifact, crash.at.clone());
-            if location(path) != Location::Expected {
-                places
-                    .entry(path.clone())
-                    .or_default()
-                    .crashes
-                    .push(crash.at.clone());
-            }
-        }
-        if message_parser(&crash.name) {
-            if let Some(at) = &crash.at {
-                parser_crashes.push((at.clone(), crash.name.clone()));
-            }
+            Some(Some(crash)) => crashes.push((bounded(&name, 200), crash)),
+            Some(None) => {}
+            None => unreadable += 1,
         }
     }
-    // Executables outside the system and installed apps.
-    let programs = crate::ios_backup::Programs::load(None);
-    let mut detections = 0;
-    let mut jailbroken: Vec<(&String, Option<String>)> = Vec::new();
-    for (path, seen) in &places {
-        if report.findings.len() >= 500 {
-            break;
-        }
-        let name = path.rsplit('/').next().unwrap_or("");
-        let mut facts = Vec::new();
-        if !seen.reboots.is_empty() {
-            let mut dates: Vec<String> = seen
-                .reboots
-                .iter()
-                .flatten()
-                .filter_map(|t| rfc3339(*t))
-                .collect();
-            dates.sort();
-            dates.dedup();
-            facts.push(format!(
-                "delayed {} reboot(s) in shutdown.log{}",
-                seen.reboots.len(),
-                if dates.is_empty() {
-                    String::new()
-                } else {
-                    format!(
-                        " ({})",
-                        dates.iter().take(5).cloned().collect::<Vec<_>>().join(", ")
-                    )
-                }
-            ));
-        }
-        if !seen.crashes.is_empty() {
-            facts.push(format!("crashed {} time(s)", seen.crashes.len()));
-        }
-        if seen.running {
-            facts.push("was running when the sysdiagnose was created".into());
-        }
-        if let Some((entries, first, last)) = &seen.logged {
-            facts.push(format!(
-                "wrote {entries} entries to the system log from {first} to {last}"
-            ));
-        }
-        if let Some(real) = programs.imitated(name) {
-            facts.push(format!("its name imitates the iOS program {real}"));
-        } else if imitates_apple(name) {
-            facts.push("its name imitates an Apple system service".into());
-        }
-        let last = seen
+    (crashes, unreadable)
+}
+/// What was seen of an executable in an unusual place, as facts, and when
+/// it was last seen.
+fn place_facts(
+    name: &str,
+    seen: &Sighting,
+    programs: &crate::ios_backup::Programs,
+    created: &Option<String>,
+) -> (Vec<String>, Option<String>) {
+    let mut facts = Vec::new();
+    if !seen.reboots.is_empty() {
+        let mut dates: Vec<String> = seen
             .reboots
             .iter()
             .flatten()
             .filter_map(|t| rfc3339(*t))
-            .chain(seen.crashes.iter().flatten().cloned())
-            .chain(seen.running.then(|| created.clone()).flatten())
-            .chain(seen.logged.as_ref().map(|(_, _, last)| last.clone()))
-            .max();
-        let item = match location(path) {
+            .collect();
+        dates.sort();
+        dates.dedup();
+        let listed = if dates.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " ({})",
+                dates.iter().take(5).cloned().collect::<Vec<_>>().join(", ")
+            )
+        };
+        facts.push(format!(
+            "delayed {} reboot(s) in shutdown.log{listed}",
+            seen.reboots.len()
+        ));
+    }
+    if !seen.crashes.is_empty() {
+        facts.push(format!("crashed {} time(s)", seen.crashes.len()));
+    }
+    if seen.running {
+        facts.push("was running when the sysdiagnose was created".into());
+    }
+    if let Some((entries, first, last)) = &seen.logged {
+        facts.push(format!(
+            "wrote {entries} entries to the system log from {first} to {last}"
+        ));
+    }
+    if let Some(real) = programs.imitated(name) {
+        facts.push(format!("its name imitates the iOS program {real}"));
+    } else if imitates_apple(name) {
+        facts.push("its name imitates an Apple system service".into());
+    }
+    let last = seen
+        .reboots
+        .iter()
+        .flatten()
+        .filter_map(|t| rfc3339(*t))
+        .chain(seen.crashes.iter().flatten().cloned())
+        .chain(seen.running.then(|| created.clone()).flatten())
+        .chain(seen.logged.as_ref().map(|(_, _, last)| last.clone()))
+        .max();
+    (facts, last)
+}
+/// Executables outside the system and installed apps. Returns how many ran
+/// from folders where code never runs, and those of a jailbreak, with when.
+fn place_findings(
+    places: &BTreeMap<String, Sighting>,
+    created: &Option<String>,
+    report: &mut Report,
+) -> (usize, Vec<(String, Option<String>)>) {
+    let programs = crate::ios_backup::Programs::load(None);
+    let mut detections = 0;
+    let mut jailbroken = Vec::new();
+    for (path, seen) in places {
+        if report.findings.len() >= 500 {
+            break;
+        }
+        let name = path.rsplit('/').next().unwrap_or("");
+        let (facts, last) = place_facts(name, seen, &programs, created);
+        let mut item = match location(path) {
             // One finding for the phone, below.
             Location::Jailbreak => {
-                jailbroken.push((path, last));
+                jailbroken.push((path.clone(), last));
                 continue;
             }
             Location::Suspicious(what) => {
@@ -776,7 +864,7 @@ pub fn analyze(
                     &format!("{path}: an executable ran from {what}, where iOS and App Store apps never run code; {}", facts.join("; ")),
                     last,
                     "Behavioural detection: no published indicator names this process. Pegasus ran from such folders; jailbreak tools can too. A jailbroken phone also loses the protections that keep spyware out.",
-                    "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
+                    REINFECTION,
                 )
             }
             _ => finding(
@@ -790,29 +878,19 @@ pub fn analyze(
                 "Ask an expert to review the process if you cannot identify it.",
             ),
         };
-        let mut item = item;
         item.subject = Some(bounded(&format!("process {path}"), 300));
         report.findings.push(item);
     }
-    // How each running process was signed and started, the code it ran and
-    // the system volume: rules of iOS that spyware has to break.
-    let integrity = crate::ios_integrity::analyze(
-        dir,
-        report,
-        &libraries,
-        created.clone(),
-        !jailbroken.is_empty(),
-    );
-    system_programs.extend(integrity.programs.iter().cloned());
-    if !system_programs.is_empty() {
-        let list: Vec<&str> = system_programs.iter().map(String::as_str).collect();
-        let _ = std::fs::write(
-            dir.join(crate::ios_backup::SEEN_PROGRAMS),
-            list.join("\n") + "\n",
-        );
-    }
-    // A jailbreak turns off the protections that keep spyware out, and
-    // stalkerware for iPhone that reads messages needs one.
+    (detections, jailbroken)
+}
+/// A jailbreak turns off the protections that keep spyware out, and
+/// stalkerware for iPhone that reads messages needs one: one finding.
+fn jailbreak_finding(
+    jailbroken: &[(String, Option<String>)],
+    integrity: &crate::ios_integrity::Outcome,
+    created: &Option<String>,
+    report: &mut Report,
+) {
     let mut paths: Vec<&str> = jailbroken.iter().map(|(p, _)| p.as_str()).collect();
     for path in &integrity.jailbreak_paths {
         if !paths.contains(&path.as_str()) {
@@ -827,47 +905,33 @@ pub fn analyze(
         ));
     }
     facts.extend(integrity.jailbreak.iter().cloned());
-    if !facts.is_empty() && report.findings.len() < 500 {
-        report.findings.push(finding(
-            "enigm.heuristic.ios_jailbreak",
-            "ios_system_integrity",
-            "high",
-            "medium",
-            &format!("System integrity: {}", facts.join("; ")),
-            jailbroken
-                .iter()
-                .filter_map(|(_, at)| at.clone())
-                .max()
-                .or_else(|| (!integrity.jailbreak.is_empty()).then(|| created.clone()).flatten()),
-            "Review point: jailbreaking an iPhone is sometimes done by its owner. It also removes the protections that keep spyware out and lets it hide from scans like this one.",
-            "If you did not modify this phone, treat it as compromised: stop using it for sensitive communication and have it examined by an expert.",
-        ));
+    if facts.is_empty() || report.findings.len() >= 500 {
+        return;
     }
-    // Repeated crashes of the iMessage parsers within one hour.
-    parser_crashes.sort();
-    let mut clusters: Vec<Vec<(String, String)>> = Vec::new();
-    for crash in parser_crashes {
-        let time = OffsetDateTime::parse(&crash.0, &Rfc3339)
-            .map(|t| t.unix_timestamp())
-            .ok();
-        match clusters.last_mut() {
-            Some(cluster)
-                if time
-                    .zip(
-                        OffsetDateTime::parse(&cluster[0].0, &Rfc3339)
-                            .ok()
-                            .map(|t| t.unix_timestamp()),
-                    )
-                    .is_some_and(|(t, start)| t - start <= 3600) =>
-            {
-                cluster.push(crash)
-            }
-            _ => clusters.push(vec![crash]),
-        }
-    }
-    // A pointer authentication failure in a service that handles what
-    // others send: one crash is enough to look at, unlike other crashes.
-    for crash in forged_pointers.iter().take(10) {
+    let when = jailbroken
+        .iter()
+        .filter_map(|(_, at)| at.clone())
+        .max()
+        .or_else(|| {
+            (!integrity.jailbreak.is_empty())
+                .then(|| created.clone())
+                .flatten()
+        });
+    report.findings.push(finding(
+        "enigm.heuristic.ios_jailbreak",
+        "ios_system_integrity",
+        "high",
+        "medium",
+        &format!("System integrity: {}", facts.join("; ")),
+        when,
+        "Review point: jailbreaking an iPhone is sometimes done by its owner. It also removes the protections that keep spyware out and lets it hide from scans like this one.",
+        "If you did not modify this phone, treat it as compromised: stop using it for sensitive communication and have it examined by an expert.",
+    ));
+}
+/// A pointer authentication failure in a service that handles what others
+/// send: one crash is enough to look at, unlike other crashes.
+fn forged_pointer_findings(forged: &[&Crash], report: &mut Report) {
+    for crash in forged.iter().take(10) {
         if report.findings.len() >= 500 {
             break;
         }
@@ -888,6 +952,31 @@ pub fn analyze(
         item.subject = Some(bounded(&format!("process {shown}"), 300));
         report.findings.push(item);
     }
+}
+/// Crashes of the iMessage parsers grouped by the hour that starts each group.
+fn parser_clusters(mut crashes: Vec<(String, String)>) -> Vec<Vec<(String, String)>> {
+    let unix = |at: &str| {
+        OffsetDateTime::parse(at, &Rfc3339)
+            .ok()
+            .map(|t| t.unix_timestamp())
+    };
+    crashes.sort();
+    let mut clusters: Vec<Vec<(String, String)>> = Vec::new();
+    for crash in crashes {
+        let within = clusters.last().is_some_and(|cluster| {
+            unix(&crash.0)
+                .zip(unix(&cluster[0].0))
+                .is_some_and(|(t, start)| t - start <= 3600)
+        });
+        match clusters.last_mut() {
+            Some(cluster) if within => cluster.push(crash),
+            _ => clusters.push(vec![crash]),
+        }
+    }
+    clusters
+}
+/// Repeated crashes of the iMessage parsers within one hour.
+fn cluster_findings(clusters: &[Vec<(String, String)>], report: &mut Report) {
     for cluster in clusters.iter().filter(|c| c.len() >= 2).take(10) {
         if report.findings.len() >= 500 {
             break;
@@ -912,34 +1001,34 @@ pub fn analyze(
             "Note who wrote to you around those times. If you are at risk of targeted surveillance, enable Lockdown Mode and ask an expert to review the phone.",
         ));
     }
-    match status.crash_reports.status.as_str() {
-        "completed" => {
-            let dates: Vec<&String> = crashes.iter().filter_map(|(_, c)| c.at.as_ref()).collect();
-            let span = match (dates.iter().min(), dates.iter().max()) {
-                (Some(a), Some(b)) => format!(" from {a} to {b}"),
-                _ => String::new(),
-            };
-            report.check("ios_crash_reports", "completed", &format!(
-                "{} crash report(s){span} read over USB ({} other diagnostic reports, {} unreadable, {} not copied because of size limits). Crashed process names and paths were checked against signed indicators and for unusual locations; {detections} executable(s) ran from folders where code never runs. The phone keeps crash reports for a limited time.",
-                crashes.len(),
-                status.crash_reports.files.unwrap_or(0).saturating_sub(crashes.len() as u64 + unreadable),
-                unreadable,
-                status.crash_reports.skipped.unwrap_or(0)
-            ));
-        }
-        _ => report.check(
+}
+fn crash_check(
+    status: &Status,
+    crashes: &[(String, Crash)],
+    unreadable: u64,
+    detections: usize,
+    report: &mut Report,
+) {
+    if status.crash_reports.status != "completed" {
+        report.check(
             "ios_crash_reports",
             "failed",
             "Crash reports could not be read over USB.",
-        ),
-    }
-    if matches.truncated {
-        report.check(
-            "ios_diagnostics_finding_limit",
-            "skipped",
-            "Finding limit reached; process traces are incomplete.",
         );
+        return;
     }
+    let dates: Vec<&String> = crashes.iter().filter_map(|(_, c)| c.at.as_ref()).collect();
+    let span = match (dates.iter().min(), dates.iter().max()) {
+        (Some(a), Some(b)) => format!(" from {a} to {b}"),
+        _ => String::new(),
+    };
+    report.check("ios_crash_reports", "completed", &format!(
+        "{} crash report(s){span} read over USB ({} other diagnostic reports, {} unreadable, {} not copied because of size limits). Crashed process names and paths were checked against signed indicators and for unusual locations; {detections} executable(s) ran from folders where code never runs. The phone keeps crash reports for a limited time.",
+        crashes.len(),
+        status.crash_reports.files.unwrap_or(0).saturating_sub(crashes.len() as u64 + unreadable),
+        unreadable,
+        status.crash_reports.skipped.unwrap_or(0)
+    ));
 }
 // Every field of a finding, in the order the report shows them.
 #[allow(clippy::too_many_arguments)]

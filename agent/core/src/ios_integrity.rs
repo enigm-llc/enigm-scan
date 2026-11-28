@@ -303,6 +303,74 @@ pub struct Outcome {
     pub programs: BTreeSet<String>,
 }
 
+/// What the files of the sysdiagnose say about the running processes.
+struct Scene<'a> {
+    tasks: &'a [Task],
+    samples: &'a [Sample],
+    by_pid: BTreeMap<u32, &'a Sample>,
+    tasks_by_pid: BTreeMap<u32, &'a Task>,
+    created: Option<String>,
+}
+impl<'a> Scene<'a> {
+    fn new(tasks: &'a [Task], samples: &'a [Sample], created: Option<String>) -> Self {
+        Self {
+            tasks,
+            samples,
+            by_pid: samples.iter().map(|s| (s.pid, s)).collect(),
+            tasks_by_pid: tasks.iter().map(|t| (t.pid, t)).collect(),
+            created,
+        }
+    }
+    /// The spindump's sample of a process of `taskinfo` (`same_process`:
+    /// process IDs can be reused between the two).
+    fn sample_of(&self, task: &Task) -> Option<&'a Sample> {
+        self.by_pid
+            .get(&task.pid)
+            .copied()
+            .filter(|s| same_process(task, s))
+    }
+    fn path_of(&self, task: &Task) -> Option<String> {
+        self.sample_of(task).and_then(|s| s.path.clone())
+    }
+    /// Whether a sampled process is Apple's: its signature says so, or, when
+    /// `taskinfo` does not list it, its path is on the sealed system volume.
+    fn platform(&self, sample: &Sample) -> bool {
+        match self
+            .tasks_by_pid
+            .get(&sample.pid)
+            .filter(|t| same_process(t, sample))
+        {
+            Some(task) => task.platform(),
+            None => sample.path.as_deref().is_some_and(sealed),
+        }
+    }
+    fn detection(
+        &self,
+        rule: &str,
+        category: &str,
+        evidence: &str,
+        limitation: &str,
+    ) -> crate::model::Finding {
+        finding(
+            rule,
+            category,
+            "high",
+            "medium",
+            evidence,
+            self.created.clone(),
+            limitation,
+            REINFECTION,
+        )
+    }
+}
+const REINFECTION: &str = "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.";
+fn room(report: &Report) -> bool {
+    report.findings.len() < 500
+}
+fn subject(what: &str) -> Option<String> {
+    Some(bounded(&format!("process {what}"), 300))
+}
+
 /// Reads the integrity files of the sysdiagnose in `dir`, adds its findings
 /// and checks to `report`. `libraries` are the libraries the system log
 /// shows loaded from outside the system (path, the processes that loaded
@@ -326,31 +394,15 @@ pub fn analyze(
     let mounts = read("mount.txt", MAX_MOUNT_BYTES)
         .map(|t| parse_mounts(&t))
         .unwrap_or_default();
-    let mut outcome = Outcome::default();
-    let mut signs = 0usize;
-    let room = |report: &Report| report.findings.len() < 500;
-
-    outcome.programs = samples
-        .iter()
-        .filter_map(|s| s.path.as_deref())
-        .filter(|p| sealed(p))
-        .filter_map(|p| p.rsplit('/').next())
-        .filter(|n| !n.is_empty())
-        .map(|n| bounded(n, 200))
-        .collect();
-    // Where each process ran from: the spindump names it, by process ID.
-    let by_pid: BTreeMap<u32, &Sample> = samples.iter().map(|s| (s.pid, s)).collect();
-    let tasks_by_pid: BTreeMap<u32, &Task> = tasks.iter().map(|t| (t.pid, t)).collect();
-    // The same process in both lists (`same_process`): process IDs can be
-    // reused between the two samples.
-    let path_of = |task: &Task| {
-        by_pid
-            .get(&task.pid)
-            .filter(|s| same_process(task, s))
-            .and_then(|s| s.path.clone())
+    let scene = Scene::new(&tasks, &samples, created);
+    let mut outcome = Outcome {
+        programs: system_programs(&samples),
+        ..Outcome::default()
     };
-    let subject = |what: &str| Some(bounded(&format!("process {what}"), 300));
-
+    let root = mounts.iter().find(|m| m.point == "/");
+    let changed = root
+        .map(|root| volume_changes(root, ios))
+        .unwrap_or_default();
     // A jailbreak, seen anywhere, explains code-signing turned off: the
     // owner may have done it, so it is one review point, not detections.
     let jailbreak_folders = jailbroken
@@ -360,267 +412,21 @@ pub fn analyze(
         || libraries
             .iter()
             .any(|l| location(&l.path) == Location::Jailbreak);
-    let root = mounts.iter().find(|m| m.point == "/");
-    let unsealed = root.is_some_and(|root| {
-        let has = |o: &str| root.options.iter().any(|x| x == o);
-        // Sealed since iOS 15: older versions do not say so.
-        !has("read-only") || (ios.is_some_and(|v| v >= 15) && !has("sealed"))
-    });
-    let mut unsigned: Vec<(String, Vec<&str>)> = Vec::new();
-    // Signing: on every iPhone the kernel enforces it for every process.
-    for task in &tasks {
-        let Some(flags) = task.flags else { continue };
-        // Zero is a process the kernel is still starting or ending.
-        if flags == 0 || task.pid == 0 || !room(report) {
-            continue;
-        }
-        let path = path_of(task);
-        let shown = path.clone().unwrap_or_else(|| task.name.clone());
-        if path
-            .as_deref()
-            .is_some_and(|p| location(p) == Location::Jailbreak)
-        {
-            continue;
-        }
-        // An app in development may be debugged from a computer, which
-        // turns these protections off for it: a review point, below.
-        if !task.platform() && task.has(CS_GET_TASK_ALLOW) {
-            continue;
-        }
-        let mut facts: Vec<&str> = Vec::new();
-        if !task.has(CS_VALID) {
-            facts.push("its code no longer matched its signature, yet it kept running");
-        }
-        if !(task.has(CS_HARD) && task.has(CS_KILL) && task.has(CS_ENFORCEMENT)) {
-            facts.push("the kernel's code-signing enforcement was off for it");
-        }
-        if task.has(CS_DEBUGGED) {
-            facts.push(
-                "a debugger had taken control of it, which iOS allows only for apps in development",
-            );
-        }
-        if task.has(CS_ADHOC) && path.as_deref().is_some_and(|p| !sealed(p)) {
-            facts.push("it was signed ad hoc, without a certificate, which iOS allows only for its own system");
-        }
-        if !facts.is_empty() {
-            unsigned.push((shown, facts));
-        }
-    }
-    if jailbreak_folders || unsealed {
-        if !unsigned.is_empty() {
-            outcome.jailbreak.push(format!(
-                "the kernel's code-signing protections were off for {} process(es)",
-                unsigned.len()
-            ));
-        }
-        unsigned.clear();
-    }
-    for (shown, facts) in unsigned.into_iter().take(20) {
-        if !room(report) {
-            break;
-        }
-        signs += 1;
-        let mut item = finding(
-            "enigm.behavior.ios_code_signing_bypassed",
-            "ios_code_signing_bypassed",
-            "high",
-            "medium",
-            &format!("{shown}: {}", facts.join("; ")),
-            created.clone(),
-            "Behavioural detection: no published indicator names this process. iOS stops any process whose code does not match its signature; only an exploit of the system, or a jailbreak, keeps such a process running.",
-            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
-        );
-        item.subject = subject(&shown);
-        report.findings.push(item);
-    }
-
-    // Programs started by an app: App Store apps cannot start others.
-    for task in &tasks {
-        let Some(parent) = task
-            .parent
-            .filter(|p| *p > 1)
-            .and_then(|p| tasks_by_pid.get(&p))
-        else {
-            continue;
-        };
-        if parent.platform() || parent.flags.is_none_or(|f| f == 0) || !room(report) {
-            continue;
-        }
-        let (Some(child_path), Some(parent_path)) = (path_of(task), path_of(parent)) else {
-            continue;
-        };
-        // Its own extension, inside its own bundle, is the app's business.
-        if app_bundle(&parent_path).is_some_and(|b| child_path.starts_with(b)) {
-            continue;
-        }
-        if location(&child_path) == Location::Jailbreak
-            || location(&parent_path) == Location::Jailbreak
-        {
-            outcome.jailbreak_paths.push(child_path);
-            continue;
-        }
-        signs += 1;
-        let mut item = finding(
-            "enigm.behavior.ios_process_started_by_app",
-            "ios_process_started_by_app",
-            "high",
-            "medium",
-            &format!("{child_path}: started by the app {parent_path}; App Store apps cannot start other programs"),
-            created.clone(),
-            "Behavioural detection: no published indicator names this process. Only Apple's system starts programs on an iPhone; an app that does has escaped the limits iOS sets for apps.",
-            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
-        );
-        item.subject = subject(&child_path);
-        report.findings.push(item);
-    }
-
-    // Apple's own signature on a program that is not Apple's.
-    let mut developer_apps: BTreeSet<String> = BTreeSet::new();
-    for task in &tasks {
-        let Some(sample) = by_pid.get(&task.pid).filter(|s| same_process(task, s)) else {
-            continue;
-        };
-        let Some(path) = sample.path.as_deref() else {
-            continue;
-        };
-        if !task.platform() && task.has(CS_GET_TASK_ALLOW) && app_bundle(path).is_some() {
-            developer_apps.insert(path.to_string());
-        }
-        if !task.platform() || app_bundle(path).is_none() || !room(report) {
-            continue;
-        }
-        let Some(identifier) = sample.identifier.as_deref() else {
-            continue;
-        };
-        if identifier.starts_with("com.apple.") {
-            continue;
-        }
-        signs += 1;
-        let mut item = finding(
-            "enigm.behavior.ios_app_with_system_signature",
-            "ios_code_signing_bypassed",
-            "high",
-            "medium",
-            &format!("{path} ({identifier}): an app that is not Apple's ran with the signature of Apple's own system"),
-            created.clone(),
-            "Behavioural detection: no published indicator names this app. Only Apple's system and Apple's own apps carry this signature; an app that has it was installed by exploiting iOS.",
-            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
-        );
-        item.subject = subject(path);
-        report.findings.push(item);
-    }
-
-    // Code running outside every program and library loaded: in memory
-    // no file on the phone holds, as code injected by an exploit is.
-    let platform = |sample: &Sample| match tasks_by_pid
-        .get(&sample.pid)
-        .filter(|t| same_process(t, sample))
-    {
-        Some(task) => task.platform(),
-        None => sample.path.as_deref().is_some_and(sealed),
-    };
-    for sample in samples.iter().filter(|s| s.unbacked > 0) {
-        if !platform(sample) || compiles_code(sample) || !room(report) {
-            continue;
-        }
-        let shown = sample.path.clone().unwrap_or_else(|| sample.name.clone());
-        signs += 1;
-        let mut item = finding(
-            "enigm.behavior.ios_code_outside_loaded_images",
-            "ios_injected_code",
-            "high",
-            "medium",
-            &format!(
-                "{shown}: an Apple process was running code that is in none of the programs and libraries it had loaded, seen in {} stack frame(s)",
-                sample.unbacked
-            ),
-            created.clone(),
-            "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
-            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
-        );
-        item.subject = subject(&shown);
-        report.findings.push(item);
-    }
-
-    // Libraries loaded from folders where iOS keeps no code.
-    let mut loaded: BTreeMap<String, Loaded> = BTreeMap::new();
-    let mut image_count: BTreeSet<&str> = BTreeSet::new();
-    for sample in &samples {
-        let by = sample.path.clone().unwrap_or_else(|| sample.name.clone());
-        for image in &sample.images {
-            image_count.insert(image);
-            if matches!(
-                location(image),
-                Location::Suspicious(_) | Location::Jailbreak
-            ) {
-                let entry = loaded.entry(image.clone()).or_default();
-                if entry.by.len() < 5 {
-                    entry.by.insert(by.clone());
-                }
-            }
-        }
-    }
-    for library in libraries {
-        if matches!(
-            location(&library.path),
-            Location::Suspicious(_) | Location::Jailbreak
-        ) {
-            let entry = loaded.entry(library.path.clone()).or_default();
-            for process in library.processes.iter().take(5) {
-                if entry.by.len() < 5 {
-                    entry.by.insert(process.clone());
-                }
-            }
-            entry.logged = Some((library.entries, library.first.clone(), library.last.clone()));
-        }
-    }
-    for (path, Loaded { by, logged }) in &loaded {
-        let what = match location(path) {
-            Location::Jailbreak => {
-                outcome.jailbreak_paths.push(path.clone());
-                continue;
-            }
-            Location::Suspicious(what) => what,
-            _ => continue,
-        };
-        if !room(report) {
-            break;
-        }
-        let mut facts = Vec::new();
-        if !by.is_empty() {
-            facts.push(format!(
-                "loaded by {}",
-                by.iter().cloned().collect::<Vec<_>>().join(", ")
-            ));
-        }
-        if let Some((entries, first, last)) = logged {
-            facts.push(format!(
-                "wrote {entries} entries to the system log from {first} to {last}"
-            ));
-        }
-        signs += 1;
-        let last = logged
-            .as_ref()
-            .map(|(_, _, last)| last.clone())
-            .or_else(|| created.clone());
-        let mut item = finding(
-            "enigm.behavior.ios_library_unusual_location",
-            "ios_injected_code",
-            "high",
-            "medium",
-            &format!(
-                "{path}: a library was loaded from {what}, where iOS and App Store apps never keep code; {}",
-                facts.join("; ")
-            ),
-            last,
-            "Behavioural detection: no published indicator names this library. Spyware that hides inside other processes loads its code from such folders; jailbreak tools can too.",
-            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
-        );
-        item.subject = Some(bounded(&format!("library {path}"), 300));
-        report.findings.push(item);
-    }
-
-    // Apps signed for development: installed from a computer.
+    let mut signs = signing(
+        &scene,
+        report,
+        jailbreak_folders || !changed.is_empty(),
+        &mut outcome,
+    );
+    signs += started_by_apps(&scene, report, &mut outcome);
+    let developer_apps = developer_apps(&scene);
+    signs += system_signature(&scene, report);
+    signs += code_outside_images(&scene, report);
+    let images: BTreeSet<&str> = samples
+        .iter()
+        .flat_map(|s| s.images.iter().map(String::as_str))
+        .collect();
+    signs += libraries_from_data(&scene, libraries, report, &mut outcome);
     for path in developer_apps.iter().take(20) {
         if !room(report) {
             break;
@@ -631,24 +437,14 @@ pub fn analyze(
             "medium",
             "low",
             &format!("{path}: an app signed for development was running; such apps are installed from a computer, not from the App Store"),
-            created.clone(),
+            scene.created.clone(),
             "Review point: developers install their own apps this way, and some tools install apps from outside the App Store like this. Stalkerware installed by someone with access to the phone can arrive the same way.",
             "If you did not install this app from a computer yourself, delete it and change your Apple Account password.",
         );
         item.subject = subject(path);
         report.findings.push(item);
     }
-
-    // The system volume: sealed and read-only on every unmodified iPhone.
-    if let Some(root) = root {
-        let has = |o: &str| root.options.iter().any(|x| x == o);
-        let mut changed = Vec::new();
-        if !has("read-only") {
-            changed.push("the system volume was mounted writable, which only a jailbreak does");
-        }
-        if ios.is_some_and(|v| v >= 15) && !has("sealed") {
-            changed.push("the system volume was not sealed, which only a jailbreak does");
-        }
+    if root.is_some() {
         // Before the signing fact, which follows from it.
         for (at, fact) in changed.iter().enumerate() {
             outcome.jailbreak.insert(at, fact.to_string());
@@ -671,11 +467,286 @@ pub fn analyze(
                 "{} running processes checked: their code signature, which process started each one, the code {} of them were running and the {} libraries they had loaded. {signs} sign(s) of code that is neither Apple's nor an installed app's.",
                 tasks.len(),
                 samples.len(),
-                image_count.len()
+                images.len()
             ),
         );
     }
     outcome
+}
+
+/// Names of the programs that ran from Apple's system volume.
+fn system_programs(samples: &[Sample]) -> BTreeSet<String> {
+    samples
+        .iter()
+        .filter_map(|s| s.path.as_deref())
+        .filter(|p| sealed(p))
+        .filter_map(|p| p.rsplit('/').next())
+        .filter(|n| !n.is_empty())
+        .map(|n| bounded(n, 200))
+        .collect()
+}
+/// How the system volume differs from an unmodified iPhone's: sealed and
+/// read-only (sealed since iOS 15; older versions do not say so).
+fn volume_changes(root: &Mount, ios: Option<u32>) -> Vec<&'static str> {
+    let has = |o: &str| root.options.iter().any(|x| x == o);
+    let mut changed = Vec::new();
+    if !has("read-only") {
+        changed.push("the system volume was mounted writable, which only a jailbreak does");
+    }
+    if ios.is_some_and(|v| v >= 15) && !has("sealed") {
+        changed.push("the system volume was not sealed, which only a jailbreak does");
+    }
+    changed
+}
+/// What is wrong with a process's signing, given its flags; nothing for an
+/// app in development, which may be debugged from a computer.
+fn signing_facts(task: &Task, path: Option<&str>) -> Vec<&'static str> {
+    let mut facts = Vec::new();
+    if !task.platform() && task.has(CS_GET_TASK_ALLOW) {
+        return facts;
+    }
+    if !task.has(CS_VALID) {
+        facts.push("its code no longer matched its signature, yet it kept running");
+    }
+    if !(task.has(CS_HARD) && task.has(CS_KILL) && task.has(CS_ENFORCEMENT)) {
+        facts.push("the kernel's code-signing enforcement was off for it");
+    }
+    if task.has(CS_DEBUGGED) {
+        facts.push(
+            "a debugger had taken control of it, which iOS allows only for apps in development",
+        );
+    }
+    if task.has(CS_ADHOC) && path.is_some_and(|p| !sealed(p)) {
+        facts.push(
+            "it was signed ad hoc, without a certificate, which iOS allows only for its own system",
+        );
+    }
+    facts
+}
+/// Signing: on every iPhone the kernel enforces it for every process. On a
+/// jailbroken one the anomalies are one fact of the jailbreak finding.
+fn signing(scene: &Scene, report: &mut Report, jailbroken: bool, outcome: &mut Outcome) -> usize {
+    let unsigned: Vec<(String, Vec<&str>)> = scene
+        .tasks
+        .iter()
+        // Zero is a process the kernel is still starting or ending.
+        .filter(|t| t.pid != 0 && t.flags.is_some_and(|f| f != 0))
+        .filter_map(|task| {
+            let path = scene.path_of(task);
+            if path
+                .as_deref()
+                .is_some_and(|p| location(p) == Location::Jailbreak)
+            {
+                return None;
+            }
+            let facts = signing_facts(task, path.as_deref());
+            (!facts.is_empty()).then(|| (path.unwrap_or_else(|| task.name.clone()), facts))
+        })
+        .collect();
+    if jailbroken {
+        if !unsigned.is_empty() {
+            outcome.jailbreak.push(format!(
+                "the kernel's code-signing protections were off for {} process(es)",
+                unsigned.len()
+            ));
+        }
+        return 0;
+    }
+    let mut signs = 0;
+    for (shown, facts) in unsigned.into_iter().take(20) {
+        if !room(report) {
+            break;
+        }
+        signs += 1;
+        let mut item = scene.detection(
+            "enigm.behavior.ios_code_signing_bypassed",
+            "ios_code_signing_bypassed",
+            &format!("{shown}: {}", facts.join("; ")),
+            "Behavioural detection: no published indicator names this process. iOS stops any process whose code does not match its signature; only an exploit of the system, or a jailbreak, keeps such a process running.",
+        );
+        item.subject = subject(&shown);
+        report.findings.push(item);
+    }
+    signs
+}
+/// Programs started by an app: App Store apps cannot start others.
+fn started_by_apps(scene: &Scene, report: &mut Report, outcome: &mut Outcome) -> usize {
+    let mut signs = 0;
+    for task in scene.tasks {
+        let Some(parent) = task
+            .parent
+            .filter(|p| *p > 1)
+            .and_then(|p| scene.tasks_by_pid.get(&p))
+        else {
+            continue;
+        };
+        if parent.platform() || parent.flags.is_none_or(|f| f == 0) || !room(report) {
+            continue;
+        }
+        let (Some(child_path), Some(parent_path)) = (scene.path_of(task), scene.path_of(parent))
+        else {
+            continue;
+        };
+        // Its own extension, inside its own bundle, is the app's business.
+        if app_bundle(&parent_path).is_some_and(|b| child_path.starts_with(b)) {
+            continue;
+        }
+        if location(&child_path) == Location::Jailbreak
+            || location(&parent_path) == Location::Jailbreak
+        {
+            outcome.jailbreak_paths.push(child_path);
+            continue;
+        }
+        signs += 1;
+        let mut item = scene.detection(
+            "enigm.behavior.ios_process_started_by_app",
+            "ios_process_started_by_app",
+            &format!("{child_path}: started by the app {parent_path}; App Store apps cannot start other programs"),
+            "Behavioural detection: no published indicator names this process. Only Apple's system starts programs on an iPhone; an app that does has escaped the limits iOS sets for apps.",
+        );
+        item.subject = subject(&child_path);
+        report.findings.push(item);
+    }
+    signs
+}
+/// Apps signed for development that were running: installed from a computer.
+fn developer_apps(scene: &Scene) -> BTreeSet<String> {
+    scene
+        .tasks
+        .iter()
+        .filter(|t| !t.platform() && t.has(CS_GET_TASK_ALLOW))
+        .filter_map(|t| scene.path_of(t))
+        .filter(|p| app_bundle(p).is_some())
+        .collect()
+}
+/// Apple's own signature on an app that is not Apple's.
+fn system_signature(scene: &Scene, report: &mut Report) -> usize {
+    let mut signs = 0;
+    for task in scene.tasks.iter().filter(|t| t.platform()) {
+        let Some(sample) = scene.sample_of(task) else {
+            continue;
+        };
+        let (Some(path), Some(identifier)) = (sample.path.as_deref(), sample.identifier.as_deref())
+        else {
+            continue;
+        };
+        if app_bundle(path).is_none() || identifier.starts_with("com.apple.") || !room(report) {
+            continue;
+        }
+        signs += 1;
+        let mut item = scene.detection(
+            "enigm.behavior.ios_app_with_system_signature",
+            "ios_code_signing_bypassed",
+            &format!("{path} ({identifier}): an app that is not Apple's ran with the signature of Apple's own system"),
+            "Behavioural detection: no published indicator names this app. Only Apple's system and Apple's own apps carry this signature; an app that has it was installed by exploiting iOS.",
+        );
+        item.subject = subject(path);
+        report.findings.push(item);
+    }
+    signs
+}
+/// Code running outside every program and library loaded: in memory no
+/// file on the phone holds, as code injected by an exploit is.
+fn code_outside_images(scene: &Scene, report: &mut Report) -> usize {
+    let mut signs = 0;
+    for sample in scene.samples.iter().filter(|s| s.unbacked > 0) {
+        if !scene.platform(sample) || compiles_code(sample) || !room(report) {
+            continue;
+        }
+        let shown = sample.path.clone().unwrap_or_else(|| sample.name.clone());
+        signs += 1;
+        let mut item = scene.detection(
+            "enigm.behavior.ios_code_outside_loaded_images",
+            "ios_injected_code",
+            &format!(
+                "{shown}: an Apple process was running code that is in none of the programs and libraries it had loaded, seen in {} stack frame(s)",
+                sample.unbacked
+            ),
+            "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
+        );
+        item.subject = subject(&shown);
+        report.findings.push(item);
+    }
+    signs
+}
+/// Libraries from folders where iOS keeps no code, or a jailbreak's, by path:
+/// the processes that loaded them, from the spindump and the system log.
+fn unusual_libraries(
+    samples: &[Sample],
+    libraries: &[crate::unified::Library],
+) -> BTreeMap<String, Loaded> {
+    let unusual = |path: &str| {
+        matches!(
+            location(path),
+            Location::Suspicious(_) | Location::Jailbreak
+        )
+    };
+    let mut loaded: BTreeMap<String, Loaded> = BTreeMap::new();
+    for sample in samples {
+        let by = sample.path.clone().unwrap_or_else(|| sample.name.clone());
+        for image in sample.images.iter().filter(|i| unusual(i)) {
+            let entry = loaded.entry(image.clone()).or_default();
+            if entry.by.len() < 5 {
+                entry.by.insert(by.clone());
+            }
+        }
+    }
+    for library in libraries.iter().filter(|l| unusual(&l.path)) {
+        let entry = loaded.entry(library.path.clone()).or_default();
+        for process in library.processes.iter().take(5) {
+            if entry.by.len() < 5 {
+                entry.by.insert(process.clone());
+            }
+        }
+        entry.logged = Some((library.entries, library.first.clone(), library.last.clone()));
+    }
+    loaded
+}
+/// Libraries loaded from folders where iOS keeps no code.
+fn libraries_from_data(
+    scene: &Scene,
+    libraries: &[crate::unified::Library],
+    report: &mut Report,
+    outcome: &mut Outcome,
+) -> usize {
+    let mut signs = 0;
+    for (path, Loaded { by, logged }) in &unusual_libraries(scene.samples, libraries) {
+        let what = match location(path) {
+            Location::Suspicious(what) => what,
+            _ => {
+                outcome.jailbreak_paths.push(path.clone());
+                continue;
+            }
+        };
+        if !room(report) {
+            break;
+        }
+        let mut facts = Vec::new();
+        if !by.is_empty() {
+            facts.push(format!(
+                "loaded by {}",
+                by.iter().cloned().collect::<Vec<_>>().join(", ")
+            ));
+        }
+        if let Some((entries, first, last)) = logged {
+            facts.push(format!(
+                "wrote {entries} entries to the system log from {first} to {last}"
+            ));
+        }
+        signs += 1;
+        let mut item = scene.detection(
+            "enigm.behavior.ios_library_unusual_location",
+            "ios_injected_code",
+            &format!("{path}: a library was loaded from {what}, where iOS and App Store apps never keep code; {}", facts.join("; ")),
+            "Behavioural detection: no published indicator names this library. Spyware that hides inside other processes loads its code from such folders; jailbreak tools can too.",
+        );
+        if let Some((_, _, last)) = logged {
+            item.timestamp = Some(last.clone());
+        }
+        item.subject = Some(bounded(&format!("library {path}"), 300));
+        report.findings.push(item);
+    }
+    signs
 }
 
 #[cfg(test)]

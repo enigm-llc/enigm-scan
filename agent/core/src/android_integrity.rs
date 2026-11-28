@@ -321,65 +321,91 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) {
     if inventory.hardening_status.is_empty() {
         return;
     }
-    let room = |report: &Report| report.findings.len() < 500;
     let mut signs = 0usize;
-    // Apps in the system's records that the list of installed apps leaves out.
-    let listed: BTreeSet<&str> = inventory.packages.iter().map(|p| p.id.as_str()).collect();
     if inventory.packages_status == "completed" {
-        for record in &inventory.recorded {
-            let static_library = record
-                .id
-                .rsplit_once('_')
-                .is_some_and(|(_, v)| !v.is_empty() && v.bytes().all(|c| c.is_ascii_digit()));
-            let in_apex = record
-                .code_path
-                .as_deref()
-                .is_some_and(|p| p.starts_with("/apex/"));
-            if listed.contains(record.id.as_str())
-                || record.installed != Some(true)
-                || record.hidden == Some(true)
-                || static_library
-                || in_apex
-                || !room(report)
-            {
-                continue;
-            }
-            signs += 1;
-            let mut item = finding(
-                "enigm.behavior.android_hidden_app",
-                "android_hidden_app",
-                "high",
-                "medium",
-                &format!(
-                    "{}: an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools{}",
-                    record.id,
-                    record.code_path.as_deref().map(|p| format!(" (its code is in {p})")).unwrap_or_default()
-                ),
-                "Behavioural detection: no published indicator names this app. Android lists every installed app; spyware that controls the system, such as Predator, removes itself from that list but not from the system's own records.",
-            );
-            item.subject = Some(format!("app {}", record.id));
-            report.findings.push(item);
-        }
+        signs += hidden_apps(inventory, report);
     }
-    // Root's files where only the debugging shell writes.
-    if !rooted(inventory) && room(report) {
-        let root_files = privileged_temp(inventory);
-        if !root_files.is_empty() {
-            signs += 1;
-            report.findings.push(finding(
-                "enigm.behavior.android_privileged_temp_files",
-                "android_root_exploit",
-                "high",
-                "medium",
-                &format!(
-                    "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: {}",
-                    root_files.into_iter().take(10).collect::<Vec<_>>().join(", ")
-                ),
-                "Behavioural detection: no published indicator names these files. Only the USB debugging shell writes in this folder; Predator's loader worked as root in /data/local/tmp/wd, and forensic unlocking tools copy their programs there.",
-            ));
-        }
+    if !rooted(inventory) {
+        signs += root_files(inventory, report);
     }
-    // Protections turned off by hand.
+    signs += protection(inventory, report);
+    let h = &inventory.hardening;
+    report.check(
+        "android_system_tampering",
+        "completed",
+        &format!(
+            "{} apps in the system's records compared with the list of installed apps; {} entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and {} disabled apps checked. {signs} sign(s) of tampering.",
+            inventory.recorded.len(),
+            h.temp.len(),
+            h.disabled.len()
+        ),
+    );
+}
+fn room(report: &Report) -> bool {
+    report.findings.len() < 500
+}
+/// Whether a record of the system is an app the list of installed apps
+/// rightly leaves out: not installed for the main user, hidden by a device
+/// administrator, a shared library (`name_123`) or part of a system module.
+fn rightly_unlisted(record: &Recorded) -> bool {
+    let static_library = record
+        .id
+        .rsplit_once('_')
+        .is_some_and(|(_, v)| !v.is_empty() && v.bytes().all(|c| c.is_ascii_digit()));
+    let in_apex = record
+        .code_path
+        .as_deref()
+        .is_some_and(|p| p.starts_with("/apex/"));
+    record.installed != Some(true) || record.hidden == Some(true) || static_library || in_apex
+}
+/// Apps in the system's records that the list of installed apps leaves out.
+fn hidden_apps(inventory: &Inventory, report: &mut Report) -> usize {
+    let listed: BTreeSet<&str> = inventory.packages.iter().map(|p| p.id.as_str()).collect();
+    let mut signs = 0;
+    for record in &inventory.recorded {
+        if listed.contains(record.id.as_str()) || rightly_unlisted(record) || !room(report) {
+            continue;
+        }
+        signs += 1;
+        let mut item = finding(
+            "enigm.behavior.android_hidden_app",
+            "android_hidden_app",
+            "high",
+            "medium",
+            &format!(
+                "{}: an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools{}",
+                record.id,
+                record.code_path.as_deref().map(|p| format!(" (its code is in {p})")).unwrap_or_default()
+            ),
+            "Behavioural detection: no published indicator names this app. Android lists every installed app; spyware that controls the system, such as Predator, removes itself from that list but not from the system's own records.",
+        );
+        item.subject = Some(format!("app {}", record.id));
+        report.findings.push(item);
+    }
+    signs
+}
+/// Root's files where only the debugging shell writes, on a phone that is
+/// not rooted.
+fn root_files(inventory: &Inventory, report: &mut Report) -> usize {
+    let files = privileged_temp(inventory);
+    if files.is_empty() || !room(report) {
+        return 0;
+    }
+    report.findings.push(finding(
+        "enigm.behavior.android_privileged_temp_files",
+        "android_root_exploit",
+        "high",
+        "medium",
+        &format!(
+            "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: {}",
+            files.into_iter().take(10).collect::<Vec<_>>().join(", ")
+        ),
+        "Behavioural detection: no published indicator names these files. Only the USB debugging shell writes in this folder; Predator's loader worked as root in /data/local/tmp/wd, and forensic unlocking tools copy their programs there.",
+    ));
+    1
+}
+/// Protections turned off by hand.
+fn protection(inventory: &Inventory, report: &mut Report) -> usize {
     let h = &inventory.hardening;
     let setting = |key: &str| h.verifier.get(key).map(String::as_str);
     let mut off: Vec<String> = Vec::new();
@@ -410,27 +436,18 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) {
             disabled.join(", ")
         ));
     }
-    if !off.is_empty() && room(report) {
-        signs += 1;
-        report.findings.push(finding(
-            "enigm.heuristic.android_protection_disabled",
-            "android_protection_disabled",
-            "medium",
-            "low",
-            &format!("Protection against harmful apps is turned off: {}", off.join("; ")),
-            "Review point: some people turn these off themselves. Spyware installed with the phone in hand often starts so: NoviSpy's installers turned Play Protect off over USB, and Morpheus turns security apps off.",
-        ));
+    if off.is_empty() || !room(report) {
+        return 0;
     }
-    report.check(
-        "android_system_tampering",
-        "completed",
-        &format!(
-            "{} apps in the system's records compared with the list of installed apps; {} entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and {} disabled apps checked. {signs} sign(s) of tampering.",
-            inventory.recorded.len(),
-            h.temp.len(),
-            h.disabled.len()
-        ),
-    );
+    report.findings.push(finding(
+        "enigm.heuristic.android_protection_disabled",
+        "android_protection_disabled",
+        "medium",
+        "low",
+        &format!("Protection against harmful apps is turned off: {}", off.join("; ")),
+        "Review point: some people turn these off themselves. Spyware installed with the phone in hand often starts so: NoviSpy's installers turned Play Protect off over USB, and Morpheus turns security apps off.",
+    ));
+    1
 }
 
 fn finding(

@@ -64,6 +64,70 @@ pub struct Summary {
     pub complete: bool,
 }
 
+/// What the walk has gathered: each program and each library from outside
+/// the system, by path.
+#[derive(Default)]
+struct Gathered {
+    processes: BTreeMap<String, Process>,
+    libraries: BTreeMap<String, Library>,
+}
+impl Gathered {
+    fn add(&mut self, process: &str, library: &str, timestamp: &str) {
+        if library.starts_with('/')
+            && !system_library(library)
+            && (self.libraries.contains_key(library) || self.libraries.len() < MAX_LIBRARIES)
+        {
+            let entry = self
+                .libraries
+                .entry(library.to_string())
+                .or_insert_with(|| Library {
+                    path: crate::model::bounded(library, 1024),
+                    processes: Vec::new(),
+                    entries: 0,
+                    first: timestamp.to_string(),
+                    last: timestamp.to_string(),
+                });
+            entry.entries += 1;
+            if entry.processes.len() < 5 && !entry.processes.iter().any(|p| p == process) {
+                entry.processes.push(crate::model::bounded(process, 1024));
+            }
+            widen(&mut entry.first, &mut entry.last, timestamp);
+        }
+        if !self.processes.contains_key(process) && self.processes.len() >= MAX_PROCESSES {
+            return;
+        }
+        let entry = self
+            .processes
+            .entry(process.to_string())
+            .or_insert_with(|| Process {
+                path: crate::model::bounded(process, 1024),
+                first: timestamp.to_string(),
+                last: timestamp.to_string(),
+                entries: 0,
+            });
+        entry.entries += 1;
+        widen(&mut entry.first, &mut entry.last, timestamp);
+    }
+}
+/// Extends a span of RFC 3339 times to include `timestamp`.
+fn widen(first: &mut String, last: &mut String, timestamp: &str) {
+    if timestamp < first.as_str() {
+        *first = timestamp.to_string();
+    }
+    if timestamp > last.as_str() {
+        *last = timestamp.to_string();
+    }
+}
+/// The bytes of one trace file, within its limit.
+fn read_trace(file: &mut impl SourceFile) -> Option<Vec<u8>> {
+    let mut data = Vec::new();
+    file.reader()
+        .take(MAX_TRACE_FILE + 1)
+        .read_to_end(&mut data)
+        .ok()?;
+    (data.len() as u64 <= MAX_TRACE_FILE).then_some(data)
+}
+
 /// The executables that wrote to the system log in `archive`.
 pub fn processes(archive: &Path, cancel: &AtomicBool) -> Summary {
     let started = Instant::now();
@@ -77,8 +141,8 @@ pub fn processes(archive: &Path, cancel: &AtomicBool) -> Summary {
         summary.complete = false;
         return summary;
     };
-    let mut seen: BTreeMap<String, Process> = BTreeMap::new();
-    let mut libraries: BTreeMap<String, Library> = BTreeMap::new();
+    let stopped = || cancel.load(Ordering::Relaxed) || started.elapsed() > TIME_LIMIT;
+    let mut gathered = Gathered::default();
     let mut oversize = UnifiedLogData {
         header: Vec::new(),
         catalog_data: Vec::new(),
@@ -86,24 +150,14 @@ pub fn processes(archive: &Path, cancel: &AtomicBool) -> Summary {
         evidence: String::new(),
     };
     for mut file in provider.tracev3_files() {
-        if cancel.load(Ordering::Relaxed)
-            || started.elapsed() > TIME_LIMIT
-            || summary.files >= MAX_FILES
-        {
+        if stopped() || summary.files >= MAX_FILES {
             summary.complete = false;
             break;
         }
-        let mut data = Vec::new();
-        if file
-            .reader()
-            .take(MAX_TRACE_FILE + 1)
-            .read_to_end(&mut data)
-            .is_err()
-            || data.len() as u64 > MAX_TRACE_FILE
-        {
+        let Some(data) = read_trace(&mut file) else {
             summary.complete = false;
             continue;
-        }
+        };
         summary.files += 1;
         let chunks = UnifiedLogIterator {
             data,
@@ -114,64 +168,14 @@ pub fn processes(archive: &Path, cancel: &AtomicBool) -> Summary {
         // and a panic only stops reading this archive.
         let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             for mut chunk in chunks {
-                if cancel.load(Ordering::Relaxed) || started.elapsed() > TIME_LIMIT {
+                if stopped() {
                     return false;
                 }
                 chunk.oversize.append(&mut oversize.oversize);
                 let (entries, _) = build_log(&chunk, &provider, &cache, &timesync, false);
-                for entry in entries {
-                    summary.entries += 1;
-                    if entry.process.is_empty() || !entry.process.starts_with('/') {
-                        continue;
-                    }
-                    if entry.library.starts_with('/')
-                        && !system_library(&entry.library)
-                        && (libraries.contains_key(&entry.library)
-                            || libraries.len() < MAX_LIBRARIES)
-                    {
-                        let library =
-                            libraries
-                                .entry(entry.library.clone())
-                                .or_insert_with(|| Library {
-                                    path: crate::model::bounded(&entry.library, 1024),
-                                    processes: Vec::new(),
-                                    entries: 0,
-                                    first: entry.timestamp.clone(),
-                                    last: entry.timestamp.clone(),
-                                });
-                        library.entries += 1;
-                        if library.processes.len() < 5
-                            && !library.processes.contains(&entry.process)
-                        {
-                            library
-                                .processes
-                                .push(crate::model::bounded(&entry.process, 1024));
-                        }
-                        if entry.timestamp < library.first {
-                            library.first = entry.timestamp.clone();
-                        }
-                        if entry.timestamp > library.last {
-                            library.last = entry.timestamp.clone();
-                        }
-                    }
-                    if !seen.contains_key(&entry.process) && seen.len() >= MAX_PROCESSES {
-                        continue;
-                    }
-                    let process = seen
-                        .entry(entry.process.clone())
-                        .or_insert_with(|| Process {
-                            path: crate::model::bounded(&entry.process, 1024),
-                            first: entry.timestamp.clone(),
-                            last: entry.timestamp.clone(),
-                            entries: 0,
-                        });
-                    process.entries += 1;
-                    if entry.timestamp < process.first {
-                        process.first = entry.timestamp.clone();
-                    }
-                    if entry.timestamp > process.last {
-                        process.last = entry.timestamp.clone();
-                    }
+                summary.entries += entries.len() as u64;
+                for entry in entries.iter().filter(|e| e.process.starts_with('/')) {
+                    gathered.add(&entry.process, &entry.library, &entry.timestamp);
                 }
                 oversize.oversize = chunk.oversize;
             }
@@ -182,8 +186,8 @@ pub fn processes(archive: &Path, cancel: &AtomicBool) -> Summary {
             break;
         }
     }
-    summary.processes = seen.into_values().collect();
-    summary.libraries = libraries.into_values().collect();
+    summary.processes = gathered.processes.into_values().collect();
+    summary.libraries = gathered.libraries.into_values().collect();
     summary
 }
 

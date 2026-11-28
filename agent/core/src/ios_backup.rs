@@ -256,39 +256,67 @@ pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Repor
     let usage: Vec<DataUsage> = read(mvt, "datausage.json");
     let manifest: Vec<ManifestEntry> = read(mvt, "manifest.json");
     let attachments: Vec<Attachment> = read(mvt, "sms_attachments.json");
-    let room = |report: &Report| report.findings.len() < 500;
-    let mut signs = 0usize;
+    let unattributed = unattributed(&usage);
+    let mut signs = disguised_programs(&unattributed, &programs, report);
+    let messages = messages_entries(&manifest);
+    let emptied = emptied_folders(&messages);
+    let unknown: Vec<(i64, &str)> = unattributed
+        .iter()
+        .filter(|(name, _)| !programs.contains(name))
+        .flat_map(|(name, u)| u.times.iter().map(move |t| (*t, name.as_str())))
+        .collect();
+    signs += cleared_messages(&emptied, &crash_times(diagnostics), &unknown, report);
+    signs += packed_attachments(&attachments, &messages, backup, report);
+    if !usage.is_empty() || !manifest.is_empty() {
+        report.check(
+            "ios_backup_traces",
+            "completed",
+            &format!(
+                "{} programs that used the network checked for names imitating iOS programs; {} attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; {} attachments checked for documents disguised as images and Wallet passes holding WebP images. {signs} sign(s) of how spyware has worked.",
+                unattributed.len(),
+                emptied.len(),
+                attachments.len()
+            ),
+        );
+    }
+}
 
-    // Programs iOS attributes to no service, by name.
-    let mut unattributed: BTreeMap<String, Usage> = BTreeMap::new();
-    for row in &usage {
-        let Some(name) = row
-            .proc_name
-            .as_deref()
-            .and_then(|n| n.split('/').next())
-            .map(str::trim)
-            .filter(|n| {
-                !n.is_empty() && !n.starts_with("MANIPULATED") && !n.starts_with("MISSING")
-            })
-        else {
+fn room(report: &Report) -> bool {
+    report.findings.len() < 500
+}
+/// The program a row of data usage is about, unless iOS attributes it to a
+/// service (`IMTransferAgent/com.apple.datausage.messages`) or MVT marks it.
+fn unattributed_name(row: &DataUsage) -> Option<&str> {
+    if row
+        .bundle_id
+        .as_deref()
+        .is_some_and(|b| !b.trim().is_empty())
+    {
+        return None;
+    }
+    row.proc_name
+        .as_deref()
+        .and_then(|n| n.split('/').next())
+        .map(str::trim)
+        .filter(|n| !n.is_empty() && !n.starts_with("MANIPULATED") && !n.starts_with("MISSING"))
+}
+/// Programs iOS attributes to no service, by name, with when they used the
+/// network and how much.
+fn unattributed(usage: &[DataUsage]) -> BTreeMap<String, Usage> {
+    let mut out: BTreeMap<String, Usage> = BTreeMap::new();
+    for row in usage {
+        let Some(name) = unattributed_name(row) else {
             continue;
         };
-        if row
-            .bundle_id
-            .as_deref()
-            .is_some_and(|b| !b.trim().is_empty())
-        {
+        if out.len() >= 5000 && !out.contains_key(name) {
             continue;
         }
-        if unattributed.len() >= 5000 && !unattributed.contains_key(name) {
-            continue;
-        }
-        let entry = unattributed.entry(bounded(name, 200)).or_default();
-        for when in [&row.first_isodate, &row.isodate, &row.live_isodate]
+        let entry = out.entry(bounded(name, 200)).or_default();
+        let times = [&row.first_isodate, &row.isodate, &row.live_isodate]
             .into_iter()
             .flatten()
-            .filter_map(|w| seconds(w))
-        {
+            .filter_map(|w| seconds(w));
+        for when in times {
             entry.first = Some(entry.first.map_or(when, |f| f.min(when)));
             entry.last = Some(entry.last.map_or(when, |l| l.max(when)));
             if entry.times.len() < 200 {
@@ -301,17 +329,22 @@ pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Repor
             .filter(|b| b.is_finite() && *b > 0.0)
             .sum::<f64>();
     }
-    let mut disguised: BTreeMap<&str, &str> = BTreeMap::new();
-    for name in unattributed.keys() {
-        if let Some(real) = programs.imitated(name) {
-            disguised.insert(name, real);
-        }
-    }
-    for (name, real) in &disguised {
+    out
+}
+/// Programs named like an iOS program without being one.
+fn disguised_programs(
+    unattributed: &BTreeMap<String, Usage>,
+    programs: &Programs,
+    report: &mut Report,
+) -> usize {
+    let mut signs = 0;
+    for (name, seen) in unattributed {
+        let Some(real) = programs.imitated(name) else {
+            continue;
+        };
         if !room(report) {
             break;
         }
-        let seen = &unattributed[*name];
         let span = match (seen.first.and_then(rfc3339), seen.last.and_then(rfc3339)) {
             (Some(a), Some(b)) => format!(" from {a} to {b}"),
             _ => String::new(),
@@ -333,18 +366,24 @@ pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Repor
         item.subject = Some(bounded(&format!("process {name}"), 300));
         report.findings.push(item);
     }
-
-    // Attachment folders of Messages emptied, and when.
-    let attachments_root = "Library/SMS/Attachments/";
-    let messages: Vec<&ManifestEntry> = manifest
+    signs
+}
+const ATTACHMENTS: &str = "Library/SMS/Attachments/";
+/// The backup's entries under the attachment folders of Messages.
+fn messages_entries(manifest: &[ManifestEntry]) -> Vec<&ManifestEntry> {
+    manifest
         .iter()
         .filter(|e| e.domain.as_deref() == Some("MediaDomain"))
         .filter(|e| {
             e.relative_path
                 .as_deref()
-                .is_some_and(|p| p.starts_with(attachments_root))
+                .is_some_and(|p| p.starts_with(ATTACHMENTS))
         })
-        .collect();
+        .collect()
+}
+/// Attachment folders (the two levels Messages creates) that hold nothing,
+/// with when they last changed.
+fn emptied_folders<'a>(messages: &[&'a ManifestEntry]) -> Vec<(i64, &'a str)> {
     let occupied: BTreeSet<&str> = messages
         .iter()
         .filter(|e| e.flags != Some(2))
@@ -356,59 +395,63 @@ pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Repor
                 .map(move |(at, _)| &p[..at])
         })
         .collect();
-    let emptied: Vec<(i64, &str)> = messages
+    messages
         .iter()
         .filter(|e| e.flags == Some(2))
         .filter_map(|e| {
             let path = e.relative_path.as_deref()?;
-            let depth = path[attachments_root.len()..].split('/').count();
-            (depth <= 2 && !occupied.contains(path))
-                .then_some(())
-                .and_then(|_| Some((seconds(e.modified.as_deref()?)?, path)))
+            let shallow = path[ATTACHMENTS.len()..].split('/').count() <= 2;
+            let when = seconds(e.modified.as_deref()?)?;
+            (shallow && !occupied.contains(path)).then_some((when, path))
         })
-        .collect();
-    let crashes: Vec<(i64, String)> = crash_times(diagnostics);
-    let unknown_network: Vec<(i64, &str)> = unattributed
+        .collect()
+}
+/// What happened next to the emptying of a folder at `modified`: a crash of
+/// a messages service just before, an unknown program's network use.
+fn causes(modified: i64, crashes: &[(i64, String)], unknown: &[(i64, &str)]) -> BTreeSet<String> {
+    let after_crash = crashes
         .iter()
-        .filter(|(name, _)| !programs.contains(name))
-        .flat_map(|(name, u)| u.times.iter().map(move |t| (*t, name.as_str())))
-        .collect();
-    let mut cleared: BTreeMap<i64, (Vec<&str>, BTreeSet<String>)> = BTreeMap::new();
-    for (modified, path) in &emptied {
-        let after_crash = crashes
-            .iter()
-            .filter(|(at, _)| *modified >= at - 10 && *modified <= at + 180)
-            .map(|(_, name)| format!("{name}, which reads Messages, crashed just before"));
-        let before_unknown = unknown_network
-            .iter()
-            .filter(|(at, _)| *at >= modified - 30 && *at <= modified + 300)
-            .map(|(at, name)| {
-                format!(
-                    "{name}, a program iOS attributes to no service and does not have, used the network just {}",
-                    if at >= modified { "after" } else { "before" }
-                )
-            });
-        let causes: BTreeSet<String> = after_crash.chain(before_unknown).take(5).collect();
-        if causes.is_empty() {
+        .filter(|(at, _)| modified >= at - 10 && modified <= at + 180)
+        .map(|(_, name)| format!("{name}, which reads Messages, crashed just before"));
+    let near_unknown = unknown
+        .iter()
+        .filter(|(at, _)| *at >= modified - 30 && *at <= modified + 300)
+        .map(|(at, name)| {
+            format!(
+                "{name}, a program iOS attributes to no service and does not have, used the network just {}",
+                if *at >= modified { "after" } else { "before" }
+            )
+        });
+    after_crash.chain(near_unknown).take(5).collect()
+}
+/// Attachment folders emptied next to a crash of a messages service or the
+/// network use of an unknown program, one finding per ten minutes.
+fn cleared_messages(
+    emptied: &[(i64, &str)],
+    crashes: &[(i64, String)],
+    unknown: &[(i64, &str)],
+    report: &mut Report,
+) -> usize {
+    let mut cleared: BTreeMap<i64, (i64, Vec<&str>, BTreeSet<String>)> = BTreeMap::new();
+    for (modified, path) in emptied {
+        let found = causes(*modified, crashes, unknown);
+        if found.is_empty() {
             continue;
         }
         let entry = cleared
             .entry(*modified - modified.rem_euclid(600))
-            .or_default();
-        if entry.0.len() < 5 {
-            entry.0.push(path);
+            .or_insert((*modified, Vec::new(), BTreeSet::new()));
+        entry.0 = entry.0.min(*modified);
+        if entry.1.len() < 5 {
+            entry.1.push(path);
         }
-        entry.1.extend(causes);
+        entry.2.extend(found);
     }
-    for (bucket, (paths, causes)) in cleared.iter().take(10) {
+    let mut signs = 0;
+    for (when, paths, found) in cleared.values().take(10) {
         if !room(report) {
             break;
         }
-        let when = paths
-            .iter()
-            .filter_map(|p| emptied.iter().find(|(_, q)| q == p).map(|(t, _)| *t))
-            .min()
-            .unwrap_or(*bucket);
         signs += 1;
         report.findings.push(finding(
             "enigm.heuristic.ios_messages_cleared",
@@ -417,83 +460,80 @@ pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Repor
             "medium",
             &format!(
                 "Attachment folders of Messages were emptied on {} ({}): {}",
-                rfc3339(when).unwrap_or_default(),
+                rfc3339(*when).unwrap_or_default(),
                 paths.join(", "),
-                causes.iter().cloned().collect::<Vec<_>>().join("; ")
+                found.iter().cloned().collect::<Vec<_>>().join("; ")
             ),
-            rfc3339(when),
+            rfc3339(*when),
             "Review point: zero-click attacks delete the message that carried them, which empties these folders seconds after the service that read it crashed (NICKNAME) or before their program used the network (Operation Triangulation). Deleting a conversation also empties them.",
             "If you did not delete messages then, keep the phone as it is, preserve the report and ask an expert to review it. Turning on Lockdown Mode blocks most attachments that such attacks use.",
         ));
     }
-
-    // Attachments packed the way exploits are.
+    signs
+}
+/// The file in the backup that holds an attachment of Messages.
+fn attachment_file(
+    backup: &Path,
+    files: &BTreeMap<&str, &str>,
+    relative: &str,
+) -> Option<std::path::PathBuf> {
+    let id = files
+        .get(relative)
+        .filter(|id| id.len() == 40 && id.bytes().all(|c| c.is_ascii_hexdigit()))?;
+    Some(backup.join(&id[..2]).join(id))
+}
+/// Attachments packed the way exploits are.
+fn packed_attachments(
+    attachments: &[Attachment],
+    messages: &[&ManifestEntry],
+    backup: &Path,
+    report: &mut Report,
+) -> usize {
     let files: BTreeMap<&str, &str> = messages
         .iter()
         .filter(|e| e.flags == Some(1))
         .filter_map(|e| Some((e.relative_path.as_deref()?, e.file_id.as_deref()?)))
         .collect();
-    let mut packed = 0usize;
+    let mut signs = 0;
     for attachment in attachments.iter().take(MAX_RECORDS) {
-        if !room(report) || packed >= 20 {
+        if !room(report) || signs >= 20 {
             break;
         }
-        let Some(name) = attachment.filename.as_deref() else {
+        let Some(relative) = attachment.filename.as_deref().map(|name| {
+            name.trim_start_matches("~/")
+                .trim_start_matches("/var/mobile/")
+                .trim_start_matches("/private/var/mobile/")
+        }) else {
             continue;
         };
-        let relative = name
-            .trim_start_matches("~/")
-            .trim_start_matches("/var/mobile/")
-            .trim_start_matches("/private/var/mobile/");
-        let Some(id) = files
-            .get(relative)
-            .filter(|id| id.len() == 40 && id.bytes().all(|c| c.is_ascii_hexdigit()))
+        let Some(what) =
+            attachment_file(backup, &files, relative).and_then(|f| disguise(&f, relative))
         else {
             continue;
         };
-        let file = backup.join(&id[..2]).join(id);
-        let Some(what) = disguise(&file, relative) else {
-            continue;
-        };
-        packed += 1;
         signs += 1;
-        let received = attachment.direction.as_deref() == Some("received");
         let when = attachment
             .isodate
             .as_deref()
             .and_then(seconds)
             .and_then(rfc3339);
+        let received = match (attachment.direction.as_deref(), when.as_deref()) {
+            (Some("received"), Some(w)) => format!("; received on {w}"),
+            (Some("received"), None) => "; received".into(),
+            _ => String::new(),
+        };
         report.findings.push(finding(
             "enigm.behavior.ios_disguised_attachment",
             "ios_disguised_attachment",
             "high",
             "medium",
-            &format!(
-                "{}: {what}{}",
-                relative.rsplit('/').next().unwrap_or(relative),
-                if received {
-                    when.as_deref().map(|w| format!("; received on {w}")).unwrap_or_else(|| "; received".into())
-                } else {
-                    String::new()
-                }
-            ),
+            &format!("{}: {what}{received}", relative.rsplit('/').next().unwrap_or(relative)),
             when,
             "Behavioural detection: no published indicator names this file. Messages attachments are never packed this way by Apple's apps; FORCEDENTRY sent PDF files named as GIF images and BLASTPASS sent Wallet passes holding WebP images, so that iOS read them with a vulnerable decoder.",
             "Do not delete the message or reset the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. Turning on Lockdown Mode blocks such attachments.",
         ));
     }
-    if !usage.is_empty() || !manifest.is_empty() {
-        report.check(
-            "ios_backup_traces",
-            "completed",
-            &format!(
-                "{} programs that used the network checked for names imitating iOS programs; {} attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; {} attachments checked for documents disguised as images and Wallet passes holding WebP images. {signs} sign(s) of how spyware has worked.",
-                unattributed.len(),
-                emptied.len(),
-                attachments.len()
-            ),
-        );
-    }
+    signs
 }
 
 /// Crashes of the messages services in the crash reports, with their time.

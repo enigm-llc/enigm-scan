@@ -70,10 +70,11 @@ export function sharedInfrastructure() {
       const [net, bits] = cidr.split("/");
       ips.addSubnet(net, Number(bits), isIP(net) === 6 ? "ipv6" : "ipv4");
     }
-  return (kind, value) =>
-    kind === "ip"
-      ? ips.check(value, isIP(value) === 6 ? "ipv6" : "ipv4")
-      : kind === "domain" && shared.domains.includes(value);
+  return (kind, value) => {
+    if (kind === "ip")
+      return ips.check(value, isIP(value) === 6 ? "ipv6" : "ipv4");
+    return kind === "domain" && shared.domains.includes(value);
+  };
 }
 
 const PATTERNS = {
@@ -120,7 +121,7 @@ export function writeBundle({
     for (const { kind, value } of [...unique.values()].sort((a, b) =>
       `${a.kind}${a.value}`.localeCompare(`${b.kind}${b.value}`, "en"),
     )) {
-      const id = `indicator--${uuid(`${family.key}:${kind}:${value}`)}`;
+      const id = "indicator--" + uuid([family.key, kind, value].join(":"));
       objects.push(
         {
           type: "indicator",
@@ -138,7 +139,7 @@ export function writeBundle({
         {
           type: "relationship",
           spec_version: "2.1",
-          id: `relationship--${uuid(`${id}:${malwareId}`)}`,
+          id: "relationship--" + uuid([id, malwareId].join(":")),
           created,
           modified: created,
           relationship_type: "indicates",
@@ -153,7 +154,7 @@ export function writeBundle({
     JSON.stringify(
       {
         type: "bundle",
-        id: `bundle--${uuid(`${repository}@${commit}`)}`,
+        id: "bundle--" + uuid([repository, commit].join("@")),
         objects,
       },
       null,

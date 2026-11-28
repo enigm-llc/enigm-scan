@@ -270,30 +270,7 @@ impl VerifiedRules {
         now: i64,
         minimum_version: u64,
     ) -> Result<Self, String> {
-        if bytes.len() > MAX_BUNDLE {
-            return Err("rules_too_large".into());
-        }
-        let envelope: Envelope =
-            serde_json::from_slice(bytes).map_err(|_| "invalid_rules_envelope")?;
-        let payload = STANDARD
-            .decode(envelope.payload)
-            .map_err(|_| "invalid_rules_payload")?;
-        let signature = STANDARD
-            .decode(envelope.signature)
-            .map_err(|_| "invalid_rules_signature")?;
-        let (keys, rest) = keys.as_chunks::<32>();
-        if keys.is_empty() || !rest.is_empty() || keys.len() > 8 {
-            return Err("invalid_trust_key".into());
-        }
-        let signature = Signature::from_slice(&signature).map_err(|_| "invalid_rules_signature")?;
-        let mut trusted = false;
-        for key in keys {
-            let key = VerifyingKey::from_bytes(key).map_err(|_| "invalid_trust_key")?;
-            trusted |= key.verify_strict(&payload, &signature).is_ok();
-        }
-        if !trusted {
-            return Err("untrusted_rules".into());
-        }
+        let payload = authenticated(bytes, keys)?;
         let bundle: Bundle =
             serde_json::from_slice(&payload).map_err(|_| "invalid_rules_schema")?;
         // Schema 3 adds indicator kinds; a release publishes both, and an
@@ -317,91 +294,17 @@ impl VerifiedRules {
         let mut ids = HashSet::new();
         let mut index: HashMap<(Kind, String), Vec<usize>> = HashMap::new();
         for (i, r) in bundle.rules.iter().enumerate() {
-            if r.id.is_empty()
-                || r.id.len() > 100
-                || !r
-                    .id
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c))
-                || !ids.insert(&r.id)
-            {
+            if !ids.insert(&r.id) {
                 return Err("rules_id_invalid".into());
             }
-            let source = url::Url::parse(&r.source).map_err(|_| "rules_source_invalid")?;
-            if source.scheme() != "https"
-                || r.source.len() > 1800
-                || source.host_str().is_none()
-                || !source.username().is_empty()
-                || source.password().is_some()
-                || r.published.is_empty()
-                || r.published.len() > 100
-            {
-                return Err("rules_source_invalid".into());
-            }
-            let normalized = normalize(&r.kind, &r.value).ok_or("rules_value_invalid")?;
-            if normalized != r.value {
-                return Err("rules_value_not_canonical".into());
-            }
+            let normalized = check_rule(r)?;
             index
                 .entry((r.kind.clone(), normalized))
                 .or_default()
                 .push(i);
         }
-        if bundle.schema_version < 3 && !bundle.official_apps.is_empty()
-            || bundle.official_apps.len() > 500
-        {
-            return Err("rules_official_apps_invalid".into());
-        }
-        let mut apps = HashSet::new();
-        for app in &bundle.official_apps {
-            let source = url::Url::parse(&app.source).map_err(|_| "rules_official_apps_invalid")?;
-            if normalize(&Kind::AppId, &app.app_id).as_deref() != Some(app.app_id.as_str())
-                || !apps.insert(&app.app_id)
-                || app.name.is_empty()
-                || !plain(&app.name, 60)
-                || app.cert_sha256.is_empty()
-                || app.cert_sha256.len() > 8
-                || app
-                    .cert_sha256
-                    .iter()
-                    .any(|c| normalize(&Kind::Sha256, c).as_deref() != Some(c.as_str()))
-                || source.scheme() != "https"
-                || source.host_str().is_none()
-                || app.source.len() > 500
-                || app.checked.len() != 10
-            {
-                return Err("rules_official_apps_invalid".into());
-            }
-        }
-        if let Some(updates) = &bundle.platform_updates {
-            let version_ok = |v: &str| {
-                !v.is_empty()
-                    && v.len() <= 16
-                    && v.split('.').count() <= 4
-                    && v.split('.')
-                        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
-            };
-            let cve_ok = |c: &ExploitedCve| {
-                is_date(&c.added)
-                    && c.cve.len() <= 20
-                    && c.cve.starts_with("CVE-")
-                    && c.cve[4..].bytes().all(|b| b.is_ascii_digit() || b == b'-')
-            };
-            if bundle.schema_version < 3
-                || !is_date(&updates.checked)
-                || !is_date(&updates.android.latest_patch)
-                || updates.ios.len() > 2000
-                || updates.exploited.ios.len() + updates.exploited.android.len() > 10000
-                || !updates
-                    .ios
-                    .iter()
-                    .all(|r| version_ok(&r.version) && is_date(&r.date))
-                || !updates.exploited.ios.iter().all(cve_ok)
-                || !updates.exploited.android.iter().all(cve_ok)
-            {
-                return Err("rules_platform_updates_invalid".into());
-            }
-        }
+        check_official_apps(&bundle)?;
+        check_platform_updates(&bundle)?;
         Ok(Self { bundle, index })
     }
     /// Security releases and exploited vulnerabilities of phone systems.
@@ -549,6 +452,124 @@ pub fn normalize(kind: &Kind, value: &str) -> Option<String> {
         }
     }
 }
+/// The payload of a release whose signature matches one of the trusted keys.
+fn authenticated(bytes: &[u8], keys: &[u8]) -> Result<Vec<u8>, String> {
+    if bytes.len() > MAX_BUNDLE {
+        return Err("rules_too_large".into());
+    }
+    let envelope: Envelope = serde_json::from_slice(bytes).map_err(|_| "invalid_rules_envelope")?;
+    let payload = STANDARD
+        .decode(envelope.payload)
+        .map_err(|_| "invalid_rules_payload")?;
+    let signature = STANDARD
+        .decode(envelope.signature)
+        .map_err(|_| "invalid_rules_signature")?;
+    let (keys, rest) = keys.as_chunks::<32>();
+    if keys.is_empty() || !rest.is_empty() || keys.len() > 8 {
+        return Err("invalid_trust_key".into());
+    }
+    let signature = Signature::from_slice(&signature).map_err(|_| "invalid_rules_signature")?;
+    let mut trusted = false;
+    for key in keys {
+        let key = VerifyingKey::from_bytes(key).map_err(|_| "invalid_trust_key")?;
+        trusted |= key.verify_strict(&payload, &signature).is_ok();
+    }
+    if !trusted {
+        return Err("untrusted_rules".into());
+    }
+    Ok(payload)
+}
+/// One rule's identifier, source and value; returns the value in its
+/// canonical form.
+fn check_rule(r: &Rule) -> Result<String, String> {
+    if r.id.is_empty()
+        || r.id.len() > 100
+        || !r
+            .id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c))
+    {
+        return Err("rules_id_invalid".into());
+    }
+    let source = url::Url::parse(&r.source).map_err(|_| "rules_source_invalid")?;
+    if source.scheme() != "https"
+        || r.source.len() > 1800
+        || source.host_str().is_none()
+        || !source.username().is_empty()
+        || source.password().is_some()
+        || r.published.is_empty()
+        || r.published.len() > 100
+    {
+        return Err("rules_source_invalid".into());
+    }
+    let normalized = normalize(&r.kind, &r.value).ok_or("rules_value_invalid")?;
+    if normalized != r.value {
+        return Err("rules_value_not_canonical".into());
+    }
+    Ok(normalized)
+}
+fn check_official_apps(bundle: &Bundle) -> Result<(), String> {
+    if bundle.schema_version < 3 && !bundle.official_apps.is_empty()
+        || bundle.official_apps.len() > 500
+    {
+        return Err("rules_official_apps_invalid".into());
+    }
+    let mut apps = HashSet::new();
+    for app in &bundle.official_apps {
+        let source = url::Url::parse(&app.source).map_err(|_| "rules_official_apps_invalid")?;
+        if normalize(&Kind::AppId, &app.app_id).as_deref() != Some(app.app_id.as_str())
+            || !apps.insert(&app.app_id)
+            || app.name.is_empty()
+            || !plain(&app.name, 60)
+            || app.cert_sha256.is_empty()
+            || app.cert_sha256.len() > 8
+            || app
+                .cert_sha256
+                .iter()
+                .any(|c| normalize(&Kind::Sha256, c).as_deref() != Some(c.as_str()))
+            || source.scheme() != "https"
+            || source.host_str().is_none()
+            || app.source.len() > 500
+            || app.checked.len() != 10
+        {
+            return Err("rules_official_apps_invalid".into());
+        }
+    }
+    Ok(())
+}
+fn check_platform_updates(bundle: &Bundle) -> Result<(), String> {
+    if let Some(updates) = &bundle.platform_updates {
+        let version_ok = |v: &str| {
+            !v.is_empty()
+                && v.len() <= 16
+                && v.split('.').count() <= 4
+                && v.split('.')
+                    .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+        };
+        let cve_ok = |c: &ExploitedCve| {
+            is_date(&c.added)
+                && c.cve.len() <= 20
+                && c.cve.starts_with("CVE-")
+                && c.cve[4..].bytes().all(|b| b.is_ascii_digit() || b == b'-')
+        };
+        if bundle.schema_version < 3
+            || !is_date(&updates.checked)
+            || !is_date(&updates.android.latest_patch)
+            || updates.ios.len() > 2000
+            || updates.exploited.ios.len() + updates.exploited.android.len() > 10000
+            || !updates
+                .ios
+                .iter()
+                .all(|r| version_ok(&r.version) && is_date(&r.date))
+            || !updates.exploited.ios.iter().all(cve_ok)
+            || !updates.exploited.android.iter().all(cve_ok)
+        {
+            return Err("rules_platform_updates_invalid".into());
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;

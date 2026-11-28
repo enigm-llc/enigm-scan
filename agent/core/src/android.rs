@@ -567,66 +567,116 @@ fn heuristic(
     }
 }
 
+/// One app against the signed indicators: its identifier, its APKs and its
+/// signing certificates; and whether its copy was rebuilt by someone else.
+fn inspect_package(
+    matches: &mut Matches,
+    package: &Package,
+    rules: &VerifiedRules,
+    report: &mut Report,
+) {
+    let from = report.findings.len();
+    matches.inspect(
+        report,
+        Kind::AppId,
+        &package.id,
+        &format!("installed app {}", package.id),
+        None,
+    );
+    if let Some(hash) = &package.sha256 {
+        matches.inspect(
+            report,
+            Kind::Sha256,
+            hash,
+            &format!("APK of {}", package.id),
+            None,
+        );
+    }
+    for hash in &package.split_sha256 {
+        matches.inspect(
+            report,
+            Kind::Sha256,
+            hash,
+            &format!("APK of {} (split part)", package.id),
+            None,
+        );
+    }
+    let artifact = format!("signing certificate of {}", package.id);
+    for cert in &package.cert_sha256 {
+        matches.inspect(report, Kind::AppCertSha256, cert, &artifact, None);
+    }
+    for cert in &package.cert_sha1 {
+        matches.inspect(report, Kind::AppCertSha1, cert, &artifact, None);
+    }
+    repackaged(package, rules, report);
+    crate::model::about(report, from, &format!("app {}", package.id));
+}
+/// The private DNS server the phone uses: an indicator, or a name imitating
+/// a known brand.
+fn inspect_private_dns(matches: &mut Matches, host: &str, report: &mut Report) {
+    matches.inspect(report, Kind::Domain, host, "private DNS server", None);
+    let Some(found) = crate::links::assess_in(host, crate::links::Context::Browsing) else {
+        return;
+    };
+    if report.findings.len() < 500 {
+        report.findings.push(heuristic(
+            "private_dns_lookalike",
+            "android_private_dns",
+            "high",
+            &format!("Private DNS uses {host}: {}", found.reason),
+            "A private DNS server sees every address the phone looks up and can redirect it. A server imitating a known brand is not a normal choice.",
+            "If you did not set it, switch Private DNS to automatic and have the phone reviewed by an expert.",
+        ));
+    }
+}
+/// The check of the signing certificates read from APKs of apps from
+/// outside the stores.
+fn certificates_check(inventory: &Inventory, report: &mut Report) {
+    if inventory.certificates_status.is_empty() {
+        return;
+    }
+    // "skipped": no app came from outside the stores, so there was nothing
+    // to read. Coverage is complete, not reduced.
+    if inventory.certificates_status == "skipped" {
+        report.check(
+            "android_app_certificates",
+            "completed",
+            "No app was installed from outside the stores, so there was no signing certificate to read. Store and pre-installed apps are not read.",
+        );
+        return;
+    }
+    let read = inventory
+        .packages
+        .iter()
+        .filter(|p| !p.cert_sha256.is_empty())
+        .count();
+    report.check(
+        "android_app_certificates",
+        &inventory.certificates_status,
+        &format!(
+            "Signing certificates of {read} apps from outside the stores read from their APK and compared with known spyware and stalkerware certificates and with the certificates developers publish. Store and pre-installed apps were not read."
+        ),
+    );
+}
+
 /// Match the inventory against the signed indicators and record coverage.
 /// Indicator matches become findings; review points use `enigm.heuristic.*`.
 pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report) {
     let mut matches = Matches::new(rules);
-    let mut hashed = 0;
     for package in inventory.packages.iter().take(MAX_PACKAGES) {
-        let from = report.findings.len();
-        matches.inspect(
-            report,
-            Kind::AppId,
-            &package.id,
-            &format!("installed app {}", package.id),
-            None,
-        );
-        if let Some(hash) = &package.sha256 {
-            hashed += 1;
-            matches.inspect(
-                report,
-                Kind::Sha256,
-                hash,
-                &format!("APK of {}", package.id),
-                None,
-            );
-        }
-        for hash in &package.split_sha256 {
-            matches.inspect(
-                report,
-                Kind::Sha256,
-                hash,
-                &format!("APK of {} (split part)", package.id),
-                None,
-            );
-        }
-        let artifact = format!("signing certificate of {}", package.id);
-        for cert in &package.cert_sha256 {
-            matches.inspect(report, Kind::AppCertSha256, cert, &artifact, None);
-        }
-        for cert in &package.cert_sha1 {
-            matches.inspect(report, Kind::AppCertSha1, cert, &artifact, None);
-        }
-        repackaged(package, rules, report);
-        crate::model::about(report, from, &format!("app {}", package.id));
+        inspect_package(&mut matches, package, rules, report);
     }
+    let hashed = inventory
+        .packages
+        .iter()
+        .take(MAX_PACKAGES)
+        .filter(|p| p.sha256.is_some())
+        .count();
     for address in inventory.remote_addresses.iter().take(MAX_CONNECTIONS) {
         matches.inspect(report, Kind::Ip, address, "open network connection", None);
     }
     if let Some(host) = &inventory.private_dns_host {
-        matches.inspect(report, Kind::Domain, host, "private DNS server", None);
-        if let Some(found) = crate::links::assess_in(host, crate::links::Context::Browsing) {
-            if report.findings.len() < 500 {
-                report.findings.push(heuristic(
-                    "private_dns_lookalike",
-                    "android_private_dns",
-                    "high",
-                    &format!("Private DNS uses {host}: {}", found.reason),
-                    "A private DNS server sees every address the phone looks up and can redirect it. A server imitating a known brand is not a normal choice.",
-                    "If you did not set it, switch Private DNS to automatic and have the phone reviewed by an expert.",
-                ));
-            }
-        }
+        inspect_private_dns(&mut matches, host, report);
     }
     if let Some(proxy) = inventory.proxy() {
         let host = proxy.rsplit_once(':').map(|(h, _)| h).unwrap_or(proxy);
@@ -646,30 +696,7 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
             inventory.packages.len(), third_party.len(), hashed
         ),
     );
-    if !inventory.certificates_status.is_empty() {
-        let read = inventory
-            .packages
-            .iter()
-            .filter(|p| !p.cert_sha256.is_empty())
-            .count();
-        // "skipped": no app came from outside the stores, so there was
-        // nothing to read. Coverage is complete, not reduced.
-        if inventory.certificates_status == "skipped" {
-            report.check(
-                "android_app_certificates",
-                "completed",
-                "No app was installed from outside the stores, so there was no signing certificate to read. Store and pre-installed apps are not read.",
-            );
-        } else {
-            report.check(
-                "android_app_certificates",
-                &inventory.certificates_status,
-                &format!(
-                    "Signing certificates of {read} apps from outside the stores read from their APK and compared with known spyware and stalkerware certificates and with the certificates developers publish. Store and pre-installed apps were not read."
-                ),
-            );
-        }
-    }
+    certificates_check(inventory, report);
     report.check(
         "android_network_snapshot",
         &inventory.network_status,
