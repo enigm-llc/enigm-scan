@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { clock } from "../shared/clock";
 import { FolderOpen, LoaderCircle } from "lucide-react";
 import {
   native,
@@ -14,7 +15,7 @@ import { productCopy } from "../shared/i18n/product";
 import type { Language, Copy } from "../shared/i18n/i18n";
 import { DeviceIcon } from "./Brand";
 import { PhoneStage, type PhoneScreen } from "./PhoneStage";
-import { toast } from "../desktop/toast";
+import { dismissErrors, toast } from "../desktop/toast";
 import { Notice } from "./Notice";
 import { flowCopy } from "../shared/i18n/flow";
 import { ScanProgress } from "./ScanProgress";
@@ -373,6 +374,8 @@ export function Scanner({
   async function find(platform: "auto" | "ios" | "android" = "auto") {
     if (lock.current || !consent) return;
     lock.current = true;
+    // Searching again: the last error has done its job.
+    dismissErrors();
     setSearchRound((round) => round + 1);
     setFinding(true);
     setSelected(null);
@@ -405,6 +408,7 @@ export function Scanner({
     setDiscoveryError(null);
     if (lock.current) return;
     lock.current = true;
+    dismissErrors();
     setStarting(true);
     setError(false);
     const secret = device === "ios" && encrypted ? password : null;
@@ -507,10 +511,7 @@ export function Scanner({
       total / 1000,
       Math.max(0, Math.ceil((start + total - now) / 1000)),
     );
-    return a.waitLeft.replace(
-      "{t}",
-      `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`,
-    );
+    return a.waitLeft.replace("{t}", clock(seconds));
   };
   // An iPhone is ready once it trusts this computer.
   const ready =
@@ -684,17 +685,18 @@ export function Scanner({
               <button
                 className="quiet-action retry-scan"
                 disabled={starting || !consent}
-                onClick={() =>
-                  iphoneUsb && !encrypted
-                    ? // Paired again, then the ready step.
-                      setStatus({
-                        phase: "ready",
-                        artifacts: 0,
-                        error: null,
-                        report: null,
-                      })
-                    : void run()
-                }
+                onClick={() => {
+                  dismissErrors();
+                  if (iphoneUsb && !encrypted)
+                    // Paired again, then the ready step.
+                    setStatus({
+                      phase: "ready",
+                      artifacts: 0,
+                      error: null,
+                      report: null,
+                    });
+                  else void run();
+                }}
               >
                 {f.tryAgain}
               </button>

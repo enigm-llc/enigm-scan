@@ -9,7 +9,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { Toaster } from "./Toaster";
-import { clearToasts, toast } from "./toast";
+import { clearToasts, dismissErrors, toast } from "./toast";
 
 afterEach(() => {
   cleanup();
@@ -19,7 +19,7 @@ afterEach(() => {
 
 it("shows each message once, at most three, and lets them go on their own", () => {
   vi.useFakeTimers();
-  render(<Toaster />);
+  render(<Toaster closeLabel="Close" />);
   act(() => {
     toast.error("The phone was disconnected.");
     toast.error("The phone was disconnected.");
@@ -36,11 +36,29 @@ it("shows each message once, at most three, and lets them go on their own", () =
   expect(screen.queryByText("Report saved")).toBeNull();
 });
 
-it("announces errors as alerts and closes a message when it is clicked", () => {
-  render(<Toaster />);
+it("keeps an error on screen until its cross is clicked", () => {
+  vi.useFakeTimers();
+  render(<Toaster closeLabel="Close" />);
   act(() => toast.error("Something went wrong."));
   const alert = screen.getByRole("alert");
   expect(alert.className).toContain("is-error");
+  // Clicking the message itself, or waiting, does not take it away.
   fireEvent.click(alert);
+  act(() => {
+    vi.advanceTimersByTime(60_000);
+  });
+  expect(screen.getByRole("alert")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("clears the errors when the person acts again, and only them", () => {
+  render(<Toaster closeLabel="Close" />);
+  act(() => {
+    toast.error("The phone was disconnected.");
+    toast.info("Report saved");
+  });
+  act(() => dismissErrors());
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("Report saved")).toBeTruthy();
 });

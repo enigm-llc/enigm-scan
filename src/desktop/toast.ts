@@ -1,4 +1,8 @@
-/** A short message shown at the top of the app window. */
+/**
+ * A short message shown at the top of the app window. Information and
+ * success leave on their own; an error stays until the person closes it or
+ * acts again (see dismissErrors), so they know why the screen changed.
+ */
 export type ToastTone = "error" | "info" | "success";
 export type Toast = { id: number; tone: ToastTone; message: string };
 
@@ -32,10 +36,11 @@ function show(tone: ToastTone, message: string) {
   if (!text || toasts.some((toast) => toast.message === text)) return;
   const toast = { id: next++, tone, message: text };
   toasts = [...toasts, toast].slice(-MAX);
-  timers.set(
-    toast.id,
-    setTimeout(() => dismissToast(toast.id), duration(text)),
-  );
+  if (tone !== "error")
+    timers.set(
+      toast.id,
+      setTimeout(() => dismissToast(toast.id), duration(text)),
+    );
   publish();
 }
 
@@ -44,6 +49,12 @@ export const toast = {
   info: (message: string) => show("info", message),
   success: (message: string) => show("success", message),
 };
+
+/** Clears the errors on screen: the person is trying again. */
+export function dismissErrors() {
+  toasts = toasts.filter((toast) => toast.tone !== "error");
+  publish();
+}
 
 export function subscribeToasts(listener: Listener): () => void {
   listeners.add(listener);

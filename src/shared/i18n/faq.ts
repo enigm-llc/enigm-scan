@@ -28,7 +28,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "¿Cuánto tiempo tarda un análisis completo?",
-      "Depende sobre todo de cuántos datos tenga tu móvil y de la velocidad del cable. Un iPhone muy lleno puede tardar alrededor de una hora en copiarse y otra en analizarse; un móvil con poco contenido termina bastante antes. Durante todo el proceso ves el progreso real que informa el propio móvil y una estimación del tiempo restante. Puedes seguir usando el ordenador mientras tanto y cancelar en cualquier momento; solo procura no desconectar el móvil hasta que termine la copia.",
+      "Depende sobre todo de cuántos datos tenga tu móvil y de la velocidad del cable. Un iPhone muy lleno puede tardar alrededor de una hora en copiarse y unos minutos más en analizarse; un móvil con poco contenido termina bastante antes. Durante todo el proceso ves el progreso real que informa el propio móvil y el tiempo que lleva el análisis. Puedes seguir usando el ordenador mientras tanto y cancelar en cualquier momento; solo procura no desconectar el móvil hasta que termine la copia.",
     ],
     [
       "¿Por qué el iPhone me pide «Confiar», mi código o una contraseña de copia?",
@@ -101,7 +101,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "How long does a full scan take?",
-      "It mainly depends on how much data your phone holds and on the cable’s speed. A very full iPhone can take about an hour to copy and another to analyse; a phone with little content finishes much sooner. Throughout, you see the real progress reported by the phone itself and an estimate of the time left. You can keep using your computer meanwhile and cancel at any time; just try not to unplug the phone until the copy has finished.",
+      "It mainly depends on how much data your phone holds and on the cable’s speed. A very full iPhone can take about an hour to copy and a few more minutes to analyse; a phone with little content finishes much sooner. Throughout, you see the real progress reported by the phone itself and how long the scan has taken. You can keep using your computer meanwhile and cancel at any time; just try not to unplug the phone until the copy has finished.",
     ],
     [
       "Why does my iPhone ask for “Trust”, my passcode or a backup password?",
@@ -174,7 +174,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Combien de temps dure une analyse complète ?",
-      "Cela dépend surtout de la quantité de données du téléphone et de la vitesse du câble. Un iPhone très rempli peut prendre environ une heure à copier et une autre à analyser ; un téléphone peu rempli termine bien plus tôt. Pendant tout le processus, vous voyez la progression réelle indiquée par le téléphone et une estimation du temps restant. Vous pouvez continuer à utiliser l’ordinateur et annuler à tout moment ; évitez seulement de débrancher le téléphone avant la fin de la copie.",
+      "Cela dépend surtout de la quantité de données du téléphone et de la vitesse du câble. Un iPhone très rempli peut prendre environ une heure à copier et quelques minutes de plus à analyser ; un téléphone peu rempli termine bien plus tôt. Pendant tout le processus, vous voyez la progression réelle indiquée par le téléphone et le temps écoulé. Vous pouvez continuer à utiliser l’ordinateur et annuler à tout moment ; évitez seulement de débrancher le téléphone avant la fin de la copie.",
     ],
     [
       "Pourquoi mon iPhone demande-t-il « Se fier », mon code ou un mot de passe de sauvegarde ?",
@@ -247,7 +247,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Wie lange dauert eine vollständige Analyse?",
-      "Das hängt vor allem von der Datenmenge auf dem Smartphone und der Geschwindigkeit des Kabels ab. Ein sehr volles iPhone kann etwa eine Stunde zum Kopieren und eine weitere zur Analyse brauchen; ein Smartphone mit wenig Inhalt ist deutlich schneller fertig. Während des ganzen Vorgangs sehen Sie den echten Fortschritt, den das Smartphone meldet, und eine Schätzung der Restzeit. Sie können den Computer weiter nutzen und jederzeit abbrechen; ziehen Sie das Smartphone nur nicht ab, bevor die Kopie fertig ist.",
+      "Das hängt vor allem von der Datenmenge auf dem Smartphone und der Geschwindigkeit des Kabels ab. Ein sehr volles iPhone kann etwa eine Stunde zum Kopieren und einige Minuten mehr zur Analyse brauchen; ein Smartphone mit wenig Inhalt ist deutlich schneller fertig. Während des ganzen Vorgangs sehen Sie den echten Fortschritt, den das Smartphone meldet, und die bisher vergangene Zeit. Sie können den Computer weiter nutzen und jederzeit abbrechen; ziehen Sie das Smartphone nur nicht ab, bevor die Kopie fertig ist.",
     ],
     [
       "Warum fragt mein iPhone nach „Vertrauen“, meinem Code oder einem Backup-Passwort?",
@@ -320,7 +320,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Quanto dura un’analisi completa?",
-      "Dipende soprattutto da quanti dati contiene il telefono e dalla velocità del cavo. Un iPhone molto pieno può richiedere circa un’ora per la copia e un’altra per l’analisi; un telefono con pochi contenuti finisce molto prima. Per tutto il processo vedi l’avanzamento reale comunicato dal telefono e una stima del tempo rimanente. Puoi continuare a usare il computer e annullare in qualsiasi momento; cerca solo di non scollegare il telefono prima che la copia sia finita.",
+      "Dipende soprattutto da quanti dati contiene il telefono e dalla velocità del cavo. Un iPhone molto pieno può richiedere circa un’ora per la copia e qualche minuto in più per l’analisi; un telefono con pochi contenuti finisce molto prima. Per tutto il processo vedi l’avanzamento reale comunicato dal telefono e il tempo trascorso. Puoi continuare a usare il computer e annullare in qualsiasi momento; cerca solo di non scollegare il telefono prima che la copia sia finita.",
     ],
     [
       "Perché l’iPhone chiede «Autorizza», il codice o una password del backup?",
@@ -393,7 +393,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Quanto tempo demora uma análise completa?",
-      "Depende sobretudo da quantidade de dados do telemóvel e da velocidade do cabo. Um iPhone muito cheio pode demorar cerca de uma hora a copiar e outra a analisar; um telemóvel com pouco conteúdo termina bastante antes. Durante todo o processo vê o progresso real indicado pelo próprio telemóvel e uma estimativa do tempo restante. Pode continuar a usar o computador e cancelar a qualquer momento; tente apenas não desligar o telemóvel até a cópia terminar.",
+      "Depende sobretudo da quantidade de dados do telemóvel e da velocidade do cabo. Um iPhone muito cheio pode demorar cerca de uma hora a copiar e mais alguns minutos a analisar; um telemóvel com pouco conteúdo termina bastante antes. Durante todo o processo vê o progresso real indicado pelo próprio telemóvel e o tempo decorrido. Pode continuar a usar o computador e cancelar a qualquer momento; tente apenas não desligar o telemóvel até a cópia terminar.",
     ],
     [
       "Porque é que o iPhone pede «Confiar», o código ou uma palavra-passe de cópia?",

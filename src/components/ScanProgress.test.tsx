@@ -540,3 +540,36 @@ it("adds a new figure last: the ones already shown keep their order", () => {
   expect(shown[1]).toBe(`30 % ${f.factPercent}`);
   expect(shown[2]).toMatch(new RegExp(`MB ${f.factCopied}$`));
 });
+it("counts the time in hours and minutes once a scan passes an hour", () => {
+  vi.useFakeTimers();
+  document.documentElement.lang = "es";
+  try {
+    render(
+      <ScanProgress
+        a={agentDictionaries.es}
+        t={dictionaries.es}
+        encrypted={false}
+        network={false}
+        onCancel={() => {}}
+        status={
+          {
+            phase: "acquiring",
+            artifacts: 0,
+            error: null,
+            report: null,
+            acquisition: { phase: "acquiring", percent: 40, storedBytes: 5e9 },
+          } as never
+        }
+      />,
+    );
+    act(() => vi.advanceTimersByTime(65 * 60 * 1000));
+    const text = document.body.textContent ?? "";
+    // Hours and minutes beside the phone, never "65 min".
+    expect(document.querySelector(".phone-facts")?.textContent).toContain(
+      "1 h 5 min",
+    );
+    expect(text).not.toMatch(/\b6[0-9] min/);
+  } finally {
+    vi.useRealTimers();
+  }
+});

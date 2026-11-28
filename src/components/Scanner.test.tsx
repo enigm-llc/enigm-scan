@@ -47,7 +47,7 @@ afterEach(() => {
 const mount = () =>
   render(
     <>
-      <Toaster />
+      <Toaster closeLabel="Close" />
       <Scanner language="en" t={dictionaries.en} onReport={vi.fn()} />
     </>,
   );
@@ -438,10 +438,13 @@ it("offers iPhone-only discovery after automatic discovery fails, preserving con
   const retry = await screen.findByRole("button", {
     name: "Retry with iPhone",
   });
-  // The explanation only, never the internal code.
+  // The explanation only, never the internal code, and it stays on screen.
   expect(screen.queryByText("adb_server_failed")).toBeNull();
+  expect(screen.getByRole("alert")).toBeTruthy();
   fireEvent.click(retry);
   await screen.findByRole("button", { name: "Start scan" });
+  // Trying again took the error away.
+  expect(screen.queryByRole("alert")).toBeNull();
   expect(native).toHaveBeenCalledWith("list_devices", {
     device: "ios",
     consent: true,

@@ -56,7 +56,10 @@
   for a folder to be copied onto one it made earlier in the backup, or when
   the copy is retried after an unanswered passcode prompt.
 - Failures show their explanation only: the diagnostic code under them is
-  gone.
+  gone. An error at the top of the window now stays, with a cross to close
+  it, until it is closed or the person searches, starts or retries, so it
+  says why the app went back to a step.
+- Countdowns show hours past an hour ("1:02:05", not "62:05").
 - MVT 2026.11.23.
 - The parsers of the data that comes from the phone are fuzzed; two damaged
   inputs that could stop the analysis (a malformed shutdown.log line, a
