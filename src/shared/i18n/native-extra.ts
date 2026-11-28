@@ -1330,6 +1330,91 @@ export const FRAGMENTS: Array<[string, T]> = [
       "instalada a partir de",
     ),
   ],
+  [
+    " (subdomain of ",
+    t(
+      " (subdominio de ",
+      " (subdomain of ",
+      " (sous-domaine de ",
+      " (Subdomain von ",
+      " (sottodominio di ",
+      " (subdomínio de ",
+    ),
+  ],
+  [
+    "background location",
+    t(
+      "ubicación en segundo plano",
+      "background location",
+      "localisation en arrière-plan",
+      "Standort im Hintergrund",
+      "posizione in background",
+      "localização em segundo plano",
+    ),
+  ],
+  [
+    "precise location",
+    t(
+      "ubicación precisa",
+      "precise location",
+      "localisation précise",
+      "genauer Standort",
+      "posizione precisa",
+      "localização precisa",
+    ),
+  ],
+  [
+    "drawing over other apps",
+    t(
+      "mostrarse sobre otras apps",
+      "drawing over other apps",
+      "affichage par-dessus d’autres applications",
+      "Einblenden über anderen Apps",
+      "visualizzazione sopra altre app",
+      "sobreposição a outras apps",
+    ),
+  ],
+  [
+    "call log",
+    t(
+      "registro de llamadas",
+      "call log",
+      "journal d’appels",
+      "Anrufliste",
+      "registro chiamate",
+      "registo de chamadas",
+    ),
+  ],
+  [
+    "microphone",
+    t("micrófono", "microphone", "micro", "Mikrofon", "microfono", "microfone"),
+  ],
+  [
+    ", camera",
+    t(
+      ", cámara",
+      ", camera",
+      ", caméra",
+      ", Kamera",
+      ", fotocamera",
+      ", câmara",
+    ),
+  ],
+  [
+    ": camera",
+    t(
+      ": cámara",
+      ": camera",
+      " : caméra",
+      ": Kamera",
+      ": fotocamera",
+      ": câmara",
+    ),
+  ],
+  [
+    "contacts",
+    t("contactos", "contacts", "contacts", "Kontakte", "contatti", "contactos"),
+  ],
 ];
 
 const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];

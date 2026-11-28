@@ -115,8 +115,18 @@ impl<'a> Matches<'a> {
         at: Option<String>,
     ) {
         if kind == Kind::Domain {
-            for (rule, parent) in self.rules.domain_matches(value) {
-                self.add_via(report, rule, artifact, value, at.clone(), parent.as_deref());
+            // The most specific publication only: an indicator for this very
+            // host wins over one for a parent domain, and a closer parent over
+            // a farther one, so one host never shows up as several findings.
+            let found = self.rules.domain_matches(value);
+            let closest = found
+                .iter()
+                .map(|(_, parent)| parent.as_ref().map_or(usize::MAX, String::len))
+                .max();
+            for (rule, parent) in found {
+                if Some(parent.as_ref().map_or(usize::MAX, String::len)) == closest {
+                    self.add_via(report, rule, artifact, value, at.clone(), parent.as_deref());
+                }
             }
             return;
         }

@@ -660,10 +660,26 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
     // Review points: never presented as infections.
     // Only apps installed from an APK file: other stores (F-Droid, work
     // profiles…) and updates of pre-installed apps are not review points.
+    // Apps with a finding of their own are not listed again here.
+    let reported: BTreeSet<String> = report
+        .findings
+        .iter()
+        .filter_map(|f| {
+            f.subject
+                .as_deref()?
+                .strip_prefix("app ")
+                .map(str::to_owned)
+        })
+        .collect();
     let sideloaded: Vec<&str> = inventory
         .packages
         .iter()
-        .filter(|p| sideloaded(p) && !described.contains(&p.id) && !inventory.enigm_app(&p.id))
+        .filter(|p| {
+            sideloaded(p)
+                && !described.contains(&p.id)
+                && !reported.contains(&p.id)
+                && !inventory.enigm_app(&p.id)
+        })
         .map(|p| p.id.as_str())
         .collect();
     if !sideloaded.is_empty() && report.findings.len() < 500 {
@@ -964,7 +980,7 @@ UID tag stats:\n\
         );
     }
     #[test]
-    fn signed_app_ids_and_hashes_are_detections_and_sideloading_is_only_a_review_point() {
+    fn signed_app_ids_and_hashes_are_detections_and_the_app_is_not_listed_again() {
         let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
         let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
         let release: serde_json::Value =
@@ -1019,9 +1035,9 @@ UID tag stats:\n\
             .iter()
             .filter(|f| f.rule == "enigm.heuristic.sideloaded")
             .collect();
-        assert_eq!(review.len(), 1);
-        assert_eq!(review[0].confidence, "low");
-        assert!(!review[0].evidence.contains("com.example.notes"));
+        // The sideloaded app already has its own detections: it is not
+        // listed again as a review point, and store apps never are.
+        assert!(review.is_empty(), "{review:?}");
         assert!(report
             .checks
             .iter()
