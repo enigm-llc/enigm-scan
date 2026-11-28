@@ -109,7 +109,12 @@ before the fork so the child only makes system calls between fork and exec.
 On macOS each engine starts through `sandbox-exec` with a profile written for
 its policy; programs it starts stay in the same sandbox. Where the system
 lacks them, engines run as before and the report's "Engine isolation" check
-says so. Windows does not confine engines yet.
+says so. On Windows MVT runs in an AppContainer with no capability: no
+network, and of the person's files only the scan folder, which the container
+is granted as soon as it is created (`agent/runtime/src/windows_container.rs`;
+a drive or a folder holding the profile is never granted). The iPhone
+transport and adb run outside it, as an AppContainer cannot reach the USB
+driver or Apple's mobile device service; the report says so.
 
 The portable package's self-check (`--portable-self-check`, run by CI on each
 platform) starts every engine once under its policy with a command that reads

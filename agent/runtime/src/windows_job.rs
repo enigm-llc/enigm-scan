@@ -1,5 +1,4 @@
 //! An owned Windows job terminates the entire engine tree when the scope ends.
-use std::{os::windows::io::AsRawHandle, process::Child};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HANDLE},
     System::JobObjects::{
@@ -10,15 +9,15 @@ use windows_sys::Win32::{
 };
 pub struct Job(HANDLE);
 impl Job {
-    pub fn attach(child: &mut Child) -> Result<Self, String> {
+    /// Puts the process in a job that ends its whole tree when dropped. On
+    /// failure the caller ends the process.
+    pub fn attach(process: HANDLE) -> Result<Self, String> {
         // SAFETY: every handle is checked before use and owned by the returned Job,
         // which closes it exactly once.
         // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
         unsafe {
             let handle = CreateJobObjectW(std::ptr::null(), std::ptr::null());
             if handle.is_null() {
-                let _ = child.kill();
-                let _ = child.wait();
                 return Err("engine_isolation_failed".into());
             }
             let job = Self(handle);
@@ -30,10 +29,8 @@ impl Job {
                 &limits as *const _ as *const _,
                 std::mem::size_of_val(&limits) as u32,
             ) == 0
-                || AssignProcessToJobObject(handle, child.as_raw_handle() as HANDLE) == 0
+                || AssignProcessToJobObject(handle, process) == 0
             {
-                let _ = child.kill();
-                let _ = child.wait();
                 return Err("engine_isolation_failed".into());
             }
             Ok(job)

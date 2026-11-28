@@ -37,6 +37,10 @@ pub struct Support {
 
 /// The report's account of how the engines ran: (status, detail).
 pub fn check() -> (&'static str, &'static str) {
+    #[cfg(windows)]
+    if support().files {
+        return ("completed", "MVT, which reads the phone's data, ran isolated: only its own files, the system's and this scan's private folder, and no network. The programs that copy the phone over USB ran with your account's permissions: an isolated program cannot reach the USB driver or Apple's device service.");
+    }
     match support() {
         Support { files: true, network: true } => ("completed", "The engines that read the phone's data ran confined: only their own files, the system's and this scan's private folder, and no network beyond what each needs."),
         Support { files: true, network: false } => ("completed", "The engines that read the phone's data ran confined to their own files, the system's and this scan's private folder; this system cannot limit their network access."),
@@ -49,9 +53,28 @@ pub use linux::{support, Prepared};
 #[cfg(target_os = "macos")]
 pub use macos::{profile, support};
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(windows)]
+pub fn support() -> Support {
+    let available = crate::windows_container::available();
+    Support {
+        files: available,
+        network: available,
+    }
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 pub fn support() -> Support {
     Support::default()
+}
+
+/// Readies a new scan folder for confined engines, before anything is
+/// written in it (Windows grants its container access once, inherited by
+/// every file the scan adds).
+pub fn prepare_workspace(path: &std::path::Path) {
+    #[cfg(windows)]
+    crate::windows_container::prepare_workspace(path);
+    #[cfg(not(windows))]
+    let _ = path;
 }
 
 #[cfg(target_os = "macos")]

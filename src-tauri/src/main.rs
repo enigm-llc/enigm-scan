@@ -719,6 +719,9 @@ fn start_scan(
             // Out of the computer's backups and search indexes before the
             // phone's data arrives.
             enigm_scan_runtime::session::keep_private(work.path());
+            // Confined engines may use it (a Windows container is granted it
+            // now, so every file the scan adds inherits the grant).
+            enigm_scan_runtime::confine::prepare_workspace(work.path());
             let acquired = request.usb_id.is_some();
             let target = if let Some(id) = request.usb_id {
                 acquire::acquire(

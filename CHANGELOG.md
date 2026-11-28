@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- Linux and macOS: the programs that read the phone's data run isolated. MVT
-  reaches no network and no file outside the scan folder, the iPhone
+- The programs that read the phone's data run isolated. On Linux and macOS,
+  MVT reaches no network and no file outside the scan folder, the iPhone
   transport only Apple's USB multiplexer, adb only USB devices and its own
-  local port. The report says whether the engines ran isolated.
+  local port. On Windows MVT runs in an AppContainer with no network and only
+  the scan folder; the programs that copy the phone over USB cannot be
+  isolated there. The report says how the engines ran.
 
 ## 1.1.0 — 28 November 2026
 

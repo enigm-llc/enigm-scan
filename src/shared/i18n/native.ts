@@ -854,6 +854,17 @@ type Rule = [RegExp, T, Array<"n" | "b" | "d" | "s" | "raw">?];
 const DETAILS: Record<string, Rule[]> = {
   engine_isolation: [
     [
+      /^MVT, which reads the phone's data, ran isolated/,
+      t(
+        "MVT, que lee los datos del móvil, se ejecutó aislado: solo podía acceder a sus propios archivos, a los del sistema y a la carpeta privada de este análisis, y a ninguna red. Los programas que copian el móvil por USB se ejecutaron con los permisos de tu cuenta: un programa aislado no puede llegar al controlador USB ni al servicio de dispositivos de Apple.",
+        "MVT, which reads the phone’s data, ran isolated: it could reach only its own files, the system’s and this scan’s private folder, and no network. The programs that copy the phone over USB ran with your account’s permissions: an isolated program cannot reach the USB driver or Apple’s device service.",
+        "MVT, qui lit les données du téléphone, a été exécuté isolé : il n’avait accès qu’à ses propres fichiers, à ceux du système et au dossier privé de cette analyse, et à aucun réseau. Les programmes qui copient le téléphone par USB ont été exécutés avec les autorisations de votre compte : un programme isolé ne peut atteindre ni le pilote USB ni le service d’appareils d’Apple.",
+        "MVT, das die Daten des Smartphones liest, lief isoliert: Es erreichte nur seine eigenen Dateien, die des Systems und den privaten Ordner dieser Analyse und kein Netzwerk. Die Programme, die das Smartphone per USB kopieren, liefen mit den Rechten Ihres Kontos: Ein isoliertes Programm erreicht weder den USB-Treiber noch Apples Gerätedienst.",
+        "MVT, che legge i dati del telefono, è stato eseguito isolato: poteva accedere solo ai propri file, a quelli del sistema e alla cartella privata di questa analisi, e a nessuna rete. I programmi che copiano il telefono via USB sono stati eseguiti con i permessi del tuo account: un programma isolato non può raggiungere il driver USB né il servizio dispositivi di Apple.",
+        "O MVT, que lê os dados do telemóvel, foi executado isolado: só podia aceder aos seus próprios ficheiros, aos do sistema e à pasta privada desta análise, e a nenhuma rede. Os programas que copiam o telemóvel por USB foram executados com as permissões da sua conta: um programa isolado não consegue chegar ao controlador USB nem ao serviço de dispositivos da Apple.",
+      ),
+    ],
+    [
       /^The engines that read the phone's data ran confined: only/,
       t(
         "Los programas que leen los datos del móvil se ejecutaron aislados: solo podían acceder a sus propios archivos, a los del sistema y a la carpeta privada de este análisis, y a ninguna red más allá de la que cada uno necesita.",

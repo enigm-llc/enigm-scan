@@ -10,6 +10,8 @@ pub mod process;
 pub mod session;
 pub mod updates;
 #[cfg(windows)]
+mod windows_container;
+#[cfg(windows)]
 mod windows_job;
 
 /// How the app names itself in its two requests to scan.enigm.io: its
