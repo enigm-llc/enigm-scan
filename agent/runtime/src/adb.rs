@@ -55,6 +55,7 @@ impl Session {
                 &thread_stop,
                 Duration::from_secs(3600),
                 usb,
+                process::Policy::AdbServer { port },
             )
         });
         let session = Self {
@@ -128,6 +129,7 @@ impl Session {
             work,
             cancel,
             timeout,
+            process::Policy::AdbClient { port: self.port },
         )
     }
 }
@@ -153,6 +155,7 @@ impl Session {
             cancel,
             timeout,
             observe,
+            process::Policy::AdbClient { port: self.port },
         )
     }
 }
@@ -226,6 +229,7 @@ mod tests {
             &AtomicBool::new(false),
             Duration::from_secs(10),
             false,
+            process::Policy::AdbClient { port },
         )
         .unwrap();
         assert_ne!(result.code, Some(0));

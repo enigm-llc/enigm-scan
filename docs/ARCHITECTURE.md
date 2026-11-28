@@ -89,7 +89,25 @@ run, `agent/runtime/src/engines.rs` checks it (or, for folder engines, every
 file in it) against the SHA-256 hashes compiled into the app. Engines get
 fixed arguments, a scrubbed environment and a private home folder; their
 output is bounded and they are stopped with their whole process tree on
-cancel. This is defence in depth, not a sandbox.
+cancel.
+
+Engines also run confined (`agent/runtime/src/confine.rs`), because a
+backup or a bug report may be built to exploit a parser. Each reads only its
+own files and the system's, writes only inside the scan folder, and reaches
+only the network its job needs:
+
+| Engine                            | Network                                          |
+| --------------------------------- | ------------------------------------------------ |
+| MVT (analysis, backup decryption) | none, local sockets included                     |
+| iPhone transport                  | Apple's USB multiplexer (a local socket), no TCP |
+| adb server                        | USB devices and its own loopback port            |
+| adb commands                      | a connection to that port only                   |
+
+On Linux this is Landlock (files, TCP ports, abstract sockets and signals)
+and a seccomp filter on socket creation, connection and io_uring, set up
+before the fork so the child only makes system calls between fork and exec.
+Where the kernel lacks them, engines run as before and the report's "Engine
+isolation" check says so. macOS and Windows do not confine engines yet.
 
 The app holds a lock inside each temporary folder it creates (the browser
 profile of its window, the scan folder, the adb home). If the app is killed,

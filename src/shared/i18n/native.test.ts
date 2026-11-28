@@ -147,6 +147,11 @@ it("translates what the network analysis writes", () => {
       "iCloud Private Relay está activado",
     ],
     [
+      "engine_isolation",
+      "The engines that read the phone's data ran confined: only their own files, the system's and this scan's private folder, and no network beyond what each needs.",
+      "se ejecutaron aislados",
+    ],
+    [
       "android_app_certificates",
       "No app was installed from outside the stores, so there was no signing certificate to read. Store and pre-installed apps are not read.",
       "Ninguna app se instaló fuera de las tiendas",

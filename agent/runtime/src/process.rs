@@ -1,3 +1,4 @@
+pub use crate::confine::Policy;
 use std::{
     io::{Read, Write},
     path::Path,
@@ -61,8 +62,9 @@ pub fn run(
     workspace: &Path,
     cancel: &AtomicBool,
     timeout: Duration,
+    policy: Policy,
 ) -> Result<Output, String> {
-    run_with_usb(executable, args, workspace, cancel, timeout, true)
+    run_with_usb(executable, args, workspace, cancel, timeout, true, policy)
 }
 pub(crate) fn run_with_usb(
     executable: &Path,
@@ -71,6 +73,7 @@ pub(crate) fn run_with_usb(
     cancel: &AtomicBool,
     timeout: Duration,
     usb: bool,
+    policy: Policy,
 ) -> Result<Output, String> {
     run_inner(
         executable,
@@ -82,6 +85,7 @@ pub(crate) fn run_with_usb(
         None,
         None,
         DEFAULT_FILE_LIMIT,
+        policy,
     )
 }
 /// Secret input travels over an anonymous pipe, never argv or the environment.
@@ -92,6 +96,7 @@ pub(crate) fn run_with_input(
     cancel: &AtomicBool,
     timeout: Duration,
     input: &[u8],
+    policy: Policy,
 ) -> Result<Output, String> {
     if input.len() > 4096 {
         return Err("secret_input_invalid".into());
@@ -106,6 +111,7 @@ pub(crate) fn run_with_input(
         Some(input),
         None,
         EVIDENCE_FILE_LIMIT,
+        policy,
     )
 }
 /// Observe only fixed adapter status while retaining cancellation and process
@@ -117,6 +123,7 @@ pub(crate) fn run_monitored(
     cancel: &AtomicBool,
     timeout: Duration,
     observe: &dyn Fn(&[u8]),
+    policy: Policy,
 ) -> Result<Output, String> {
     run_inner(
         executable,
@@ -128,6 +135,7 @@ pub(crate) fn run_monitored(
         None,
         Some(observe),
         EVIDENCE_FILE_LIMIT,
+        policy,
     )
 }
 // The private worker behind the public run_* helpers, which fix most of
@@ -143,6 +151,7 @@ fn run_inner(
     input: Option<&[u8]>,
     observe: Option<Observer>,
     file_limit: u64,
+    policy: Policy,
 ) -> Result<Output, String> {
     if cancel.load(Ordering::SeqCst) {
         return Err("cancelled".into());
@@ -219,9 +228,17 @@ fn run_inner(
         #[cfg(target_os = "linux")]
         let parent_pid = std::process::id();
         let cpu_seconds = cpu_limit_seconds(timeout) as libc::rlim_t;
+        // Built here: nothing may allocate in the child before exec.
+        #[cfg(target_os = "linux")]
+        let confinement = crate::confine::Prepared::new(
+            policy,
+            executable.parent().unwrap_or(Path::new("/")),
+            workspace,
+        );
         let file_bytes = file_limit as libc::rlim_t;
         // SAFETY: between fork and exec the closure only makes async-signal-safe
-        // system calls (prctl, getppid, setrlimit) and allocates nothing.
+        // system calls (prctl, getppid, setrlimit, landlock_restrict_self) and
+        // allocates nothing: the confinement was prepared before the fork.
         // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
         unsafe {
             cmd.pre_exec(move || {
@@ -247,10 +264,15 @@ fn run_inner(
                 if libc::setrlimit(libc::RLIMIT_FSIZE, &file) != 0 {
                     return Err(std::io::Error::last_os_error());
                 }
+                #[cfg(target_os = "linux")]
+                confinement.apply()?;
                 Ok(())
             });
         }
     }
+    // macOS and Windows confine engines by other means, or not yet.
+    #[cfg(not(target_os = "linux"))]
+    let _ = policy;
     let mut child = cmd.spawn().map_err(|_| "engine_start_failed")?;
     let mut lifetime_pipe = child.stdin.take();
     #[cfg(windows)]
@@ -354,6 +376,7 @@ mod tests {
             &AtomicBool::new(false),
             Duration::from_secs(2),
             input,
+            Policy::Parser,
         )
         .unwrap();
         assert_eq!(result.code, Some(0));
@@ -369,7 +392,8 @@ mod tests {
                 &[],
                 d.path(),
                 &AtomicBool::new(true),
-                Duration::from_secs(1)
+                Duration::from_secs(1),
+                Policy::Parser,
             )
             .err()
             .unwrap(),
@@ -385,7 +409,8 @@ mod tests {
                 &["10".into()],
                 d.path(),
                 &AtomicBool::new(false),
-                Duration::from_millis(50)
+                Duration::from_millis(50),
+                Policy::Parser,
             )
             .err()
             .unwrap(),
@@ -413,6 +438,7 @@ mod tests {
                 &AtomicBool::new(false),
                 four_hours,
                 &|_| {},
+                Policy::Parser,
             )
             .unwrap()
         });
@@ -426,6 +452,7 @@ mod tests {
                 work,
                 &AtomicBool::new(false),
                 Duration::from_secs(15),
+                Policy::Parser,
             )
             .unwrap()
         });
@@ -444,6 +471,7 @@ mod tests {
             d.path(),
             &AtomicBool::new(false),
             Duration::from_secs(5),
+            Policy::Parser,
         )
         .unwrap();
         assert_eq!((out.code, out.signal), (None, Some(libc::SIGXCPU)));
@@ -457,6 +485,7 @@ mod tests {
             d.path(),
             &AtomicBool::new(false),
             Duration::from_secs(2),
+            Policy::Parser,
         )
         .unwrap();
         let out = String::from_utf8(result.stdout).unwrap();

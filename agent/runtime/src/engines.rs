@@ -39,6 +39,7 @@ pub fn decrypt_ios_backup(
         // Decryption rewrites every file of the backup; large phones need hours.
         Duration::from_secs(2 * 3600),
         password.as_bytes(),
+        process::Policy::Parser,
     )?;
     if result.code != Some(0) || !destination.join("Manifest.db").is_file() {
         return Err("backup_decryption_failed".into());
@@ -431,6 +432,7 @@ pub fn analyze_mvt(
         workspace,
         cancel,
         Duration::from_secs(3600),
+        process::Policy::Parser,
     )?;
     report.engines.push(Engine {
         name: id.into(),

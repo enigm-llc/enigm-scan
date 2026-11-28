@@ -49,6 +49,7 @@ pub fn devices(
             // that checks every freshly unpacked library, startup alone was
             // measured at about 45 s, so leave it ample room.
             Duration::from_secs(180),
+            process::Policy::Iphone,
         )
         .map_err(|error| {
             if error == "engine_timeout" {
@@ -97,7 +98,14 @@ pub fn devices(
             Duration::from_secs(15),
         )?
     } else {
-        process::run(&program, &args, work, cancel, Duration::from_secs(15))?
+        process::run(
+            &program,
+            &args,
+            work,
+            cancel,
+            Duration::from_secs(15),
+            process::Policy::Iphone,
+        )?
     };
     if out.code != Some(0) {
         return Err("device_enumeration_failed".into());
@@ -378,6 +386,7 @@ pub fn acquire(
                     }
                 }
             },
+            process::Policy::Iphone,
         )?
     };
     if platform == "ios" && out.code == Some(78) {

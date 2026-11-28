@@ -829,6 +829,8 @@ fn start_scan(
                 s.phase = "forensics".into();
                 s.checks = report.checks.len() as u64;
             }
+            let (isolated, isolation) = enigm_scan_runtime::confine::check();
+            report.check("engine_isolation", isolated, isolation);
             let complete = copied.skipped == 0 && !copied.truncated;
             report.check("evidence_snapshot", if complete { "completed" } else { "skipped" },
                 &if acquired {
