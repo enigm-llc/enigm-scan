@@ -1,5 +1,10 @@
 import type { Language } from "./i18n";
-import { EXTRA_DETAILS, EXTRA_TEXTS, translateFragments } from "./native-extra";
+import {
+  EXTRA_DETAILS,
+  EXTRA_TEXTS,
+  plural,
+  translateFragments,
+} from "./native-extra";
 
 /**
  * The analysis writes checks, recommendations and limitations in English, so
@@ -765,7 +770,9 @@ export function checkName(id: string, language: Language) {
 }
 
 const fmt = (template: string, values: Array<string | number>) =>
-  template.replace(/\{(\d)\}/g, (_, i) => String(values[Number(i)] ?? ""));
+  plural(template, values).replace(/\{(\d)\}/g, (_, i) =>
+    String(values[Number(i)] ?? ""),
+  );
 const num = (value: string, language: Language) =>
   Number(value).toLocaleString(language);
 function bytes(value: string, language: Language) {
@@ -853,12 +860,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) authorized files copied to a private parser workspace; (\d+) entries omitted/s,
       t(
-        "{0} archivos copiados a un espacio privado de análisis; {1} entradas omitidas. Los originales no se pasaron a los analizadores.",
-        "{0} files copied to a private analysis workspace; {1} entries omitted. Originals were not passed to the parsers.",
-        "{0} fichiers copiés dans un espace d’analyse privé ; {1} entrées ignorées. Les originaux n’ont pas été transmis aux analyseurs.",
-        "{0} Dateien in einen privaten Analysebereich kopiert; {1} Einträge ausgelassen. Die Originale wurden nicht an die Parser übergeben.",
-        "{0} file copiati in uno spazio di analisi privato; {1} voci omesse. Gli originali non sono stati passati agli analizzatori.",
-        "{0} ficheiros copiados para um espaço de análise privado; {1} entradas omitidas. Os originais não foram passados aos analisadores.",
+        "{0} {0?archivo copiado|archivos copiados} a un espacio privado de análisis; {1} {1?entrada omitida|entradas omitidas}. Los originales no se pasaron a los analizadores.",
+        "{0} {0?file|files} copied to a private analysis workspace; {1} {1?entry|entries} omitted. Originals were not passed to the parsers.",
+        "{0} {0?fichier copié|fichiers copiés} dans un espace d’analyse privé ; {1} {1?entrée ignorée|entrées ignorées}. Les originaux n’ont pas été transmis aux analyseurs.",
+        "{0} {0?Datei|Dateien} in einen privaten Analysebereich kopiert; {1} {1?Eintrag|Einträge} ausgelassen. Die Originale wurden nicht an die Parser übergeben.",
+        "{0} {0?file copiato|file copiati} in uno spazio di analisi privato; {1} {1?voce omessa|voci omesse}. Gli originali non sono stati passati agli analizzatori.",
+        "{0} {0?ficheiro copiado|ficheiros copiados} para um espaço de análise privado; {1} {1?entrada omitida|entradas omitidas}. Os originais não foram passados aos analisadores.",
       ),
       ["n", "n"],
     ],
@@ -867,12 +874,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) files read; (\d+) bytes examined; (\d+) /,
       t(
-        "{0} archivos leídos ({1}) y comparados con los indicadores firmados; {2} entradas inaccesibles, especiales o fuera de límite omitidas.",
-        "{0} files read ({1}) and compared with the signed indicators; {2} inaccessible, special or over-limit entries omitted.",
-        "{0} fichiers lus ({1}) et comparés aux indicateurs signés ; {2} entrées inaccessibles, spéciales ou hors limite ignorées.",
-        "{0} Dateien gelesen ({1}) und mit den signierten Indikatoren abgeglichen; {2} unzugängliche, spezielle oder über dem Limit liegende Einträge ausgelassen.",
-        "{0} file letti ({1}) e confrontati con gli indicatori firmati; {2} voci inaccessibili, speciali o oltre il limite omesse.",
-        "{0} ficheiros lidos ({1}) e comparados com os indicadores assinados; {2} entradas inacessíveis, especiais ou acima do limite omitidas.",
+        "{0} {0?archivo leído|archivos leídos} ({1}) y {0?comparado|comparados} con los indicadores firmados; {2} {2?entrada inaccesible, especial o fuera de límite omitida|entradas inaccesibles, especiales o fuera de límite omitidas}.",
+        "{0} {0?file|files} read ({1}) and compared with the signed indicators; {2} inaccessible, special or over-limit {2?entry|entries} omitted.",
+        "{0} {0?fichier lu|fichiers lus} ({1}) et {0?comparé|comparés} aux indicateurs signés ; {2} {2?entrée inaccessible, spéciale ou hors limite ignorée|entrées inaccessibles, spéciales ou hors limite ignorées}.",
+        "{0} {0?Datei|Dateien} gelesen ({1}) und mit den signierten Indikatoren abgeglichen; {2} {2?unzugänglicher, spezieller oder über dem Limit liegender Eintrag|unzugängliche, spezielle oder über dem Limit liegende Einträge} ausgelassen.",
+        "{0} {0?file letto|file letti} ({1}) e {0?confrontato|confrontati} con gli indicatori firmati; {2} {2?voce inaccessibile, speciale o oltre il limite omessa|voci inaccessibili, speciali o oltre il limite omesse}.",
+        "{0} {0?ficheiro lido|ficheiros lidos} ({1}) e {0?comparado|comparados} com os indicadores assinados; {2} {2?entrada inacessível, especial ou acima do limite omitida|entradas inacessíveis, especiais ou acima do limite omitidas}.",
       ),
       ["n", "b", "n"],
     ],
@@ -894,12 +901,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) installed packages \((\d+) user-installed\).*?(\d+) APK files hashed/s, // NOSONAR: short text written by the app
       t(
-        "{0} apps instaladas ({1} no preinstaladas) comparadas con identificadores de apps espía conocidas; {2} archivos de instalación comparados con las huellas de malware y stalkerware conocidos.",
-        "{0} installed apps ({1} not pre-installed) compared with known spy app identifiers; {2} install files compared with the fingerprints of known malware and stalkerware.",
-        "{0} applications installées ({1} non préinstallées) comparées aux identifiants d’applications espionnes connues ; {2} fichiers d’installation comparés aux empreintes de malwares et stalkerwares connus.",
-        "{0} installierte Apps ({1} nicht vorinstalliert) mit Kennungen bekannter Spionage-Apps abgeglichen; {2} Installationsdateien mit Fingerabdrücken bekannter Malware und Stalkerware verglichen.",
-        "{0} app installate ({1} non preinstallate) confrontate con gli identificativi di app spia note; {2} file di installazione confrontati con le impronte di malware e stalkerware noti.",
-        "{0} apps instaladas ({1} não pré-instaladas) comparadas com identificadores de apps de espionagem conhecidas; {2} ficheiros de instalação comparados com as impressões de malware e stalkerware conhecidos.",
+        "{0} {0?app instalada|apps instaladas} ({1} no {1?preinstalada|preinstaladas}) {0?comparada|comparadas} con identificadores de apps espía conocidas; {2} {2?archivo de instalación comparado|archivos de instalación comparados} con las huellas de malware y stalkerware conocidos.",
+        "{0} installed {0?app|apps} ({1} not pre-installed) compared with known spy app identifiers; {2} install {2?file|files} compared with the fingerprints of known malware and stalkerware.",
+        "{0} {0?application installée|applications installées} ({1} non {1?préinstallée|préinstallées}) {0?comparée|comparées} aux identifiants d’applications espionnes connues ; {2} {2?fichier d’installation comparé|fichiers d’installation comparés} aux empreintes de malwares et stalkerwares connus.",
+        "{0} {0?installierte App|installierte Apps} ({1} nicht vorinstalliert) mit Kennungen bekannter Spionage-Apps abgeglichen; {2} {2?Installationsdatei|Installationsdateien} mit Fingerabdrücken bekannter Malware und Stalkerware verglichen.",
+        "{0} {0?app installata|app installate} ({1} non {1?preinstallata|preinstallate}) {0?confrontata|confrontate} con gli identificativi di app spia note; {2} file di installazione {2?confrontato|confrontati} con le impronte di malware e stalkerware noti.",
+        "{0} {0?app instalada|apps instaladas} ({1} não {1?pré-instalada|pré-instaladas}) {0?comparada|comparadas} com identificadores de apps de espionagem conhecidas; {2} {2?ficheiro de instalação comparado|ficheiros de instalação comparados} com as impressões de malware e stalkerware conhecidos.",
       ),
       ["n", "n", "n"],
     ],
@@ -908,12 +915,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^Signing certificates of (\d+) apps from outside the stores/,
       t(
-        "Certificados de firma de {0} apps instaladas fuera de las tiendas, leídos de su archivo de instalación y comparados con los de spyware y stalkerware conocidos y con los que publican sus desarrolladores. Las apps de las tiendas y las preinstaladas no se leyeron.",
-        "Signing certificates of {0} apps installed from outside the stores, read from their install file and compared with those of known spyware and stalkerware and with those their developers publish. Store and pre-installed apps were not read.",
-        "Certificats de signature de {0} applications installées hors des boutiques, lus dans leur fichier d’installation et comparés à ceux de logiciels espions et stalkerwares connus et à ceux que publient leurs développeurs. Les applications des boutiques et préinstallées n’ont pas été lues.",
-        "Signaturzertifikate von {0} außerhalb der Stores installierten Apps, aus ihrer Installationsdatei gelesen und mit denen bekannter Spyware und Stalkerware sowie den von ihren Entwicklern veröffentlichten verglichen. Store- und vorinstallierte Apps wurden nicht gelesen.",
-        "Certificati di firma di {0} app installate fuori dagli store, letti dal loro file di installazione e confrontati con quelli di spyware e stalkerware noti e con quelli pubblicati dai loro sviluppatori. Le app degli store e quelle preinstallate non sono state lette.",
-        "Certificados de assinatura de {0} apps instaladas fora das lojas, lidos do seu ficheiro de instalação e comparados com os de spyware e stalkerware conhecidos e com os que os seus programadores publicam. As apps das lojas e as pré-instaladas não foram lidas.",
+        "Certificados de firma de {0} {0?app instalada|apps instaladas} fuera de las tiendas, leídos de su archivo de instalación y comparados con los de spyware y stalkerware conocidos y con los que publican sus desarrolladores. Las apps de las tiendas y las preinstaladas no se leyeron.",
+        "Signing certificates of {0} {0?app|apps} installed from outside the stores, read from their install file and compared with those of known spyware and stalkerware and with those their developers publish. Store and pre-installed apps were not read.",
+        "Certificats de signature de {0} {0?application installée|applications installées} hors des boutiques, lus dans leur fichier d’installation et comparés à ceux de logiciels espions et stalkerwares connus et à ceux que publient leurs développeurs. Les applications des boutiques et préinstallées n’ont pas été lues.",
+        "Signaturzertifikate von {0} außerhalb der Stores {0?installierten App|installierten Apps}, aus ihrer Installationsdatei gelesen und mit denen bekannter Spyware und Stalkerware sowie den von ihren Entwicklern veröffentlichten verglichen. Store- und vorinstallierte Apps wurden nicht gelesen.",
+        "Certificati di firma di {0} app {0?installata|installate} fuori dagli store, letti dal loro file di installazione e confrontati con quelli di spyware e stalkerware noti e con quelli pubblicati dai loro sviluppatori. Le app degli store e quelle preinstallate non sono state lette.",
+        "Certificados de assinatura de {0} {0?app instalada|apps instaladas} fora das lojas, lidos do seu ficheiro de instalação e comparados com os de spyware e stalkerware conhecidos e com os que os seus programadores publicam. As apps das lojas e as pré-instaladas não foram lidas.",
       ),
       ["n"],
     ],
@@ -933,12 +940,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) public addresses/,
       t(
-        "{0} direcciones públicas con conexiones abiertas, comparadas con servidores de spyware y stalkerware conocidos. Refleja solo las conexiones abiertas en ese momento.",
-        "{0} public addresses with open connections, compared with known spyware and stalkerware servers. It shows only the connections open at that moment.",
-        "{0} adresses publiques avec des connexions ouvertes, comparées aux serveurs de logiciels espions et stalkerwares connus. Seules les connexions ouvertes à ce moment-là apparaissent.",
-        "{0} öffentliche Adressen mit offenen Verbindungen, abgeglichen mit Servern bekannter Spyware und Stalkerware. Erfasst nur die in diesem Moment offenen Verbindungen.",
-        "{0} indirizzi pubblici con connessioni aperte, confrontati con server di spyware e stalkerware noti. Mostra solo le connessioni aperte in quel momento.",
-        "{0} endereços públicos com ligações abertas, comparados com servidores de spyware e stalkerware conhecidos. Mostra apenas as ligações abertas nesse momento.",
+        "{0} {0?dirección pública|direcciones públicas} con conexiones abiertas, {0?comparada|comparadas} con servidores de spyware y stalkerware conocidos. Refleja solo las conexiones abiertas en ese momento.",
+        "{0} public {0?address|addresses} with open connections, compared with known spyware and stalkerware servers. It shows only the connections open at that moment.",
+        "{0} {0?adresse publique|adresses publiques} avec des connexions ouvertes, {0?comparée|comparées} aux serveurs de logiciels espions et stalkerwares connus. Seules les connexions ouvertes à ce moment-là apparaissent.",
+        "{0} {0?öffentliche Adresse|öffentliche Adressen} mit offenen Verbindungen, abgeglichen mit Servern bekannter Spyware und Stalkerware. Erfasst nur die in diesem Moment offenen Verbindungen.",
+        "{0} {0?indirizzo pubblico|indirizzi pubblici} con connessioni aperte, {0?confrontato|confrontati} con server di spyware e stalkerware noti. Mostra solo le connessioni aperte in quel momento.",
+        "{0} {0?endereço público|endereços públicos} com ligações abertas, {0?comparado|comparados} com servidores de spyware e stalkerware conhecidos. Mostra apenas as ligações abertas nesse momento.",
       ),
       ["n"],
     ],
@@ -961,12 +968,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) alert output files parsed; (\d+) alerts returned/,
       t(
-        "{0} módulos de MVT con resultados; {1} alertas en total, antes de separar las habituales.",
-        "{0} MVT modules with results; {1} alerts in total, before routine ones are set aside.",
-        "{0} modules MVT avec des résultats ; {1} alertes au total, avant d’écarter les alertes courantes.",
-        "{0} MVT-Module mit Ergebnissen; insgesamt {1} Warnungen, bevor übliche ausgeblendet werden.",
-        "{0} moduli MVT con risultati; {1} avvisi in totale, prima di escludere quelli abituali.",
-        "{0} módulos do MVT com resultados; {1} alertas no total, antes de separar as habituais.",
+        "{0} {0?módulo|módulos} de MVT con resultados; {1} {1?alerta|alertas} en total, antes de separar las habituales.",
+        "{0} MVT {0?module|modules} with results; {1} {1?alert|alerts} in total, before routine ones are set aside.",
+        "{0} {0?module|modules} MVT avec des résultats ; {1} {1?alerte|alertes} au total, avant d’écarter les alertes courantes.",
+        "{0} {0?MVT-Modul|MVT-Module} mit Ergebnissen; insgesamt {1} {1?Warnung|Warnungen}, bevor übliche ausgeblendet werden.",
+        "{0} {0?modulo|moduli} MVT con risultati; {1} {1?avviso|avvisi} in totale, prima di escludere quelli abituali.",
+        "{0} {0?módulo|módulos} do MVT com resultados; {1} {1?alerta|alertas} no total, antes de separar as habituais.",
       ),
       ["n", "n"],
     ],
@@ -975,12 +982,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) MVT heuristics omitted/,
       t(
-        "{0} avisos habituales en móviles sin infectar (actualizaciones de apps, servicios del fabricante, apps de tiendas, la propia depuración USB del análisis, las apps de TestFlight, el canal de betas de Apple, y la instalación o retirada de perfiles de configuración, que se revisan aparte) no se muestran. Ninguno coincidía con un indicador firmado.",
-        "{0} alerts that are common on phones that are not infected (app updates, the manufacturer’s services, store apps, the scan’s own USB debugging, apps from TestFlight, Apple’s beta channel, and configuration profiles being installed or removed, which are checked separately) are not shown. None matched a signed indicator.",
-        "{0} alertes courantes sur des téléphones sains (mises à jour d’applications, services du fabricant, applications des boutiques, le débogage USB de l’analyse elle-même, les apps de TestFlight, le canal bêta d’Apple, et l’installation ou la suppression de profils de configuration, vérifiés à part) ne sont pas affichées. Aucune ne correspondait à un indicateur signé.",
-        "{0} auf nicht infizierten Geräten übliche Warnungen (App-Updates, Herstellerdienste, Store-Apps, das USB-Debugging der Analyse selbst, Apps aus TestFlight, Apples Betakanal, und das Installieren oder Entfernen von Konfigurationsprofilen, die gesondert geprüft werden) werden nicht angezeigt. Keine entsprach einem signierten Indikator.",
-        "{0} avvisi comuni sui telefoni non infetti (aggiornamenti delle app, servizi del produttore, app degli store, il debug USB dell’analisi stessa, le app di TestFlight, il canale beta di Apple, e l’installazione o rimozione di profili di configurazione, controllati a parte) non vengono mostrati. Nessuno corrispondeva a un indicatore firmato.",
-        "{0} alertas habituais em telemóveis sem infeção (atualizações de apps, serviços do fabricante, apps de lojas, a própria depuração USB da análise, as apps do TestFlight, o canal beta da Apple, e a instalação ou remoção de perfis de configuração, verificados à parte) não são mostrados. Nenhum correspondia a um indicador assinado.",
+        "{0} {0?aviso habitual|avisos habituales} en móviles sin infectar (actualizaciones de apps, servicios del fabricante, apps de tiendas, la propia depuración USB del análisis, las apps de TestFlight, el canal de betas de Apple, y la instalación o retirada de perfiles de configuración, que se revisan aparte) no se {0?muestra|muestran}. {0?No coincidía|Ninguno coincidía} con un indicador firmado.",
+        "{0} {0?alert that is|alerts that are} common on phones that are not infected (app updates, the manufacturer’s services, store apps, the scan’s own USB debugging, apps from TestFlight, Apple’s beta channel, and configuration profiles being installed or removed, which are checked separately) {0?is|are} not shown. {0?It did not match|None matched} a signed indicator.",
+        "{0} {0?alerte courante|alertes courantes} sur des téléphones sains (mises à jour d’applications, services du fabricant, applications des boutiques, le débogage USB de l’analyse elle-même, les apps de TestFlight, le canal bêta d’Apple, et l’installation ou la suppression de profils de configuration, vérifiés à part) {0?n’est pas affichée|ne sont pas affichées}. {0?Elle ne correspondait|Aucune ne correspondait} à un indicateur signé.",
+        "{0} auf nicht infizierten Geräten {0?übliche Warnung|übliche Warnungen} (App-Updates, Herstellerdienste, Store-Apps, das USB-Debugging der Analyse selbst, Apps aus TestFlight, Apples Betakanal, und das Installieren oder Entfernen von Konfigurationsprofilen, die gesondert geprüft werden) {0?wird|werden} nicht angezeigt. {0?Sie entsprach keinem|Keine entsprach einem} signierten Indikator.",
+        "{0} {0?avviso comune|avvisi comuni} sui telefoni non infetti (aggiornamenti delle app, servizi del produttore, app degli store, il debug USB dell’analisi stessa, le app di TestFlight, il canale beta di Apple, e l’installazione o rimozione di profili di configurazione, controllati a parte) non {0?viene mostrato|vengono mostrati}. {0?Non corrispondeva|Nessuno corrispondeva} a un indicatore firmato.",
+        "{0} {0?alerta habitual|alertas habituais} em telemóveis sem infeção (atualizações de apps, serviços do fabricante, apps de lojas, a própria depuração USB da análise, as apps do TestFlight, o canal beta da Apple, e a instalação ou remoção de perfis de configuração, verificados à parte) não {0?é mostrado|são mostrados}. {0?Não correspondia|Nenhum correspondia} a um indicador assinado.",
       ),
       ["n"],
     ],
@@ -989,24 +996,24 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) process\(es\) were running when the sysdiagnose was created on (\S+)\./,
       t(
-        "{0} procesos estaban en ejecución al crearse el sysdiagnose, el {1}. Cada uno se comparó con los indicadores firmados de procesos y rutas, y se comprobó si se ejecutaba desde carpetas inusuales.",
-        "{0} processes were running when the sysdiagnose was created, on {1}. Each was compared with the signed process and path indicators and checked for running from unusual folders.",
-        "{0} processus étaient en cours d’exécution à la création du sysdiagnose, le {1}. Chacun a été comparé aux indicateurs signés de processus et de chemins, et vérifié pour une exécution depuis des dossiers inhabituels.",
-        "{0} Prozesse liefen, als die Sysdiagnose am {1} erstellt wurde. Jeder wurde mit den signierten Prozess- und Pfadindikatoren abgeglichen und auf Ausführung aus ungewöhnlichen Ordnern geprüft.",
-        "{0} processi erano in esecuzione quando è stato creato il sysdiagnose, il {1}. Ognuno è stato confrontato con gli indicatori firmati di processi e percorsi e controllato per l’esecuzione da cartelle insolite.",
-        "{0} processos estavam em execução quando o sysdiagnose foi criado, em {1}. Cada um foi comparado com os indicadores assinados de processos e caminhos e verificado quanto à execução a partir de pastas invulgares.",
+        "{0} {0?proceso estaba|procesos estaban} en ejecución al crearse el sysdiagnose, el {1}. {0?Se comparó|Cada uno se comparó} con los indicadores firmados de procesos y rutas, y se comprobó si se ejecutaba desde carpetas inusuales.",
+        "{0} {0?process was|processes were} running when the sysdiagnose was created, on {1}. {0?It|Each} was compared with the signed process and path indicators and checked for running from unusual folders.",
+        "{0} processus {0?était|étaient} en cours d’exécution à la création du sysdiagnose, le {1}. {0?Il a été comparé|Chacun a été comparé} aux indicateurs signés de processus et de chemins, et vérifié pour une exécution depuis des dossiers inhabituels.",
+        "{0} {0?Prozess lief|Prozesse liefen}, als die Sysdiagnose am {1} erstellt wurde. {0?Er|Jeder} wurde mit den signierten Prozess- und Pfadindikatoren abgeglichen und auf Ausführung aus ungewöhnlichen Ordnern geprüft.",
+        "{0} {0?processo era|processi erano} in esecuzione quando è stato creato il sysdiagnose, il {1}. {0?È stato|Ognuno è stato} confrontato con gli indicatori firmati di processi e percorsi e controllato per l’esecuzione da cartelle insolite.",
+        "{0} {0?processo estava|processos estavam} em execução quando o sysdiagnose foi criado, em {1}. {0?Foi|Cada um foi} comparado com os indicadores assinados de processos e caminhos e verificado quanto à execução a partir de pastas invulgares.",
       ),
       ["n", "d"],
     ],
     [
       /^(\d+) process\(es\) were running when the sysdiagnose was created\./,
       t(
-        "{0} procesos estaban en ejecución al crearse el sysdiagnose. Cada uno se comparó con los indicadores firmados de procesos y rutas, y se comprobó si se ejecutaba desde carpetas inusuales.",
-        "{0} processes were running when the sysdiagnose was created. Each was compared with the signed process and path indicators and checked for running from unusual folders.",
-        "{0} processus étaient en cours d’exécution à la création du sysdiagnose. Chacun a été comparé aux indicateurs signés de processus et de chemins, et vérifié pour une exécution depuis des dossiers inhabituels.",
-        "{0} Prozesse liefen, als die Sysdiagnose erstellt wurde. Jeder wurde mit den signierten Prozess- und Pfadindikatoren abgeglichen und auf Ausführung aus ungewöhnlichen Ordnern geprüft.",
-        "{0} processi erano in esecuzione quando è stato creato il sysdiagnose. Ognuno è stato confrontato con gli indicatori firmati di processi e percorsi e controllato per l’esecuzione da cartelle insolite.",
-        "{0} processos estavam em execução quando o sysdiagnose foi criado. Cada um foi comparado com os indicadores assinados de processos e caminhos e verificado quanto à execução a partir de pastas invulgares.",
+        "{0} {0?proceso estaba|procesos estaban} en ejecución al crearse el sysdiagnose. {0?Se comparó|Cada uno se comparó} con los indicadores firmados de procesos y rutas, y se comprobó si se ejecutaba desde carpetas inusuales.",
+        "{0} {0?process was|processes were} running when the sysdiagnose was created. {0?It|Each} was compared with the signed process and path indicators and checked for running from unusual folders.",
+        "{0} processus {0?était|étaient} en cours d’exécution à la création du sysdiagnose. {0?Il a été comparé|Chacun a été comparé} aux indicateurs signés de processus et de chemins, et vérifié pour une exécution depuis des dossiers inhabituels.",
+        "{0} {0?Prozess lief|Prozesse liefen}, als die Sysdiagnose erstellt wurde. {0?Er|Jeder} wurde mit den signierten Prozess- und Pfadindikatoren abgeglichen und auf Ausführung aus ungewöhnlichen Ordnern geprüft.",
+        "{0} {0?processo era|processi erano} in esecuzione quando è stato creato il sysdiagnose. {0?È stato|Ognuno è stato} confrontato con gli indicatori firmati di processi e percorsi e controllato per l’esecuzione da cartelle insolite.",
+        "{0} {0?processo estava|processos estavam} em execução quando o sysdiagnose foi criado. {0?Foi|Cada um foi} comparado com os indicadores assinados de processos e caminhos e verificado quanto à execução a partir de pastas invulgares.",
       ),
       ["n"],
     ],
@@ -1052,12 +1059,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) distinct/,
       t(
-        "{0} pares de eventos del móvil y de la red comparten un indicador firmado con menos de cinco minutos de diferencia. Que no haya correlación no descarta el spyware.",
-        "{0} pairs of phone and network events share a signed indicator less than five minutes apart. No correlation does not rule out spyware.",
-        "{0} paires d’événements du téléphone et du réseau partagent un indicateur signé à moins de cinq minutes d’écart. L’absence de corrélation n’exclut pas un logiciel espion.",
-        "{0} Paare von Geräte- und Netzwerkereignissen teilen einen signierten Indikator im Abstand von weniger als fünf Minuten. Fehlende Korrelation schließt Spyware nicht aus.",
-        "{0} coppie di eventi del telefono e della rete condividono un indicatore firmato a meno di cinque minuti di distanza. L’assenza di correlazione non esclude lo spyware.",
-        "{0} pares de eventos do telemóvel e da rede partilham um indicador assinado com menos de cinco minutos de diferença. A ausência de correlação não exclui spyware.",
+        "{0} {0?par|pares} de eventos del móvil y de la red {0?comparte|comparten} un indicador firmado con menos de cinco minutos de diferencia. Que no haya correlación no descarta el spyware.",
+        "{0} {0?pair|pairs} of phone and network events {0?shares|share} a signed indicator less than five minutes apart. No correlation does not rule out spyware.",
+        "{0} {0?paire|paires} d’événements du téléphone et du réseau {0?partage|partagent} un indicateur signé à moins de cinq minutes d’écart. L’absence de corrélation n’exclut pas un logiciel espion.",
+        "{0} {0?Paar|Paare} von Geräte- und Netzwerkereignissen {0?teilt|teilen} einen signierten Indikator im Abstand von weniger als fünf Minuten. Fehlende Korrelation schließt Spyware nicht aus.",
+        "{0} {0?coppia|coppie} di eventi del telefono e della rete {0?condivide|condividono} un indicatore firmato a meno di cinque minuti di distanza. L’assenza di correlazione non esclude lo spyware.",
+        "{0} {0?par|pares} de eventos do telemóvel e da rede {0?partilha|partilham} um indicador assinado com menos de cinco minutos de diferença. A ausência de correlação não exclui spyware.",
       ),
       ["n"],
     ],
@@ -1066,12 +1073,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) device-attributed packets, (\d+) unique bidirectional flows.*?(\d+) packets not decoded/s, // NOSONAR: short text written by the app
       t(
-        "{0} paquetes del móvil y {1} conexiones distintas comparados con servidores de spyware conocidos; {2} paquetes no se pudieron decodificar.",
-        "{0} phone packets and {1} distinct connections compared with known spyware servers; {2} packets could not be decoded.",
-        "{0} paquets du téléphone et {1} connexions distinctes comparés aux serveurs de logiciels espions connus ; {2} paquets n’ont pas pu être décodés.",
-        "{0} Pakete des Geräts und {1} unterschiedliche Verbindungen mit bekannten Spyware-Servern abgeglichen; {2} Pakete konnten nicht dekodiert werden.",
-        "{0} pacchetti del telefono e {1} connessioni distinte confrontati con server di spyware noti; {2} pacchetti non decodificabili.",
-        "{0} pacotes do telemóvel e {1} ligações distintas comparados com servidores de spyware conhecidos; {2} pacotes não puderam ser descodificados.",
+        "{0} {0?paquete|paquetes} del móvil y {1} {1?conexión distinta|conexiones distintas} comparados con servidores de spyware conocidos; {2} {2?paquete no se pudo|paquetes no se pudieron} decodificar.",
+        "{0} phone {0?packet|packets} and {1} distinct {1?connection|connections} compared with known spyware servers; {2} {2?packet|packets} could not be decoded.",
+        "{0} {0?paquet|paquets} du téléphone et {1} {1?connexion distincte|connexions distinctes} comparés aux serveurs de logiciels espions connus ; {2} {2?paquet n’a pas pu être décodé|paquets n’ont pas pu être décodés}.",
+        "{0} {0?Paket|Pakete} des Geräts und {1} {1?unterschiedliche Verbindung|unterschiedliche Verbindungen} mit bekannten Spyware-Servern abgeglichen; {2} {2?Paket konnte|Pakete konnten} nicht dekodiert werden.",
+        "{0} {0?pacchetto|pacchetti} del telefono e {1} {1?connessione distinta|connessioni distinte} confrontati con server di spyware noti; {2} {2?pacchetto non decodificabile|pacchetti non decodificabili}.",
+        "{0} {0?pacote|pacotes} do telemóvel e {1} {1?ligação distinta|ligações distintas} comparados com servidores de spyware conhecidos; {2} {2?pacote não pôde ser descodificado|pacotes não puderam ser descodificados}.",
       ),
       ["n", "n", "n"],
     ],
@@ -1091,12 +1098,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /^(\d+) personal photo\/video/,
       t(
-        "{0} fotos y vídeos personales no se guardaron ni se analizaron. Se conservaron la estructura de la copia, las bases de datos y los adjuntos de mensajes y apps.",
-        "{0} personal photos and videos were not stored or analysed. The backup structure, databases and message and app attachments were kept.",
-        "{0} photos et vidéos personnelles n’ont été ni stockées ni analysées. La structure de la sauvegarde, les bases de données et les pièces jointes ont été conservées.",
-        "{0} persönliche Fotos und Videos wurden weder gespeichert noch analysiert. Struktur des Backups, Datenbanken und Anhänge von Nachrichten und Apps blieben erhalten.",
-        "{0} foto e video personali non sono stati salvati né analizzati. Sono stati conservati la struttura del backup, i database e gli allegati di messaggi e app.",
-        "{0} fotos e vídeos pessoais não foram guardados nem analisados. Mantiveram-se a estrutura da cópia, as bases de dados e os anexos de mensagens e apps.",
+        "{0} {0?foto o vídeo personal no se guardó ni se analizó|fotos y vídeos personales no se guardaron ni se analizaron}. Se conservaron la estructura de la copia, las bases de datos y los adjuntos de mensajes y apps.",
+        "{0} personal {0?photo or video was|photos and videos were} not stored or analysed. The backup structure, databases and message and app attachments were kept.",
+        "{0} {0?photo ou vidéo personnelle n’a été ni stockée ni analysée|photos et vidéos personnelles n’ont été ni stockées ni analysées}. La structure de la sauvegarde, les bases de données et les pièces jointes ont été conservées.",
+        "{0} {0?persönliches Foto oder Video wurde|persönliche Fotos und Videos wurden} weder gespeichert noch analysiert. Struktur des Backups, Datenbanken und Anhänge von Nachrichten und Apps blieben erhalten.",
+        "{0} {0?foto o video personale non è stato salvato né analizzato|foto e video personali non sono stati salvati né analizzati}. Sono stati conservati la struttura del backup, i database e gli allegati di messaggi e app.",
+        "{0} {0?foto ou vídeo pessoal não foi guardado nem analisado|fotos e vídeos pessoais não foram guardados nem analisados}. Mantiveram-se a estrutura da cópia, as bases de dados e os anexos de mensagens e apps.",
       ),
       ["n"],
     ],
@@ -1484,11 +1491,7 @@ export function nativeText(value: string, language: Language) {
   }
   for (const [pattern, tr] of EXTRA_TEXTS) {
     const match = pattern.exec(value);
-    if (match)
-      return tr[language].replace(
-        /\{(\d)\}/g,
-        (_, i) => match[Number(i) + 1] ?? "",
-      );
+    if (match) return fmt(tr[language], match.slice(1));
   }
   return value;
 }
@@ -1690,12 +1693,12 @@ const EVIDENCE: Rule[] = [
   [
     /^(\d+) app\(s\) not installed from a known app store: (.+)$/s,
     t(
-      "{0} apps no instaladas desde una tienda conocida: {1}",
-      "{0} apps not installed from a known app store: {1}",
-      "{0} applications non installées depuis une boutique connue : {1}",
-      "{0} Apps nicht aus einem bekannten Store installiert: {1}",
-      "{0} app non installate da uno store noto: {1}",
-      "{0} apps não instaladas a partir de uma loja conhecida: {1}",
+      "{0} {0?app no instalada|apps no instaladas} desde una tienda conocida: {1}",
+      "{0} {0?app|apps} not installed from a known app store: {1}",
+      "{0} {0?application non installée|applications non installées} depuis une boutique connue : {1}",
+      "{0} {0?App|Apps} nicht aus einem bekannten Store installiert: {1}",
+      "{0} app non {0?installata|installate} da uno store noto: {1}",
+      "{0} {0?app não instalada|apps não instaladas} a partir de uma loja conhecida: {1}",
     ),
     ["raw", "raw"],
   ],

@@ -423,3 +423,51 @@ it("says in words when an indicator has no publication date, and translates moni
   expect(dated).toMatch(/^Indicador publicado el .*Pegasus/);
   expect(dated).not.toMatch(/date unavailable|Invalid/);
 });
+
+it("agrees counted words with one or many in every language", () => {
+  const upload = (n: number, m: number) =>
+    `${n} apps sent data in the background; ${m} worth reviewing (installed outside the stores or acting like spyware).`;
+  expect(checkDetail("android_background_upload", upload(1, 1), "es")).toBe(
+    "1 app envió datos en segundo plano; 1 merece revisión (instalada fuera de las tiendas o con comportamiento de spyware).",
+  );
+  expect(
+    checkDetail("android_background_upload", upload(31, 2), "es"),
+  ).toContain(
+    "31 apps enviaron datos en segundo plano; 2 merecen revisión (instaladas",
+  );
+  expect(
+    checkDetail("android_background_upload", upload(1, 0), "en"),
+  ).toContain("1 app sent data in the background; 0 are worth reviewing");
+  expect(
+    checkDetail("android_background_upload", upload(1, 1), "de"),
+  ).toContain("1 App hat im Hintergrund Daten gesendet; 1 ist zu prüfen");
+  expect(
+    checkDetail(
+      "network_periodic_connections",
+      "1 destination(s) contacted repeatedly at a steady pace.",
+      "fr",
+    ),
+  ).toBe("1 destination contactée à plusieurs reprises à un rythme régulier.");
+  expect(
+    checkDetail(
+      "network_periodic_connections",
+      "3 destination(s) contacted repeatedly at a steady pace.",
+      "en",
+    ),
+  ).toBe("3 destinations contacted again and again at a steady pace.");
+  // Counts inside evidence sentences, English included.
+  const seen = (n: number) =>
+    `apple-id-verify.com: apple-id-verify.com combines the name apple with other words but is not owned by apple. Seen ${n} time(s) in WhatsApp, e.g. https://apple-id-verify.com/`;
+  expect(evidenceText(seen(1), "en")).toContain("Seen once in WhatsApp");
+  expect(evidenceText(seen(4), "en")).toContain("Seen 4 times in WhatsApp");
+  expect(
+    evidenceText(
+      "/private/var/tmp/x: an executable ran from a temporary folder; delayed 1 reboot(s) in shutdown.log (2026-11-20T10:00:00Z)",
+      "en",
+    ),
+  ).toContain("delayed a reboot in shutdown.log");
+  // A number that is not exactly one keeps the plural.
+  expect(
+    checkDetail("android_background_upload", upload(11, 21), "pt"),
+  ).toContain("11 apps enviaram dados em segundo plano; 21 merecem revisão");
+});

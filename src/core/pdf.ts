@@ -361,7 +361,6 @@ export async function buildPdf(
   y += 6;
   const card = (
     f: ScanReport["findings"][number],
-    i: number,
     review: boolean,
     related: ScanReport["findings"] = [],
   ) => {
@@ -407,8 +406,8 @@ export async function buildPdf(
     const tint = review ? TONE : SEVERITY[f.severity];
     let pageTop = y;
     let at = y + 22;
-    text(`#${i + 1}`, M + 16, at, 9, TONE, { bold: true });
-    let px = M + 44;
+    // The tags start the card, aligned with its title.
+    let px = M + 16;
     px += pill(review ? r.reviewTag : t[f.severity], px, at, tint) + 6;
     // Confidence in the severity scale: the surer, the stronger the colour.
     pill(
@@ -447,12 +446,12 @@ export async function buildPdf(
     pdf.line(M, at + 2, M + CW, at + 2);
     y = at + 16;
   };
-  groups.detections.forEach((g, i) => card(g.lead, i, false, g.related));
+  groups.detections.forEach((g) => card(g.lead, false, g.related));
   if (groups.reviews.length) {
     ensure(90);
     y += 10;
     heading(r.reviewTitle);
-    groups.reviews.forEach((g, i) => card(g.lead, i, true, g.related));
+    groups.reviews.forEach((g) => card(g.lead, true, g.related));
   }
 
   // ---- Checks performed ----

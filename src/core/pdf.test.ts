@@ -27,7 +27,7 @@ it("paginates long reports and preserves coverage, provenance and the final find
       id: `fixture-${i}`,
       category: "Synthetic indicator",
       source: "https://example.invalid/source",
-      evidence: "Synthetic evidence ".repeat(40),
+      evidence: `${"Synthetic evidence ".repeat(40)}END-${i + 1}`,
       severity: "medium",
       confidence: "low",
       timestamp: null,
@@ -53,7 +53,7 @@ it("paginates long reports and preserves coverage, provenance and the final find
   for (const text of [
     "SYNTHETIC ORIGIN",
     "SYNTHETIC COVERAGE LIMIT",
-    "#60",
+    "END-60",
     "example.invalid/source",
   ])
     expect(output).toContain(encoded(text));

@@ -1425,12 +1425,12 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /wrote (\d+) entries to the system log from (\S+) to (\S+)/,
     t(
-      "escribió $1 entradas en el registro del sistema entre $2 y $3",
-      "wrote $1 entries to the system log from $2 to $3",
-      "a écrit $1 entrées dans le journal du système entre $2 et $3",
-      "schrieb $1 Einträge ins Systemprotokoll zwischen $2 und $3",
-      "ha scritto $1 voci nel registro di sistema tra $2 e $3",
-      "escreveu $1 entradas no registo do sistema entre $2 e $3",
+      "escribió $1 {1?entrada|entradas} en el registro del sistema entre $2 y $3",
+      "wrote $1 {1?entry|entries} to the system log from $2 to $3",
+      "a écrit $1 {1?entrée|entrées} dans le journal du système entre $2 et $3",
+      "schrieb $1 {1?Eintrag|Einträge} ins Systemprotokoll zwischen $2 und $3",
+      "ha scritto $1 {1?voce|voci} nel registro di sistema tra $2 e $3",
+      "escreveu $1 {1?entrada|entradas} no registo do sistema entre $2 e $3",
     ),
   ],
   [
@@ -1447,12 +1447,12 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /^iOS (\S+) is installed; Apple's latest security update for it is iOS (\S+) \((\S+)\), and (\d+) exploited vulnerabilities have been fixed since$/,
     t(
-      "Está instalado iOS $1; la última actualización de seguridad de Apple para él es iOS $2 ($3), y desde entonces se han corregido $4 vulnerabilidades explotadas",
-      "iOS $1 is installed; Apple's latest security update for it is iOS $2 ($3), and $4 exploited vulnerabilities have been fixed since",
-      "iOS $1 est installé ; la dernière mise à jour de sécurité d’Apple pour cette version est iOS $2 ($3), et $4 vulnérabilités exploitées ont été corrigées depuis",
-      "iOS $1 ist installiert; Apples neuestes Sicherheitsupdate dafür ist iOS $2 ($3), und seitdem wurden $4 ausgenutzte Schwachstellen behoben",
-      "È installato iOS $1; l’ultimo aggiornamento di sicurezza di Apple è iOS $2 ($3), e da allora sono state corrette $4 vulnerabilità sfruttate",
-      "Está instalado o iOS $1; a última atualização de segurança da Apple para ele é o iOS $2 ($3), e desde então foram corrigidas $4 vulnerabilidades exploradas",
+      "Está instalado iOS $1; la última actualización de seguridad de Apple para él es iOS $2 ($3), y desde entonces {4?se ha corregido $4 vulnerabilidad explotada|se han corregido $4 vulnerabilidades explotadas}",
+      "iOS $1 is installed; Apple's latest security update for it is iOS $2 ($3), and $4 exploited {4?vulnerability has|vulnerabilities have} been fixed since",
+      "iOS $1 est installé ; la dernière mise à jour de sécurité d’Apple pour cette version est iOS $2 ($3), et $4 {4?vulnérabilité exploitée a été corrigée|vulnérabilités exploitées ont été corrigées} depuis",
+      "iOS $1 ist installiert; Apples neuestes Sicherheitsupdate dafür ist iOS $2 ($3), und seitdem {4?wurde $4 ausgenutzte Schwachstelle|wurden $4 ausgenutzte Schwachstellen} behoben",
+      "È installato iOS $1; l’ultimo aggiornamento di sicurezza di Apple è iOS $2 ($3), e da allora {4?è stata corretta $4 vulnerabilità sfruttata|sono state corrette $4 vulnerabilità sfruttate}",
+      "Está instalado o iOS $1; a última atualização de segurança da Apple para ele é o iOS $2 ($3), e desde então {4?foi corrigida $4 vulnerabilidade explorada|foram corrigidas $4 vulnerabilidades exploradas}",
     ),
   ],
   [
@@ -1480,12 +1480,12 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /^Security patch (\S+), (\d+) days older than Google's latest bulletin \((\S+)\), and (\d+) exploited vulnerabilities have been fixed since$/,
     t(
-      "Parche de seguridad $1, $2 días más antiguo que el último boletín de Google ($3), y desde entonces se han corregido $4 vulnerabilidades explotadas",
-      "Security patch $1, $2 days older than Google's latest bulletin ($3), and $4 exploited vulnerabilities have been fixed since",
-      "Correctif de sécurité $1, $2 jours plus ancien que le dernier bulletin de Google ($3), et $4 vulnérabilités exploitées ont été corrigées depuis",
-      "Sicherheitspatch $1, $2 Tage älter als Googles neuestes Bulletin ($3), und seitdem wurden $4 ausgenutzte Schwachstellen behoben",
-      "Patch di sicurezza $1, $2 giorni più vecchio dell’ultimo bollettino di Google ($3), e da allora sono state corrette $4 vulnerabilità sfruttate",
-      "Patch de segurança $1, $2 dias mais antigo do que o último boletim da Google ($3), e desde então foram corrigidas $4 vulnerabilidades exploradas",
+      "Parche de seguridad $1, $2 días más antiguo que el último boletín de Google ($3), y desde entonces {4?se ha corregido $4 vulnerabilidad explotada|se han corregido $4 vulnerabilidades explotadas}",
+      "Security patch $1, $2 days older than Google's latest bulletin ($3), and $4 exploited {4?vulnerability has|vulnerabilities have} been fixed since",
+      "Correctif de sécurité $1, $2 jours plus ancien que le dernier bulletin de Google ($3), et $4 {4?vulnérabilité exploitée a été corrigée|vulnérabilités exploitées ont été corrigées} depuis",
+      "Sicherheitspatch $1, $2 Tage älter als Googles neuestes Bulletin ($3), und seitdem {4?wurde $4 ausgenutzte Schwachstelle|wurden $4 ausgenutzte Schwachstellen} behoben",
+      "Patch di sicurezza $1, $2 giorni più vecchio dell’ultimo bollettino di Google ($3), e da allora {4?è stata corretta $4 vulnerabilità sfruttata|sono state corrette $4 vulnerabilità sfruttate}",
+      "Patch de segurança $1, $2 dias mais antigo do que o último boletim da Google ($3), e desde então {4?foi corrigida $4 vulnerabilidade explorada|foram corrigidas $4 vulnerabilidades exploradas}",
     ),
   ],
   [
@@ -1525,7 +1525,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
     /delayed (\d+) reboot\(s\) in shutdown\.log/g,
     t(
       "reinicios retrasados en shutdown.log: $1",
-      "delayed $1 reboot(s) in shutdown.log",
+      "delayed {1?a reboot|$1 reboots} in shutdown.log",
       "redémarrages retardés dans shutdown.log : $1",
       "verzögerte Neustarts in shutdown.log: $1",
       "riavvii ritardati in shutdown.log: $1",
@@ -1536,7 +1536,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
     /crashed (\d+) time\(s\)/g,
     t(
       "fallos registrados: $1",
-      "crashed $1 time(s)",
+      "crashed {1?once|$1 times}",
       "plantages : $1",
       "Abstürze: $1",
       "arresti anomali: $1",
@@ -1546,12 +1546,12 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /^(\d+) crashes of the services that process incoming iMessages \((.+?)\) between (\S+) and (\S+)$/,
     t(
-      "$1 fallos de los servicios que procesan los iMessage entrantes ($2) entre $3 y $4",
-      "$1 crashes of the services that process incoming iMessages ($2) between $3 and $4",
-      "$1 plantages des services qui traitent les iMessage entrants ($2) entre $3 et $4",
-      "$1 Abstürze der Dienste, die eingehende iMessages verarbeiten ($2), zwischen $3 und $4",
-      "$1 arresti dei servizi che elaborano gli iMessage in arrivo ($2) tra $3 e $4",
-      "$1 falhas dos serviços que processam os iMessage recebidos ($2) entre $3 e $4",
+      "$1 {1?fallo|fallos} de los servicios que procesan los iMessage entrantes ($2) entre $3 y $4",
+      "$1 {1?crash|crashes} of the services that process incoming iMessages ($2) between $3 and $4",
+      "$1 {1?plantage|plantages} des services qui traitent les iMessage entrants ($2) entre $3 et $4",
+      "$1 {1?Absturz|Abstürze} der Dienste, die eingehende iMessages verarbeiten ($2), zwischen $3 und $4",
+      "$1 {1?arresto|arresti} dei servizi che elaborano gli iMessage in arrivo ($2) tra $3 e $4",
+      "$1 {1?falha|falhas} dos serviços que processam os iMessage recebidos ($2) entre $3 e $4",
     ),
   ],
   [
@@ -1635,7 +1635,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
     /\. Seen (\d+) time\(s\) in (.+?) between (\S+) and (\S+), e\.g\. /,
     t(
       ". Apariciones: $1, en $2, entre $3 y $4. Ejemplo: ",
-      ". Seen $1 time(s) in $2 between $3 and $4, e.g. ",
+      ". Seen {1?once|$1 times} in $2 between $3 and $4, e.g. ",
       ". Occurrences : $1, dans $2, entre $3 et $4. Exemple : ",
       ". Vorkommen: $1, in $2, zwischen $3 und $4. Beispiel: ",
       ". Occorrenze: $1, in $2, tra $3 e $4. Esempio: ",
@@ -1646,7 +1646,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
     /\. Seen (\d+) time\(s\) in (.+?) on (\S+), e\.g\. /,
     t(
       ". Apariciones: $1, en $2, el $3. Ejemplo: ",
-      ". Seen $1 time(s) in $2 on $3, e.g. ",
+      ". Seen {1?once|$1 times} in $2 on $3, e.g. ",
       ". Occurrences : $1, dans $2, le $3. Exemple : ",
       ". Vorkommen: $1, in $2, am $3. Beispiel: ",
       ". Occorrenze: $1, in $2, il $3. Esempio: ",
@@ -1657,7 +1657,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
     /\. Seen (\d+) time\(s\) in (.+?), e\.g\. /,
     t(
       ". Apariciones: $1, en $2. Ejemplo: ",
-      ". Seen $1 time(s) in $2, e.g. ",
+      ". Seen {1?once|$1 times} in $2, e.g. ",
       ". Occurrences : $1, dans $2. Exemple : ",
       ". Vorkommen: $1, in $2. Beispiel: ",
       ". Occorrenze: $1, in $2. Esempio: ",
@@ -1689,22 +1689,40 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /while not on screen (\d+) days ago/g,
     t(
-      "while not on screen hace $1 días",
-      "while not on screen $1 days ago",
-      "while not on screen il y a $1 jours",
-      "while not on screen vor $1 Tagen",
-      "while not on screen $1 giorni fa",
-      "while not on screen há $1 dias",
+      "while not on screen hace $1 {1?día|días}",
+      "while not on screen $1 {1?day|days} ago",
+      "while not on screen il y a $1 {1?jour|jours}",
+      "while not on screen vor $1 {1?Tag|Tagen}",
+      "while not on screen $1 {1?giorno|giorni} fa",
+      "while not on screen há $1 {1?dia|dias}",
     ),
   ],
 ];
 
 /** Replace Enigm's own phrases inside an evidence line; data stays as it is. */
+/**
+ * Singular or plural by count: `{0?one|many}` in a template becomes `one`
+ * when value 0 is exactly 1, `many` otherwise (`1 app sent` / `3 apps sent`).
+ */
+export function plural(template: string, values: readonly unknown[]) {
+  return template.replace(
+    /\{(\d)\?([^|{}]*)\|([^{}]*)\}/g,
+    (_, i, one, many) => (String(values[Number(i)] ?? "") === "1" ? one : many),
+  );
+}
+
 export function translateFragments(value: string, language: Language) {
-  if (language === "en") return value;
   let out = value;
+  // `$1`… in a pattern's template; `{1?one|many}` counts by the same group.
   for (const [pattern, tr] of PATTERNS)
-    out = out.replace(pattern, tr[language]);
+    out = out.replace(pattern, (...m) => {
+      const groups = m.slice(0, -2) as string[];
+      return plural(tr[language], groups).replace(
+        /\$(\d)/g,
+        (_, d) => groups[Number(d)] ?? "",
+      );
+    });
+  if (language === "en") return out;
   for (const [english, tr] of FRAGMENTS)
     out = out.split(english).join(tr[language]);
   return out;
@@ -1717,23 +1735,23 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^(\d+) programs that wrote (\d+) entries to the system log \((\d+) files; read in part, within the analysis limits\)/,
       t(
-        "{0} programas que escribieron {1} entradas en el registro del sistema ({2} archivos; leído en parte, dentro de los límites del análisis), comparados con los indicadores de procesos y rutas y revisados por si se ejecutaban desde carpetas inusuales. Solo se leyó qué programas se ejecutaron y cuándo, nunca los mensajes.",
-        "{0} programs that wrote {1} entries to the system log ({2} files; read in part, within the analysis limits) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
-        "{0} programmes ayant écrit {1} entrées dans le journal du système ({2} fichiers ; lu en partie, dans les limites de l’analyse), comparés aux indicateurs de processus et de chemins et vérifiés pour des exécutables lancés depuis des dossiers inhabituels. Seuls les programmes exécutés et leurs dates ont été lus, jamais les messages.",
-        "{0} Programme, die {1} Einträge ins Systemprotokoll schrieben ({2} Dateien; teilweise gelesen, innerhalb der Analysegrenzen), mit Prozess- und Pfadindikatoren abgeglichen und auf Programme aus ungewöhnlichen Ordnern geprüft. Gelesen wurde nur, welche Programme wann liefen, nie die Meldungen.",
-        "{0} programmi che hanno scritto {1} voci nel registro di sistema ({2} file; letto in parte, entro i limiti dell’analisi), confrontati con gli indicatori di processi e percorsi e controllati per eseguibili avviati da cartelle insolite. È stato letto solo quali programmi sono stati eseguiti e quando, mai i messaggi.",
-        "{0} programas que escreveram {1} entradas no registo do sistema ({2} ficheiros; lido em parte, dentro dos limites da análise), comparados com os indicadores de processos e caminhos e verificados quanto a executáveis lançados a partir de pastas invulgares. Só se leu que programas foram executados e quando, nunca as mensagens.",
+        "{0} {0?programa que escribió|programas que escribieron} {1} {1?entrada|entradas} en el registro del sistema ({2} {2?archivo|archivos}; leído en parte, dentro de los límites del análisis), {0?comparado|comparados} con los indicadores de procesos y rutas y {0?revisado|revisados} por si se ejecutaban desde carpetas inusuales. Solo se leyó qué programas se ejecutaron y cuándo, nunca los mensajes.",
+        "{0} {0?program|programs} that wrote {1} {1?entry|entries} to the system log ({2} {2?file|files}; read in part, within the analysis limits) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
+        "{0} {0?programme|programmes} ayant écrit {1} {1?entrée|entrées} dans le journal du système ({2} {2?fichier|fichiers} ; lu en partie, dans les limites de l’analyse), {0?comparé|comparés} aux indicateurs de processus et de chemins et {0?vérifié|vérifiés} pour des exécutables lancés depuis des dossiers inhabituels. Seuls les programmes exécutés et leurs dates ont été lus, jamais les messages.",
+        "{0} {0?Programm, das|Programme, die} {1} {1?Eintrag|Einträge} ins Systemprotokoll {0?schrieb|schrieben} ({2} {2?Datei|Dateien}; teilweise gelesen, innerhalb der Analysegrenzen), mit Prozess- und Pfadindikatoren abgeglichen und auf Programme aus ungewöhnlichen Ordnern geprüft. Gelesen wurde nur, welche Programme wann liefen, nie die Meldungen.",
+        "{0} {0?programma che ha scritto|programmi che hanno scritto} {1} {1?voce|voci} nel registro di sistema ({2} file; letto in parte, entro i limiti dell’analisi), {0?confrontato|confrontati} con gli indicatori di processi e percorsi e {0?controllato|controllati} per eseguibili avviati da cartelle insolite. È stato letto solo quali programmi sono stati eseguiti e quando, mai i messaggi.",
+        "{0} {0?programa que escreveu|programas que escreveram} {1} {1?entrada|entradas} no registo do sistema ({2} {2?ficheiro|ficheiros}; lido em parte, dentro dos limites da análise), {0?comparado|comparados} com os indicadores de processos e caminhos e {0?verificado|verificados} quanto a executáveis lançados a partir de pastas invulgares. Só se leu que programas foram executados e quando, nunca as mensagens.",
       ),
     ],
     [
       /^(\d+) programs that wrote (\d+) entries to the system log \((\d+) files\)/,
       t(
-        "{0} programas que escribieron {1} entradas en el registro del sistema ({2} archivos), comparados con los indicadores de procesos y rutas y revisados por si se ejecutaban desde carpetas inusuales. Solo se leyó qué programas se ejecutaron y cuándo, nunca los mensajes.",
-        "{0} programs that wrote {1} entries to the system log ({2} files) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
-        "{0} programmes ayant écrit {1} entrées dans le journal du système ({2} fichiers), comparés aux indicateurs de processus et de chemins et vérifiés pour des exécutables lancés depuis des dossiers inhabituels. Seuls les programmes exécutés et leurs dates ont été lus, jamais les messages.",
-        "{0} Programme, die {1} Einträge ins Systemprotokoll schrieben ({2} Dateien), mit Prozess- und Pfadindikatoren abgeglichen und auf Programme aus ungewöhnlichen Ordnern geprüft. Gelesen wurde nur, welche Programme wann liefen, nie die Meldungen.",
-        "{0} programmi che hanno scritto {1} voci nel registro di sistema ({2} file), confrontati con gli indicatori di processi e percorsi e controllati per eseguibili avviati da cartelle insolite. È stato letto solo quali programmi sono stati eseguiti e quando, mai i messaggi.",
-        "{0} programas que escreveram {1} entradas no registo do sistema ({2} ficheiros), comparados com os indicadores de processos e caminhos e verificados quanto a executáveis lançados a partir de pastas invulgares. Só se leu que programas foram executados e quando, nunca as mensagens.",
+        "{0} {0?programa que escribió|programas que escribieron} {1} {1?entrada|entradas} en el registro del sistema ({2} {2?archivo|archivos}), {0?comparado|comparados} con los indicadores de procesos y rutas y {0?revisado|revisados} por si se ejecutaban desde carpetas inusuales. Solo se leyó qué programas se ejecutaron y cuándo, nunca los mensajes.",
+        "{0} {0?program|programs} that wrote {1} {1?entry|entries} to the system log ({2} {2?file|files}) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
+        "{0} {0?programme|programmes} ayant écrit {1} {1?entrée|entrées} dans le journal du système ({2} {2?fichier|fichiers}), {0?comparé|comparés} aux indicateurs de processus et de chemins et {0?vérifié|vérifiés} pour des exécutables lancés depuis des dossiers inhabituels. Seuls les programmes exécutés et leurs dates ont été lus, jamais les messages.",
+        "{0} {0?Programm, das|Programme, die} {1} {1?Eintrag|Einträge} ins Systemprotokoll {0?schrieb|schrieben} ({2} {2?Datei|Dateien}), mit Prozess- und Pfadindikatoren abgeglichen und auf Programme aus ungewöhnlichen Ordnern geprüft. Gelesen wurde nur, welche Programme wann liefen, nie die Meldungen.",
+        "{0} {0?programma che ha scritto|programmi che hanno scritto} {1} {1?voce|voci} nel registro di sistema ({2} file), {0?confrontato|confrontati} con gli indicatori di processi e percorsi e {0?controllato|controllati} per eseguibili avviati da cartelle insolite. È stato letto solo quali programmi sono stati eseguiti e quando, mai i messaggi.",
+        "{0} {0?programa que escreveu|programas que escreveram} {1} {1?entrada|entradas} no registo do sistema ({2} {2?ficheiro|ficheiros}), {0?comparado|comparados} com os indicadores de processos e caminhos e {0?verificado|verificados} quanto a executáveis lançados a partir de pastas invulgares. Só se leu que programas foram executados e quando, nunca as mensagens.",
       ),
     ],
   ],
@@ -1763,12 +1781,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^iOS (\S+) is installed\. Apple has published newer security updates: the latest for this iOS version is iOS (\S+) \((\S+)\)\. Since iOS \S+ came out, CISA has listed (\d+) vulnerabilities of Apple's iPhone software that attackers exploit\. Checked (\S+)\.$/,
       t(
-        "Está instalado iOS {0}. Apple ha publicado actualizaciones de seguridad más recientes: la última para esta versión de iOS es iOS {1} ({2}). Desde que salió iOS {0}, CISA ha registrado {3} vulnerabilidades del software del iPhone que los atacantes explotan. Comprobado el {4}.",
-        "iOS {0} is installed. Apple has published newer security updates: the latest for this iOS version is iOS {1} ({2}). Since iOS {0} came out, CISA has listed {3} vulnerabilities of Apple's iPhone software that attackers exploit. Checked {4}.",
-        "iOS {0} est installé. Apple a publié des mises à jour de sécurité plus récentes : la dernière pour cette version d’iOS est iOS {1} ({2}). Depuis la sortie d’iOS {0}, la CISA a répertorié {3} vulnérabilités du logiciel de l’iPhone exploitées par des attaquants. Vérifié le {4}.",
-        "iOS {0} ist installiert. Apple hat neuere Sicherheitsupdates veröffentlicht: das neueste für diese iOS-Version ist iOS {1} ({2}). Seit iOS {0} erschienen ist, hat die CISA {3} von Angreifern ausgenutzte Schwachstellen der iPhone-Software erfasst. Geprüft am {4}.",
-        "È installato iOS {0}. Apple ha pubblicato aggiornamenti di sicurezza più recenti: l’ultimo per questa versione di iOS è iOS {1} ({2}). Da quando è uscito iOS {0}, la CISA ha registrato {3} vulnerabilità del software dell’iPhone sfruttate da attaccanti. Verificato il {4}.",
-        "Está instalado o iOS {0}. A Apple publicou atualizações de segurança mais recentes: a última para esta versão do iOS é o iOS {1} ({2}). Desde que saiu o iOS {0}, a CISA registou {3} vulnerabilidades do software do iPhone exploradas por atacantes. Verificado a {4}.",
+        "Está instalado iOS {0}. Apple ha publicado actualizaciones de seguridad más recientes: la última para esta versión de iOS es iOS {1} ({2}). Desde que salió iOS {0}, CISA ha registrado {3} {3?vulnerabilidad|vulnerabilidades} del software del iPhone que los atacantes explotan. Comprobado el {4}.",
+        "iOS {0} is installed. Apple has published newer security updates: the latest for this iOS version is iOS {1} ({2}). Since iOS {0} came out, CISA has listed {3} {3?vulnerability|vulnerabilities} of Apple's iPhone software that attackers exploit. Checked {4}.",
+        "iOS {0} est installé. Apple a publié des mises à jour de sécurité plus récentes : la dernière pour cette version d’iOS est iOS {1} ({2}). Depuis la sortie d’iOS {0}, la CISA a répertorié {3} {3?vulnérabilité|vulnérabilités} du logiciel de l’iPhone {3?exploitée|exploitées} par des attaquants. Vérifié le {4}.",
+        "iOS {0} ist installiert. Apple hat neuere Sicherheitsupdates veröffentlicht: das neueste für diese iOS-Version ist iOS {1} ({2}). Seit iOS {0} erschienen ist, hat die CISA {3} von Angreifern {3?ausgenutzte Schwachstelle|ausgenutzte Schwachstellen} der iPhone-Software erfasst. Geprüft am {4}.",
+        "È installato iOS {0}. Apple ha pubblicato aggiornamenti di sicurezza più recenti: l’ultimo per questa versione di iOS è iOS {1} ({2}). Da quando è uscito iOS {0}, la CISA ha registrato {3} vulnerabilità del software dell’iPhone {3?sfruttata|sfruttate} da attaccanti. Verificato il {4}.",
+        "Está instalado o iOS {0}. A Apple publicou atualizações de segurança mais recentes: a última para esta versão do iOS é o iOS {1} ({2}). Desde que saiu o iOS {0}, a CISA registou {3} {3?vulnerabilidade|vulnerabilidades} do software do iPhone {3?explorada|exploradas} por atacantes. Verificado a {4}.",
       ),
     ],
     [
@@ -1798,12 +1816,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^Security patch (\S+), (\d+) days older than Google's latest bulletin \((\S+)\)\. Since then CISA has listed (\d+) vulnerabilities of Android phones that attackers exploit\. Checked (\S+)\.$/,
       t(
-        "Parche de seguridad {0}, {1} días más antiguo que el último boletín de Google ({2}). Desde entonces CISA ha registrado {3} vulnerabilidades de móviles Android que los atacantes explotan. Comprobado el {4}.",
-        "Security patch {0}, {1} days older than Google's latest bulletin ({2}). Since then CISA has listed {3} vulnerabilities of Android phones that attackers exploit. Checked {4}.",
-        "Correctif de sécurité {0}, {1} jours plus ancien que le dernier bulletin de Google ({2}). Depuis, la CISA a répertorié {3} vulnérabilités de téléphones Android exploitées par des attaquants. Vérifié le {4}.",
-        "Sicherheitspatch {0}, {1} Tage älter als Googles neuestes Bulletin ({2}). Seitdem hat die CISA {3} von Angreifern ausgenutzte Schwachstellen von Android-Telefonen erfasst. Geprüft am {4}.",
-        "Patch di sicurezza {0}, {1} giorni più vecchio dell’ultimo bollettino di Google ({2}). Da allora la CISA ha registrato {3} vulnerabilità dei telefoni Android sfruttate da attaccanti. Verificato il {4}.",
-        "Patch de segurança {0}, {1} dias mais antigo do que o último boletim da Google ({2}). Desde então a CISA registou {3} vulnerabilidades de telemóveis Android exploradas por atacantes. Verificado a {4}.",
+        "Parche de seguridad {0}, {1} días más antiguo que el último boletín de Google ({2}). Desde entonces CISA ha registrado {3} {3?vulnerabilidad|vulnerabilidades} de móviles Android que los atacantes explotan. Comprobado el {4}.",
+        "Security patch {0}, {1} days older than Google's latest bulletin ({2}). Since then CISA has listed {3} {3?vulnerability|vulnerabilities} of Android phones that attackers exploit. Checked {4}.",
+        "Correctif de sécurité {0}, {1} jours plus ancien que le dernier bulletin de Google ({2}). Depuis, la CISA a répertorié {3} {3?vulnérabilité|vulnérabilités} de téléphones Android {3?exploitée|exploitées} par des attaquants. Vérifié le {4}.",
+        "Sicherheitspatch {0}, {1} Tage älter als Googles neuestes Bulletin ({2}). Seitdem hat die CISA {3} von Angreifern {3?ausgenutzte Schwachstelle|ausgenutzte Schwachstellen} von Android-Telefonen erfasst. Geprüft am {4}.",
+        "Patch di sicurezza {0}, {1} giorni più vecchio dell’ultimo bollettino di Google ({2}). Da allora la CISA ha registrato {3} vulnerabilità dei telefoni Android {3?sfruttata|sfruttate} da attaccanti. Verificato il {4}.",
+        "Patch de segurança {0}, {1} dias mais antigo do que o último boletim da Google ({2}). Desde então a CISA registou {3} {3?vulnerabilidade|vulnerabilidades} de telemóveis Android {3?explorada|exploradas} por atacantes. Verificado a {4}.",
       ),
     ],
     [
@@ -1890,12 +1908,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^(\d+) destination names read \((\d+) DNS lookups, (\d+) TLS server names, (\d+) HTTP hosts\)/,
       t(
-        "{0} destinos leídos ({1} consultas DNS, {2} nombres de servidor de conexiones cifradas y {3} hosts HTTP) y comparados con dominios de spyware conocidos.",
-        "{0} destination names read ({1} DNS lookups, {2} server names of encrypted connections, {3} HTTP hosts) and compared with known spyware domains.",
-        "{0} noms de destination lus ({1} requêtes DNS, {2} noms de serveur de connexions chiffrées, {3} hôtes HTTP) et comparés aux domaines de logiciels espions connus.",
-        "{0} Zielnamen gelesen ({1} DNS-Anfragen, {2} Servernamen verschlüsselter Verbindungen, {3} HTTP-Hosts) und mit bekannten Spyware-Domains abgeglichen.",
-        "{0} nomi di destinazione letti ({1} richieste DNS, {2} nomi di server di connessioni cifrate, {3} host HTTP) e confrontati con domini di spyware noti.",
-        "{0} nomes de destino lidos ({1} consultas DNS, {2} nomes de servidor de ligações encriptadas, {3} anfitriões HTTP) e comparados com domínios de spyware conhecidos.",
+        "{0} {0?destino leído|destinos leídos} ({1} {1?consulta|consultas} DNS, {2} {2?nombre|nombres} de servidor de conexiones cifradas y {3} {3?host|hosts} HTTP) y {0?comparado|comparados} con dominios de spyware conocidos.",
+        "{0} destination {0?name|names} read ({1} DNS {1?lookup|lookups}, {2} server {2?name|names} of encrypted connections, {3} HTTP {3?host|hosts}) and compared with known spyware domains.",
+        "{0} {0?nom|noms} de destination {0?lu|lus} ({1} {1?requête|requêtes} DNS, {2} {2?nom|noms} de serveur de connexions chiffrées, {3} {3?hôte|hôtes} HTTP) et {0?comparé|comparés} aux domaines de logiciels espions connus.",
+        "{0} {0?Zielname|Zielnamen} gelesen ({1} {1?DNS-Anfrage|DNS-Anfragen}, {2} {2?Servername|Servernamen} verschlüsselter Verbindungen, {3} {3?HTTP-Host|HTTP-Hosts}) und mit bekannten Spyware-Domains abgeglichen.",
+        "{0} {0?nome|nomi} di destinazione {0?letto|letti} ({1} {1?richiesta|richieste} DNS, {2} {2?nome|nomi} di server di connessioni cifrate, {3} host HTTP) e {0?confrontato|confrontati} con domini di spyware noti.",
+        "{0} {0?nome|nomes} de destino {0?lido|lidos} ({1} {1?consulta|consultas} DNS, {2} {2?nome|nomes} de servidor de ligações encriptadas, {3} {3?anfitrião|anfitriões} HTTP) e {0?comparado|comparados} com domínios de spyware conhecidos.",
       ),
     ],
   ],
@@ -1903,23 +1921,23 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^No unencrypted DNS lookups were seen across (\d+) encrypted connections; iCloud Private Relay is on/,
       t(
-        "No se vieron consultas DNS sin cifrar en {0} conexiones cifradas: iCloud Private Relay está activado. Los destinos se leyeron de los nombres de servidor de las conexiones cifradas y de sus direcciones.",
-        "No unencrypted DNS lookups were seen across {0} encrypted connections: iCloud Private Relay is on. Destinations were read from the server names of encrypted connections and their addresses.",
-        "Aucune requête DNS non chiffrée sur {0} connexions chiffrées : iCloud Private Relay est activé. Les destinations ont été lues dans les noms de serveur des connexions chiffrées et leurs adresses.",
-        "Keine unverschlüsselten DNS-Anfragen in {0} verschlüsselten Verbindungen: iCloud Privat-Relay ist aktiv. Die Ziele wurden aus den Servernamen verschlüsselter Verbindungen und ihren Adressen gelesen.",
-        "Nessuna richiesta DNS non cifrata su {0} connessioni cifrate: iCloud Private Relay è attivo. Le destinazioni sono state lette dai nomi di server delle connessioni cifrate e dai loro indirizzi.",
-        "Nenhuma consulta DNS não encriptada em {0} ligações encriptadas: o iCloud Private Relay está ativo. Os destinos foram lidos dos nomes de servidor das ligações encriptadas e dos seus endereços.",
+        "No se vieron consultas DNS sin cifrar en {0} {0?conexión cifrada|conexiones cifradas}: iCloud Private Relay está activado. Los destinos se leyeron de los nombres de servidor de las conexiones cifradas y de sus direcciones.",
+        "No unencrypted DNS lookups were seen across {0} encrypted {0?connection|connections}: iCloud Private Relay is on. Destinations were read from the server names of encrypted connections and their addresses.",
+        "Aucune requête DNS non chiffrée sur {0} {0?connexion chiffrée|connexions chiffrées} : iCloud Private Relay est activé. Les destinations ont été lues dans les noms de serveur des connexions chiffrées et leurs adresses.",
+        "Keine unverschlüsselten DNS-Anfragen in {0} {0?verschlüsselten Verbindung|verschlüsselten Verbindungen}: iCloud Privat-Relay ist aktiv. Die Ziele wurden aus den Servernamen verschlüsselter Verbindungen und ihren Adressen gelesen.",
+        "Nessuna richiesta DNS non cifrata su {0} {0?connessione cifrata|connessioni cifrate}: iCloud Private Relay è attivo. Le destinazioni sono state lette dai nomi di server delle connessioni cifrate e dai loro indirizzi.",
+        "Nenhuma consulta DNS não encriptada em {0} {0?ligação encriptada|ligações encriptadas}: o iCloud Private Relay está ativo. Os destinos foram lidos dos nomes de servidor das ligações encriptadas e dos seus endereços.",
       ),
     ],
     [
       /^No unencrypted DNS lookups were seen across (\d+) encrypted connections/,
       t(
-        "No se vieron consultas DNS sin cifrar en {0} conexiones cifradas: el móvil usa DNS cifrado o iCloud Private Relay. Los destinos se leyeron de los nombres de servidor de las conexiones cifradas y de sus direcciones.",
-        "No unencrypted DNS lookups were seen across {0} encrypted connections: the phone uses encrypted DNS or iCloud Private Relay. Destinations were read from the server names of encrypted connections and their addresses.",
-        "Aucune requête DNS non chiffrée sur {0} connexions chiffrées : le téléphone utilise un DNS chiffré ou iCloud Private Relay. Les destinations ont été lues dans les noms de serveur des connexions chiffrées et leurs adresses.",
-        "Keine unverschlüsselten DNS-Anfragen in {0} verschlüsselten Verbindungen: Das Gerät nutzt verschlüsseltes DNS oder iCloud Privat-Relay. Die Ziele wurden aus den Servernamen verschlüsselter Verbindungen und ihren Adressen gelesen.",
-        "Nessuna richiesta DNS non cifrata su {0} connessioni cifrate: il telefono usa DNS cifrato o iCloud Private Relay. Le destinazioni sono state lette dai nomi di server delle connessioni cifrate e dai loro indirizzi.",
-        "Nenhuma consulta DNS não encriptada em {0} ligações encriptadas: o telemóvel usa DNS encriptado ou o iCloud Private Relay. Os destinos foram lidos dos nomes de servidor das ligações encriptadas e dos seus endereços.",
+        "No se vieron consultas DNS sin cifrar en {0} {0?conexión cifrada|conexiones cifradas}: el móvil usa DNS cifrado o iCloud Private Relay. Los destinos se leyeron de los nombres de servidor de las conexiones cifradas y de sus direcciones.",
+        "No unencrypted DNS lookups were seen across {0} encrypted {0?connection|connections}: the phone uses encrypted DNS or iCloud Private Relay. Destinations were read from the server names of encrypted connections and their addresses.",
+        "Aucune requête DNS non chiffrée sur {0} {0?connexion chiffrée|connexions chiffrées} : le téléphone utilise un DNS chiffré ou iCloud Private Relay. Les destinations ont été lues dans les noms de serveur des connexions chiffrées et leurs adresses.",
+        "Keine unverschlüsselten DNS-Anfragen in {0} {0?verschlüsselten Verbindung|verschlüsselten Verbindungen}: Das Gerät nutzt verschlüsseltes DNS oder iCloud Privat-Relay. Die Ziele wurden aus den Servernamen verschlüsselter Verbindungen und ihren Adressen gelesen.",
+        "Nessuna richiesta DNS non cifrata su {0} {0?connessione cifrata|connessioni cifrate}: il telefono usa DNS cifrato o iCloud Private Relay. Le destinazioni sono state lette dai nomi di server delle connessioni cifrate e dai loro indirizzi.",
+        "Nenhuma consulta DNS não encriptada em {0} {0?ligação encriptada|ligações encriptadas}: o telemóvel usa DNS encriptado ou o iCloud Private Relay. Os destinos foram lidos dos nomes de servidor das ligações encriptadas e dos seus endereços.",
       ),
     ],
   ],
@@ -1927,12 +1945,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^(\d+) destination\(s\) contacted repeatedly at a steady pace/,
       t(
-        "{0} destinos contactados una y otra vez a un ritmo constante.",
-        "{0} destination(s) contacted again and again at a steady pace.",
-        "{0} destination(s) contactée(s) à plusieurs reprises à un rythme régulier.",
-        "{0} Ziel(e) wiederholt in festem Takt kontaktiert.",
-        "{0} destinazioni contattate più volte a ritmo costante.",
-        "{0} destino(s) contactado(s) repetidamente a um ritmo constante.",
+        "{0} {0?destino contactado|destinos contactados} una y otra vez a un ritmo constante.",
+        "{0} {0?destination|destinations} contacted again and again at a steady pace.",
+        "{0} {0?destination contactée|destinations contactées} à plusieurs reprises à un rythme régulier.",
+        "{0} {0?Ziel|Ziele} wiederholt in festem Takt kontaktiert.",
+        "{0} {0?destinazione contattata|destinazioni contattate} più volte a ritmo costante.",
+        "{0} {0?destino contactado|destinos contactados} repetidamente a um ritmo constante.",
       ),
     ],
   ],
@@ -1951,12 +1969,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^(\d+) apps sent data in the background; (\d+) worth reviewing/,
       t(
-        "{0} apps enviaron datos en segundo plano; {1} merecen revisión (instaladas fuera de las tiendas o con comportamiento de spyware).",
-        "{0} apps sent data in the background; {1} worth reviewing (installed outside the stores or acting like spyware).",
-        "{0} applications ont envoyé des données en arrière-plan ; {1} à vérifier (installées hors des boutiques ou agissant comme un logiciel espion).",
-        "{0} Apps haben im Hintergrund Daten gesendet; {1} sind zu prüfen (außerhalb der Stores installiert oder mit Spyware-Verhalten).",
-        "{0} app hanno inviato dati in background; {1} da verificare (installate fuori dagli store o con comportamento da spyware).",
-        "{0} apps enviaram dados em segundo plano; {1} merecem revisão (instaladas fora das lojas ou com comportamento de spyware).",
+        "{0} {0?app envió|apps enviaron} datos en segundo plano; {1} {1?merece|merecen} revisión ({1?instalada|instaladas} fuera de las tiendas o con comportamiento de spyware).",
+        "{0} {0?app|apps} sent data in the background; {1} {1?is|are} worth reviewing (installed outside the stores or acting like spyware).",
+        "{0} {0?application a envoyé|applications ont envoyé} des données en arrière-plan ; {1} à vérifier ({1?installée|installées} hors des boutiques ou agissant comme un logiciel espion).",
+        "{0} {0?App hat|Apps haben} im Hintergrund Daten gesendet; {1} {1?ist|sind} zu prüfen (außerhalb der Stores installiert oder mit Spyware-Verhalten).",
+        "{0} app {0?ha|hanno} inviato dati in background; {1} da verificare ({1?installata|installate} fuori dagli store o con comportamento da spyware).",
+        "{0} {0?app enviou|apps enviaram} dados em segundo plano; {1} {1?merece|merecem} revisão ({1?instalada|instaladas} fora das lojas ou com comportamento de spyware).",
       ),
     ],
   ],
@@ -1964,12 +1982,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^(\d+) apps not pre-installed were checked for spyware behaviour.*?(\d+) matched the spyware profile and (\d+) are listed for review/s, // NOSONAR: short text written by the app
       t(
-        "{0} apps no preinstaladas revisadas en busca de comportamiento de spyware: iconos ocultos, nombres que imitan al sistema, accesos especiales y permisos sensibles. {1} coinciden con el perfil de spyware y {2} quedan como puntos a revisar. No se ven las apps ocultas por un root o un sistema modificado.",
-        "{0} apps not pre-installed checked for spyware behaviour: hidden icons, names imitating the system, special access and sensitive permissions. {1} matched the spyware profile and {2} are points to review. Apps hidden by root or a modified system cannot be seen.",
-        "{0} applications non préinstallées vérifiées pour un comportement de logiciel espion : icônes cachées, noms imitant le système, accès spéciaux et autorisations sensibles. {1} correspondent au profil et {2} sont des points à vérifier. Les applications cachées par un root ou un système modifié restent invisibles.",
-        "{0} nicht vorinstallierte Apps auf Spyware-Verhalten geprüft: versteckte Symbole, systemähnliche Namen, Sonderzugriffe und sensible Berechtigungen. {1} entsprechen dem Spyware-Profil, {2} sind zu prüfende Punkte. Durch Root oder ein verändertes System versteckte Apps bleiben unsichtbar.",
-        "{0} app non preinstallate controllate per comportamenti da spyware: icone nascoste, nomi che imitano il sistema, accessi speciali e permessi sensibili. {1} corrispondono al profilo di spyware e {2} sono punti da verificare. Le app nascoste da root o da un sistema modificato non sono visibili.",
-        "{0} apps não pré-instaladas verificadas quanto a comportamento de spyware: ícones ocultos, nomes que imitam o sistema, acessos especiais e permissões sensíveis. {1} correspondem ao perfil de spyware e {2} são pontos a rever. As apps escondidas por root ou um sistema modificado não são visíveis.",
+        "{0} {0?app no preinstalada revisada|apps no preinstaladas revisadas} en busca de comportamiento de spyware: iconos ocultos, nombres que imitan al sistema, accesos especiales y permisos sensibles. {1} {1?coincide|coinciden} con el perfil de spyware y {2} {2?queda como punto|quedan como puntos} a revisar. No se ven las apps ocultas por un root o un sistema modificado.",
+        "{0} {0?app|apps} not pre-installed checked for spyware behaviour: hidden icons, names imitating the system, special access and sensitive permissions. {1} matched the spyware profile and {2} {2?is a point|are points} to review. Apps hidden by root or a modified system cannot be seen.",
+        "{0} {0?application non préinstallée vérifiée|applications non préinstallées vérifiées} pour un comportement de logiciel espion : icônes cachées, noms imitant le système, accès spéciaux et autorisations sensibles. {1} {1?correspond|correspondent} au profil et {2} {2?est un point|sont des points} à vérifier. Les applications cachées par un root ou un système modifié restent invisibles.",
+        "{0} nicht {0?vorinstallierte App|vorinstallierte Apps} auf Spyware-Verhalten geprüft: versteckte Symbole, systemähnliche Namen, Sonderzugriffe und sensible Berechtigungen. {1} {1?entspricht|entsprechen} dem Spyware-Profil, {2} {2?ist ein zu prüfender Punkt|sind zu prüfende Punkte}. Durch Root oder ein verändertes System versteckte Apps bleiben unsichtbar.",
+        "{0} app non {0?preinstallata controllata|preinstallate controllate} per comportamenti da spyware: icone nascoste, nomi che imitano il sistema, accessi speciali e permessi sensibili. {1} {1?corrisponde|corrispondono} al profilo di spyware e {2} {2?è un punto|sono punti} da verificare. Le app nascoste da root o da un sistema modificato non sono visibili.",
+        "{0} {0?app não pré-instalada verificada|apps não pré-instaladas verificadas} quanto a comportamento de spyware: ícones ocultos, nomes que imitam o sistema, acessos especiais e permissões sensíveis. {1} {1?corresponde|correspondem} ao perfil de spyware e {2} {2?é um ponto|são pontos} a rever. As apps escondidas por root ou um sistema modificado não são visíveis.",
       ),
     ],
   ],
@@ -2014,12 +2032,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^(\d+) crash report\(s\).*?read over USB.*?; (\d+) executable\(s\) ran from folders where code never runs/s, // NOSONAR: short text written by the app
       t(
-        "{0} informes de fallos leídos por USB. Los nombres y rutas de los procesos se compararon con los indicadores firmados y con ubicaciones inusuales: {1} se ejecutaron desde carpetas donde nunca se ejecuta código. El iPhone guarda estos informes durante un tiempo limitado.",
-        "{0} crash reports read over USB. Process names and paths were compared with the signed indicators and with unusual locations: {1} ran from folders where code never runs. The iPhone keeps these reports for a limited time.",
-        "{0} rapports de plantage lus par USB. Les noms et chemins des processus ont été comparés aux indicateurs signés et aux emplacements inhabituels : {1} se sont exécutés depuis des dossiers où aucun code ne s’exécute. L’iPhone conserve ces rapports pendant une durée limitée.",
-        "{0} Absturzberichte über USB gelesen. Prozessnamen und -pfade wurden mit den signierten Indikatoren und ungewöhnlichen Orten abgeglichen: {1} liefen aus Ordnern, in denen nie Code läuft. Das iPhone bewahrt diese Berichte nur begrenzt auf.",
-        "{0} rapporti di arresto letti via USB. Nomi e percorsi dei processi sono stati confrontati con gli indicatori firmati e con posizioni insolite: {1} sono stati eseguiti da cartelle in cui il codice non viene mai eseguito. L’iPhone conserva questi rapporti per un tempo limitato.",
-        "{0} relatórios de falhas lidos por USB. Os nomes e caminhos dos processos foram comparados com os indicadores assinados e com localizações invulgares: {1} executaram-se a partir de pastas onde nunca se executa código. O iPhone guarda estes relatórios durante um tempo limitado.",
+        "{0} {0?informe de fallos leído|informes de fallos leídos} por USB. Los nombres y rutas de los procesos se compararon con los indicadores firmados y con ubicaciones inusuales: {1} {1?se ejecutó|se ejecutaron} desde carpetas donde nunca se ejecuta código. El iPhone guarda estos informes durante un tiempo limitado.",
+        "{0} crash {0?report|reports} read over USB. Process names and paths were compared with the signed indicators and with unusual locations: {1} ran from folders where code never runs. The iPhone keeps these reports for a limited time.",
+        "{0} {0?rapport de plantage lu|rapports de plantage lus} par USB. Les noms et chemins des processus ont été comparés aux indicateurs signés et aux emplacements inhabituels : {1} {1?s’est exécuté|se sont exécutés} depuis des dossiers où aucun code ne s’exécute. L’iPhone conserve ces rapports pendant une durée limitée.",
+        "{0} {0?Absturzbericht|Absturzberichte} über USB gelesen. Prozessnamen und -pfade wurden mit den signierten Indikatoren und ungewöhnlichen Orten abgeglichen: {1} {1?lief|liefen} aus Ordnern, in denen nie Code läuft. Das iPhone bewahrt diese Berichte nur begrenzt auf.",
+        "{0} {0?rapporto di arresto letto|rapporti di arresto letti} via USB. Nomi e percorsi dei processi sono stati confrontati con gli indicatori firmati e con posizioni insolite: {1} {1?è stato eseguito|sono stati eseguiti} da cartelle in cui il codice non viene mai eseguito. L’iPhone conserva questi rapporti per un tempo limitato.",
+        "{0} {0?relatório de falhas lido|relatórios de falhas lidos} por USB. Os nomes e caminhos dos processos foram comparados com os indicadores assinados e com localizações invulgares: {1} {1?executou-se|executaram-se} a partir de pastas onde nunca se executa código. O iPhone guarda estes relatórios durante um tempo limitado.",
       ),
     ],
     [
@@ -2038,12 +2056,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^(\d+) reboot record\(s\).*?; (\d+) process\(es\) delayed a reboot/s, // NOSONAR: short text written by the app
       t(
-        "{0} reinicios registrados; {1} procesos retrasaron un reinicio. Cada uno se comparó con los indicadores firmados y se buscaron ejecutables en carpetas inusuales, el método con el que Kaspersky encontró Pegasus.",
-        "{0} reboots recorded; {1} processes delayed a reboot. Each was compared with the signed indicators and checked for executables in unusual folders, the method Kaspersky used to find Pegasus.",
-        "{0} redémarrages enregistrés ; {1} processus ont retardé un redémarrage. Chacun a été comparé aux indicateurs signés et vérifié pour des exécutables dans des dossiers inhabituels, la méthode avec laquelle Kaspersky a trouvé Pegasus.",
-        "{0} Neustarts aufgezeichnet; {1} Prozesse verzögerten einen Neustart. Jeder wurde mit den signierten Indikatoren abgeglichen und auf Programme in ungewöhnlichen Ordnern geprüft, die Methode, mit der Kaspersky Pegasus fand.",
-        "{0} riavvii registrati; {1} processi hanno ritardato un riavvio. Ognuno è stato confrontato con gli indicatori firmati e controllato per eseguibili in cartelle insolite, il metodo con cui Kaspersky ha trovato Pegasus.",
-        "{0} reinícios registados; {1} processos atrasaram um reinício. Cada um foi comparado com os indicadores assinados e verificado quanto a executáveis em pastas invulgares, o método com que a Kaspersky encontrou o Pegasus.",
+        "{0} {0?reinicio registrado|reinicios registrados}; {1} {1?proceso retrasó|procesos retrasaron} un reinicio. {1?Se comparó|Cada uno se comparó} con los indicadores firmados y se buscaron ejecutables en carpetas inusuales, el método con el que Kaspersky encontró Pegasus.",
+        "{0} {0?reboot|reboots} recorded; {1} {1?process|processes} delayed a reboot. {1?It was|Each was} compared with the signed indicators and checked for executables in unusual folders, the method Kaspersky used to find Pegasus.",
+        "{0} {0?redémarrage enregistré|redémarrages enregistrés} ; {1} processus {1?a retardé|ont retardé} un redémarrage. {1?Il a été comparé|Chacun a été comparé} aux indicateurs signés et vérifié pour des exécutables dans des dossiers inhabituels, la méthode avec laquelle Kaspersky a trouvé Pegasus.",
+        "{0} {0?Neustart|Neustarts} aufgezeichnet; {1} {1?Prozess verzögerte|Prozesse verzögerten} einen Neustart. {1?Er|Jeder} wurde mit den signierten Indikatoren abgeglichen und auf Programme in ungewöhnlichen Ordnern geprüft, die Methode, mit der Kaspersky Pegasus fand.",
+        "{0} {0?riavvio registrato|riavvii registrati}; {1} {1?processo ha|processi hanno} ritardato un riavvio. {1?È stato|Ognuno è stato} confrontato con gli indicatori firmati e controllato per eseguibili in cartelle insolite, il metodo con cui Kaspersky ha trovato Pegasus.",
+        "{0} {0?reinício registado|reinícios registados}; {1} {1?processo atrasou|processos atrasaram} um reinício. {1?Foi|Cada um foi} comparado com os indicadores assinados e verificado quanto a executáveis em pastas invulgares, o método com que a Kaspersky encontrou o Pegasus.",
       ),
     ],
     [
