@@ -6,7 +6,8 @@
 //
 //   node scripts/intel/check-sources.mjs
 //
-// Checked: every pinned source file, the inputs of the converted sources,
+// Checked: every pinned source file, the inputs of the converted sources
+// (ESET, Amnesty's plain lists, Volexity, Cisco Talos),
 // new campaigns in MVT's index and new investigations by Amnesty, and the
 // spyware domains of Emerging Threats Open (its ruleset changes daily, the
 // spyware part much less).
@@ -54,8 +55,11 @@ async function get(url) {
   if (bytes.length > MAX_BYTES) throw new Error(`${url}: too large`);
   return bytes;
 }
+// Paths may contain spaces ("2023/2023-09-22 EvilBamboo/..."): each segment is encoded.
 const head = (owner, repo, path) =>
-  get(`https://raw.githubusercontent.com/${owner}/${repo}/HEAD/${path}`);
+  get(
+    `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`,
+  );
 
 const changes = [];
 const pinned = new Set();
@@ -74,6 +78,8 @@ for (const source of manifest) {
 for (const [file, owner, repo] of [
   ["ESET_PROVENANCE.json", "eset", "malware-ioc"],
   ["AMNESTY_PROVENANCE.json", "AmnestyTech", "investigations"],
+  ["VOLEXITY_PROVENANCE.json", "volexity", "threat-intel"],
+  ["TALOS_PROVENANCE.json", "Cisco-Talos", "IOCs"],
 ]) {
   const provenance = JSON.parse(
     readFileSync(`intelligence/sources/${file}`, "utf8"),
