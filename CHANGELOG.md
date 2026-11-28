@@ -44,8 +44,10 @@
 - The indicators are published in a new schema with the new kinds; apps
   before 1.1 keep receiving the same release without them.
 - iPhone: a copy no longer stops with FileExistsError when the phone asks
-  for a folder to be copied onto one it made earlier in the backup, or when
-  the copy is retried after an unanswered passcode prompt.
+  for a folder to be copied onto one it made earlier in the backup (seen
+  when an iOS update was started during the copy), or when the copy is
+  retried after an unanswered passcode prompt. A copy cut short by a
+  restart or an update says so, and asks to wait for the update to finish.
 - Failures show their explanation only: the diagnostic code under them is
   gone. An error at the top of the window now stays, with a cross to close
   it, until it is closed or the person searches, starts or retries, so it
