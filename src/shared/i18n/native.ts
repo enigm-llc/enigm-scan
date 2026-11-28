@@ -913,6 +913,18 @@ const DETAILS: Record<string, Rule[]> = {
   ],
   android_app_certificates: [
     [
+      /^No app was installed from outside the stores/,
+      t(
+        "Ninguna app se instaló fuera de las tiendas, así que no había certificados de firma que leer. Las apps de las tiendas y las preinstaladas no se leen.",
+        "No app was installed from outside the stores, so there was no signing certificate to read. Store and pre-installed apps are not read.",
+        "Aucune application n’a été installée hors des boutiques : il n’y avait aucun certificat de signature à lire. Les applications des boutiques et préinstallées ne sont pas lues.",
+        "Keine App wurde außerhalb der Stores installiert, daher gab es kein Signaturzertifikat zu lesen. Store- und vorinstallierte Apps werden nicht gelesen.",
+        "Nessuna app è stata installata fuori dagli store, quindi non c’erano certificati di firma da leggere. Le app degli store e quelle preinstallate non vengono lette.",
+        "Nenhuma app foi instalada fora das lojas, por isso não havia certificados de assinatura para ler. As apps das lojas e as pré-instaladas não são lidas.",
+      ),
+      [],
+    ],
+    [
       /^Signing certificates of (\d+) apps from outside the stores/,
       t(
         "Certificados de firma de {0} {0?app instalada|apps instaladas} fuera de las tiendas, leídos de su archivo de instalación y comparados con los de spyware y stalkerware conocidos y con los que publican sus desarrolladores. Las apps de las tiendas y las preinstaladas no se leyeron.",

@@ -505,7 +505,15 @@ pub fn analyze_mvt(
             },
         );
     }
-    if let Some(patch) = routine.security_patch {
+    // MVT's notice of an old security patch, unless the update check of the
+    // Android inventory already said it with the bulletin and exploited
+    // vulnerabilities (a phone scanned over USB).
+    if let Some(patch) = routine.security_patch.filter(|_| {
+        !report
+            .checks
+            .iter()
+            .any(|c| c.id == "android_security_update")
+    }) {
         report.check("android_security_patch", "completed", &format!("{patch} Install the latest system update; an outdated phone is easier to attack, but this is not a sign of spyware."));
     }
     if alerts >= 500 {

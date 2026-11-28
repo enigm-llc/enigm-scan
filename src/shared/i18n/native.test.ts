@@ -147,6 +147,11 @@ it("translates what the network analysis writes", () => {
       "iCloud Private Relay está activado",
     ],
     [
+      "android_app_certificates",
+      "No app was installed from outside the stores, so there was no signing certificate to read. Store and pre-installed apps are not read.",
+      "Ninguna app se instaló fuera de las tiendas",
+    ],
+    [
       "network_periodic_connections",
       "2 destination(s) contacted repeatedly at a steady pace.",
       "2 destinos contactados",

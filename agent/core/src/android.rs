@@ -623,13 +623,23 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
             .iter()
             .filter(|p| !p.cert_sha256.is_empty())
             .count();
-        report.check(
-            "android_app_certificates",
-            &inventory.certificates_status,
-            &format!(
-                "Signing certificates of {read} apps from outside the stores read from their APK and compared with known spyware and stalkerware certificates and with the certificates developers publish. Store and pre-installed apps were not read."
-            ),
-        );
+        // "skipped": no app came from outside the stores, so there was
+        // nothing to read. Coverage is complete, not reduced.
+        if inventory.certificates_status == "skipped" {
+            report.check(
+                "android_app_certificates",
+                "completed",
+                "No app was installed from outside the stores, so there was no signing certificate to read. Store and pre-installed apps are not read.",
+            );
+        } else {
+            report.check(
+                "android_app_certificates",
+                &inventory.certificates_status,
+                &format!(
+                    "Signing certificates of {read} apps from outside the stores read from their APK and compared with known spyware and stalkerware certificates and with the certificates developers publish. Store and pre-installed apps were not read."
+                ),
+            );
+        }
     }
     report.check(
         "android_network_snapshot",
@@ -742,6 +752,28 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_phone_without_apps_from_outside_the_stores_has_full_certificate_coverage() {
+        // Found on a real phone: every app came from Google Play, and the
+        // check read "skipped", as if coverage were reduced.
+        let (b, key) = crate::rules::tests::fixture(1000);
+        let rules = VerifiedRules::verify(&b, &key, 1000, 1).unwrap();
+        let inventory = Inventory {
+            certificates_status: "skipped".into(),
+            ..Inventory::default()
+        };
+        let mut report = Report::new("android", 1);
+        analyze(&inventory, &rules, &mut report);
+        let check = report
+            .checks
+            .iter()
+            .find(|c| c.id == "android_app_certificates")
+            .unwrap();
+        assert_eq!(check.status, "completed");
+        assert!(check
+            .detail
+            .starts_with("No app was installed from outside"));
+    }
     #[test]
     fn a_proxy_on_dynamic_dns_is_high_and_a_self_hosted_private_dns_is_not_flagged() {
         let (b, key) = crate::rules::tests::fixture(1000);
