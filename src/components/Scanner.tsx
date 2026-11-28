@@ -649,6 +649,7 @@ export function Scanner({
     <>
       {discoveryError && error && !busy && (
         <Notice
+          stays
           message={
             discoveryError === "consent_required"
               ? detectionCopy.consent
@@ -680,7 +681,7 @@ export function Scanner({
       )}
       {((error && !busy && !discoveryError) || status.phase === "failed") && (
         <>
-          <Notice message={failureMessage(status.error)} />
+          <Notice stays message={failureMessage(status.error)} />
           {status.phase === "failed" &&
             RETRYABLE.has(status.error ?? "") &&
             selected && (
@@ -1146,7 +1147,7 @@ export function Scanner({
               <output className="visually-hidden">{f.searchingHint}</output>
             )}
             {caps && method !== "files" && !caps.androidUsb && !caps.iosUsb && (
-              <Notice message={a.enginesMissing} />
+              <Notice stays message={a.enginesMissing} />
             )}
             {caps &&
               method === "files" &&
@@ -1157,7 +1158,7 @@ export function Scanner({
               <output className="visually-hidden">{c.loading}</output>
             )}
             {capError && (
-              <Notice message={a.capError}>
+              <Notice stays message={a.capError}>
                 <button
                   className="quiet-action"
                   onClick={() => {

@@ -47,7 +47,7 @@ afterEach(() => {
 const mount = () =>
   render(
     <>
-      <Toaster closeLabel="Close" />
+      <Toaster />
       <Scanner language="en" t={dictionaries.en} onReport={vi.fn()} />
     </>,
   );
@@ -440,7 +440,7 @@ it("offers iPhone-only discovery after automatic discovery fails, preserving con
   });
   // The explanation only, never the internal code, and it stays on screen.
   expect(screen.queryByText("adb_server_failed")).toBeNull();
-  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(await screen.findByRole("alert")).toBeTruthy();
   fireEvent.click(retry);
   await screen.findByRole("button", { name: "Start scan" });
   // Trying again took the error away.
@@ -606,7 +606,7 @@ it("takes its errors away when the person leaves the screen", async () => {
     if (command === "list_devices") throw new Error("adb_server_failed");
     return implementation(command, args);
   });
-  render(<Toaster closeLabel="Close" />);
+  render(<Toaster />);
   const scanner = render(
     <Scanner language="en" t={dictionaries.en} onReport={vi.fn()} />,
   );

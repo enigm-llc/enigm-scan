@@ -19,7 +19,7 @@ afterEach(() => {
 
 it("shows each message once, at most three, and lets them go on their own", () => {
   vi.useFakeTimers();
-  render(<Toaster closeLabel="Close" />);
+  render(<Toaster />);
   act(() => {
     toast.error("The phone was disconnected.");
     toast.error("The phone was disconnected.");
@@ -36,29 +36,36 @@ it("shows each message once, at most three, and lets them go on their own", () =
   expect(screen.queryByText("Report saved")).toBeNull();
 });
 
-it("keeps an error on screen until its cross is clicked", () => {
+it("lets a passing error go on its own or when clicked", () => {
   vi.useFakeTimers();
-  render(<Toaster closeLabel="Close" />);
-  act(() => toast.error("Something went wrong."));
+  render(<Toaster />);
+  act(() => toast.error("No phone was found."));
+  expect(screen.getByRole("alert").className).toContain("is-error");
+  act(() => {
+    vi.advanceTimersByTime(10_000);
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  act(() => toast.error("No phone was found."));
+  fireEvent.click(screen.getByRole("alert"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("keeps an error the screen depends on until the person acts, with no cross", () => {
+  vi.useFakeTimers();
+  render(<Toaster />);
+  act(() => {
+    toast.error("The phone could not be copied.", { stays: true });
+    toast.info("Report saved");
+  });
   const alert = screen.getByRole("alert");
-  expect(alert.className).toContain("is-error");
-  // Clicking the message itself, or waiting, does not take it away.
+  expect(alert.querySelector("button")).toBeNull();
+  expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
   fireEvent.click(alert);
   act(() => {
     vi.advanceTimersByTime(60_000);
   });
   expect(screen.getByRole("alert")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
-  expect(screen.queryByRole("alert")).toBeNull();
-});
-
-it("clears the errors when the person acts again, and only them", () => {
-  render(<Toaster closeLabel="Close" />);
-  act(() => {
-    toast.error("The phone was disconnected.");
-    toast.info("Report saved");
-  });
+  // Searching, starting or retrying again clears it.
   act(() => dismissErrors());
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.getByText("Report saved")).toBeTruthy();
 });
