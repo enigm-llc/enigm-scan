@@ -41,7 +41,7 @@ export function code(text, max = 300) {
 
 /** Values already in the signed bundle, by kind. */
 export function signedValues(
-  bundlePath = "src-tauri/resources/intelligence/bundle-v2.json",
+  bundlePath = "src-tauri/resources/intelligence/bundle-v3.json",
 ) {
   const { payload } = JSON.parse(readFileSync(bundlePath, "utf8"));
   const { rules } = JSON.parse(Buffer.from(payload, "base64").toString("utf8"));

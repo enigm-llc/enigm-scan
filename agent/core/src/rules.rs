@@ -59,6 +59,11 @@ pub enum Kind {
     AppId,
     AppCertSha256,
     ConfigurationProfileId,
+    // Schema 3: kinds that apps reading schema 2 would reject.
+    /// SHA-1 of an Android app's signing certificate (Echap lists these).
+    AppCertSha1,
+    /// An Android system property some spyware sets (`persist.x.y`).
+    AndroidProperty,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -100,10 +105,11 @@ impl Rule {
         match self.kind {
             Kind::Sha256
             | Kind::AppCertSha256
+            | Kind::AppCertSha1
             | Kind::AppId
             | Kind::ConfigurationProfileId
             | Kind::FilePath => "high",
-            Kind::ProcessName | Kind::FileName | Kind::Email => "medium",
+            Kind::ProcessName | Kind::FileName | Kind::Email | Kind::AndroidProperty => "medium",
             Kind::Domain => match age {
                 Some(0..=2) => "high",
                 Some(3..=5) | None => "medium",
@@ -181,7 +187,12 @@ impl VerifiedRules {
         }
         let bundle: Bundle =
             serde_json::from_slice(&payload).map_err(|_| "invalid_rules_schema")?;
-        if bundle.schema_version != 2 || bundle.version < minimum_version || bundle.version == 0 {
+        // Schema 3 adds indicator kinds; a release publishes both, and an
+        // app may still hold a schema 2 copy downloaded before it updated.
+        if !(2..=3).contains(&bundle.schema_version)
+            || bundle.version < minimum_version
+            || bundle.version == 0
+        {
             return Err("rules_rollback_or_version".into());
         }
         if bundle.issued_at > now
@@ -326,6 +337,14 @@ pub fn normalize(kind: &Kind, value: &str) -> Option<String> {
             .then(|| value.into())
         }
         Kind::AppCertSha256 => normalize(&Kind::Sha256, value),
+        Kind::AppCertSha1 => (value.len() == 40 && value.bytes().all(|c| c.is_ascii_hexdigit()))
+            .then(|| value.to_ascii_lowercase()),
+        Kind::AndroidProperty => (plain(value, 255)
+            && value.contains('.')
+            && value
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
+        .then(|| value.into()),
         Kind::Sha256 => {
             if value.len() == 64 && value.bytes().all(|c| c.is_ascii_hexdigit()) {
                 Some(value.to_ascii_lowercase())
@@ -382,17 +401,30 @@ pub(crate) mod tests {
         let key = include_bytes!("../../../src-tauri/resources/intelligence/trusted-keys.bin");
         let release: serde_json::Value =
             serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
-        // Every compiled indicator, including forensic types.
-        let full = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v2.json");
-        let rules = VerifiedRules::verify(
-            full,
-            key,
-            release["issuedAt"].as_i64().unwrap(),
-            release["version"].as_u64().unwrap(),
-        )
-        .unwrap();
-        assert_eq!(rules.len() as u64, release["rules"].as_u64().unwrap());
-        assert!(rules.rules().iter().any(|r| r.kind == Kind::ProcessName));
+        let verify = |bytes: &[u8]| {
+            VerifiedRules::verify(
+                bytes,
+                key,
+                release["issuedAt"].as_i64().unwrap(),
+                release["version"].as_u64().unwrap(),
+            )
+            .unwrap()
+        };
+        // Schema 3: every compiled indicator.
+        let full = verify(include_bytes!(
+            "../../../src-tauri/resources/intelligence/bundle-v3.json"
+        ));
+        assert_eq!(full.len() as u64, release["rules"].as_u64().unwrap());
+        assert!(full.rules().iter().any(|r| r.kind == Kind::ProcessName));
+        // Schema 2: the same release without the kinds older apps reject.
+        let older = verify(include_bytes!(
+            "../../../src-tauri/resources/intelligence/bundle-v2.json"
+        ));
+        assert_eq!(older.version(), full.version());
+        assert!(older
+            .rules()
+            .iter()
+            .all(|r| !matches!(r.kind, Kind::AppCertSha1 | Kind::AndroidProperty)));
     }
     #[test]
     fn signature_expiry_and_rollback() {
@@ -551,12 +583,48 @@ pub(crate) mod tests {
                 .len(),
             1
         );
-        // The retired schema 1 is refused outright.
-        let (bytes, key) = signed(1, rules, 1000);
+        // The retired schema 1 is refused outright, and so is a future one.
+        for schema in [1, 4] {
+            let (bytes, key) = signed(schema, rules.clone(), 1000);
+            assert_eq!(
+                VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap_err(),
+                "rules_rollback_or_version"
+            );
+        }
+    }
+    #[test]
+    fn schema_three_adds_certificate_sha1_and_android_properties() {
+        let rules = vec![
+            rule("t.sha1", Kind::AppCertSha1, &"AB".repeat(20)),
+            rule("t.prop", Kind::AndroidProperty, "persist.sys.spy_flag"),
+        ];
+        let (bytes, key) = signed(3, rules, 1000);
+        let verified = VerifiedRules::verify(&bytes, &key, 1000, 1);
+        // Values must already be canonical: lowercase hex.
+        assert_eq!(verified.unwrap_err(), "rules_value_not_canonical");
+        let rules = vec![
+            rule("t.sha1", Kind::AppCertSha1, &"ab".repeat(20)),
+            rule("t.prop", Kind::AndroidProperty, "persist.sys.spy_flag"),
+        ];
+        let (bytes, key) = signed(3, rules, 1000);
+        let verified = VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap();
         assert_eq!(
-            VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap_err(),
-            "rules_rollback_or_version"
+            verified.matches(Kind::AppCertSha1, &"AB".repeat(20)).len(),
+            1
         );
+        assert_eq!(
+            verified
+                .matches(Kind::AndroidProperty, "persist.sys.spy_flag")
+                .len(),
+            1
+        );
+        for (kind, bad) in [
+            (Kind::AppCertSha1, "ab".repeat(32)),
+            (Kind::AndroidProperty, "no_dot".into()),
+            (Kind::AndroidProperty, "a.b c".into()),
+        ] {
+            assert_eq!(normalize(&kind, &bad), None, "{bad}");
+        }
     }
     #[test]
     fn free_text_indicators_cannot_break_stix_patterns() {

@@ -146,7 +146,7 @@ fn open_about(app: &tauri::AppHandle) -> tauri::Result<()> {
     show_later(window);
     Ok(())
 }
-const BUILTIN_BUNDLE: &[u8] = include_bytes!("../resources/intelligence/bundle-v2.json");
+const BUILTIN_BUNDLE: &[u8] = include_bytes!("../resources/intelligence/bundle-v3.json");
 /// Every key a signed indicator release may use, 32 bytes each: the current one
 /// and, during a key change, the next.
 const TRUSTED_KEYS: &[u8] = include_bytes!("../resources/intelligence/trusted-keys.bin");

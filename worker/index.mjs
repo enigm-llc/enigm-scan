@@ -1,4 +1,5 @@
 import intelligenceV2 from "../src-tauri/resources/intelligence/bundle-v2.json";
+import intelligenceV3 from "../src-tauri/resources/intelligence/bundle-v3.json";
 import manifest from "../releases/manifest.json";
 
 const secure = {
@@ -78,22 +79,22 @@ export default {
         headers: { ...secure, Allow: "GET, HEAD" },
       });
     }
-    // The signed indicators the app downloads when it starts.
-    if (path === "/downloads/intelligence-v2.json") {
+    // The signed indicators the app downloads when it starts: schema 3 for
+    // current apps, schema 2 (the same release without the newer indicator
+    // kinds) for apps before 1.1.
+    const intelligence = {
+      "/downloads/intelligence-v2.json": ["v2", intelligenceV2],
+      "/downloads/intelligence-v3.json": ["v3", intelligenceV3],
+    }[path];
+    if (intelligence) {
+      const [schema, bundle] = intelligence;
       // Each rule refresh is one app start: active use, not people.
       if (request.method === "GET") {
         const app = appOf(request);
-        count(
-          env,
-          request,
-          "rules",
-          "v2",
-          app.version,
-          app.system,
-        );
+        count(env, request, "rules", schema, app.version, app.system);
       }
       return new Response(
-        request.method === "HEAD" ? null : JSON.stringify(intelligenceV2),
+        request.method === "HEAD" ? null : JSON.stringify(bundle),
         {
           headers: { ...secure, "Content-Type": "application/json" },
         },

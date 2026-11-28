@@ -104,8 +104,12 @@ const KINDS = {
   "file:path": "file_path",
   "app:id": "app_id",
   "app:cert.sha256": "app_cert_sha256",
+  "app:cert.sha1": "app_cert_sha1",
   "configuration-profile:id": "configuration_profile_id",
+  "android-property:name": "android_property",
 };
+// Kinds that apps reading schema 2 reject: only in the schema 3 bundle.
+const SCHEMA3_KINDS = new Set(["app_cert_sha1", "android_property"]);
 // MVT splits STIX patterns on "=" and strips quotes/brackets: reject, never escape.
 const plain = (v, max) =>
   v.length > 0 &&
@@ -130,6 +134,14 @@ function normalizeValue(kind, raw) {
     case "sha256":
     case "app_cert_sha256":
       return /^[a-fA-F0-9]{64}$/.test(raw) ? raw.toLowerCase() : null;
+    case "app_cert_sha1":
+      return /^[a-fA-F0-9]{40}$/.test(raw) ? raw.toLowerCase() : null;
+    case "android_property":
+      return plain(raw, 255) &&
+        raw.includes(".") &&
+        /^[A-Za-z0-9._-]+$/.test(raw)
+        ? raw
+        : null;
     case "process_name":
     case "file_name":
       return plain(raw, 255) && !raw.includes("/") ? raw : null;
@@ -343,17 +355,25 @@ const unique = [
   ...new Map([...byValue.values()].map((r) => [r.id, r])).values(),
 ].sort((a, b) => a.id.localeCompare(b.id, "en"));
 if (!unique.length) throw new Error("No supported indicators");
-// Schema 2: every indicator type, including the forensic ones MVT matches.
-const payloads = {
-  v2: Buffer.from(
+// Schema 3: every indicator kind. Schema 2: the same release without the
+// kinds apps before schema 3 reject, for those apps and other readers of
+// intelligence-v2.json.
+const payload = (schemaVersion, rules) =>
+  Buffer.from(
     JSON.stringify({
-      schemaVersion: 2,
+      schemaVersion,
       version,
       issuedAt: now,
       expiresAt: expiry,
-      rules: unique,
+      rules,
     }),
+  );
+const payloads = {
+  v2: payload(
+    2,
+    unique.filter((r) => !SCHEMA3_KINDS.has(r.kind)),
   ),
+  v3: payload(3, unique),
 };
 const byKind = Object.fromEntries(
   [...new Set(unique.map((r) => r.kind))]
@@ -363,6 +383,7 @@ const byKind = Object.fromEntries(
 const summary = {
   version,
   rules: unique.length,
+  rulesSchema2: unique.filter((r) => !SCHEMA3_KINDS.has(r.kind)).length,
   rulesByKind: byKind,
   omittedUnsupportedPatterns: omitted,
   omittedSharedInfrastructure: omittedShared,
@@ -376,6 +397,7 @@ const summary = {
 if (mode === "prepare") {
   mkdirSync(STAGING, { recursive: true, mode: 0o700 });
   writeFileSync(`${STAGING}/payload-v2.json`, payloads.v2);
+  writeFileSync(`${STAGING}/payload-v3.json`, payloads.v3);
   writeFileSync(
     `${STAGING}/summary.json`,
     JSON.stringify(summary, null, 2) + "\n",
@@ -385,9 +407,11 @@ if (mode === "prepare") {
     [
       `Unsigned release ${version} in ${STAGING}/ (${unique.length} indicators).`,
       `payload-v2.json  sha256 ${hash(payloads.v2)}`,
-      "Sign the payload with the release key (Ed25519, raw 64-byte signature) as",
-      "payload-v2.sig next to it, for example on the signing computer:",
+      `payload-v3.json  sha256 ${hash(payloads.v3)}`,
+      "Sign each payload with the release key (Ed25519, raw 64-byte signature) as",
+      "payload-v2.sig and payload-v3.sig next to it, for example on the signing computer:",
       "  openssl pkeyutl -sign -inkey key.pem -rawin -in payload-v2.json -out payload-v2.sig",
+      "  openssl pkeyutl -sign -inkey key.pem -rawin -in payload-v3.json -out payload-v3.sig",
       "then run: node scripts/build-intelligence.mjs --assemble",
     ].join("\n"),
   );
@@ -408,7 +432,10 @@ if (mode === "prepare") {
     writeFileSync(keyPath, keyPem, { mode: 0o600, flag: "wx" });
   }
   const key = createPrivateKey(keyPem);
-  write(summary, payloads, { v2: sign(null, payloads.v2, key) });
+  write(summary, payloads, {
+    v2: sign(null, payloads.v2, key),
+    v3: sign(null, payloads.v3, key),
+  });
 }
 
 /** Checks the signature against a key the app trusts, then writes the
@@ -418,7 +445,9 @@ function write(summary, payloads, signatures) {
   const signer = (trusted.length ? trusted : [null]).find((raw) => {
     if (raw === null) return false;
     const key = spki(raw);
-    return verify(null, payloads.v2, key, signatures.v2);
+    return Object.keys(payloads).every((schema) =>
+      verify(null, payloads[schema], key, signatures[schema]),
+    );
   });
   mkdirSync("src-tauri/resources/intelligence", { recursive: true });
   let current = signer;
@@ -432,13 +461,14 @@ function write(summary, payloads, signatures) {
   }
   if (!current)
     throw new Error("The signatures do not match any key the app trusts");
-  writeFileSync(
-    "src-tauri/resources/intelligence/bundle-v2.json",
-    JSON.stringify({
-      payload: payloads.v2.toString("base64"),
-      signature: signatures.v2.toString("base64"),
-    }) + "\n",
-  );
+  for (const schema of Object.keys(payloads))
+    writeFileSync(
+      `src-tauri/resources/intelligence/bundle-${schema}.json`,
+      JSON.stringify({
+        payload: payloads[schema].toString("base64"),
+        signature: signatures[schema].toString("base64"),
+      }) + "\n",
+    );
   writeFileSync(CURRENT, current);
   const hash = (b) => createHash("sha256").update(b).digest("hex");
   writeFileSync(
@@ -448,6 +478,7 @@ function write(summary, payloads, signatures) {
         ...summary,
         publicKeySha256: hash(current),
         payloadSha256: hash(payloads.v2),
+        payloadV3Sha256: hash(payloads.v3),
       },
       null,
       2,
@@ -470,7 +501,10 @@ function assemble() {
   const summary = JSON.parse(read("summary.json"));
   if (summary.version <= previousVersion)
     throw new Error("Release version must increase");
-  const payloads = { v2: read("payload-v2.json") };
+  const payloads = {
+    v2: read("payload-v2.json"),
+    v3: read("payload-v3.json"),
+  };
   for (const [schema, bytes] of Object.entries(payloads)) {
     const payload = JSON.parse(bytes);
     if (payload.version !== summary.version)
@@ -480,5 +514,8 @@ function assemble() {
     if (payload.expiresAt <= Math.floor(Date.now() / 1000))
       throw new Error("The prepared release has expired: prepare it again");
   }
-  write(summary, payloads, { v2: read("payload-v2.sig") });
+  write(summary, payloads, {
+    v2: read("payload-v2.sig"),
+    v3: read("payload-v3.sig"),
+  });
 }

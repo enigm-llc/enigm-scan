@@ -6,8 +6,8 @@ use std::{
     time::Duration,
 };
 
-// Schema 2: every indicator type.
-const ENDPOINT: &str = "https://scan.enigm.io/downloads/intelligence-v2.json";
+// Schema 3: every indicator kind.
+const ENDPOINT: &str = "https://scan.enigm.io/downloads/intelligence-v3.json";
 const LIMIT: u64 = 12 * 1024 * 1024;
 
 pub fn bounded_read(reader: impl Read) -> Result<Vec<u8>, String> {
@@ -89,7 +89,7 @@ pub fn save(data: &Path, bytes: &[u8], keys: &[u8], now: i64, floor: u64) -> Res
 mod tests {
     use super::*;
     const BUNDLE: &[u8] =
-        include_bytes!("../../../src-tauri/resources/intelligence/bundle-v2.json");
+        include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
     const KEY: &[u8; 32] =
         include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
     fn now() -> i64 {

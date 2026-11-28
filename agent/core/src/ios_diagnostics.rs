@@ -1024,7 +1024,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
         analyze(dir.path(), &rules(), &mut report);
         assert!(report.findings.is_empty() && report.checks.is_empty());
         // Real Pegasus process name from the signed bundle.
-        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v2.json");
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
         let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
         let release: serde_json::Value =
             serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();

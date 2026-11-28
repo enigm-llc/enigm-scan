@@ -686,7 +686,7 @@ UID tag stats:\n\
     }
     #[test]
     fn signed_families_name_the_threat_and_monitoring_apps_are_not_spyware() {
-        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v2.json");
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
         let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
         let release: serde_json::Value =
             serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
@@ -789,7 +789,7 @@ UID tag stats:\n\
     }
     #[test]
     fn signed_app_ids_and_hashes_are_detections_and_sideloading_is_only_a_review_point() {
-        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v2.json");
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
         let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
         let release: serde_json::Value =
             serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
@@ -854,7 +854,7 @@ UID tag stats:\n\
     }
     #[test]
     fn connections_not_requested_are_reported_as_skipped() {
-        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v2.json");
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
         let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
         let release: serde_json::Value =
             serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();

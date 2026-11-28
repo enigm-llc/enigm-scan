@@ -386,6 +386,8 @@ pub fn write_stix(rules: &VerifiedRules, path: &Path) -> Result<(), String> {
             Kind::FilePath => format!("[file:path = '{}']", r.value),
             Kind::AppId => format!("[app:id = '{}']", r.value),
             Kind::AppCertSha256 => format!("[app:cert.sha256 = '{}']", r.value),
+            Kind::AppCertSha1 => format!("[app:cert.sha1 = '{}']", r.value),
+            Kind::AndroidProperty => format!("[android-property:name = '{}']", r.value),
             Kind::ConfigurationProfileId => {
                 format!("[configuration-profile:id = '{}']", r.value)
             }
@@ -887,7 +889,7 @@ mod tests {
     }
     #[test]
     fn only_verified_indicator_identity_can_link_forensic_and_network_findings() {
-        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v2.json");
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
         let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
         let release: serde_json::Value =
             serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();

@@ -22,7 +22,7 @@ use enigm_scan_core::{
 use std::{path::Path, sync::atomic::AtomicBool};
 
 const KEYS: &[u8] = include_bytes!("../../../src-tauri/resources/intelligence/trusted-keys.bin");
-const BUNDLE: &[u8] = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v2.json");
+const BUNDLE: &[u8] = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
 const RELEASE: &[u8] = include_bytes!("../../../intelligence/release.json");
 
 fn shipped_rules() -> VerifiedRules {

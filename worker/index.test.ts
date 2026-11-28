@@ -129,19 +129,28 @@ it("serves only the public signed intelligence envelope without accessing eviden
   ).toBe("");
 });
 
-it("serves every indicator type and nothing at the retired address", async () => {
+it("serves every indicator kind in schema 3 and the same release without the newer kinds in schema 2", async () => {
   const e = env();
-  const response = await worker.fetch(
-    new Request("https://scan.enigm.io/downloads/intelligence-v2.json"),
-    e,
-  );
-  expect(response.status).toBe(200);
-  const { payload } = await response.json();
-  const bundle = JSON.parse(Buffer.from(payload, "base64").toString());
-  expect(bundle.schemaVersion).toBe(2);
-  expect(
-    bundle.rules.some((r: { kind: string }) => r.kind === "process_name"),
-  ).toBe(true);
+  const read = async (schema: string) => {
+    const response = await worker.fetch(
+      new Request(
+        `https://scan.enigm.io/downloads/intelligence-${schema}.json`,
+      ),
+      e,
+    );
+    expect(response.status).toBe(200);
+    const { payload } = await response.json();
+    return JSON.parse(Buffer.from(payload, "base64").toString());
+  };
+  const [v2, v3] = [await read("v2"), await read("v3")];
+  expect(v2.schemaVersion).toBe(2);
+  expect(v3.schemaVersion).toBe(3);
+  expect(v3.version).toBe(v2.version);
+  const kinds = (b: { rules: { kind: string }[] }) =>
+    new Set(b.rules.map((r) => r.kind));
+  expect(kinds(v3).has("app_cert_sha1")).toBe(true);
+  expect(kinds(v2).has("app_cert_sha1")).toBe(false);
+  expect(kinds(v2).has("process_name")).toBe(true);
   expect(e.RELEASES.get).not.toHaveBeenCalled();
 });
 describe("anonymous statistics", () => {
