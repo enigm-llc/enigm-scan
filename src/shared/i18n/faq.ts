@@ -16,7 +16,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "¿Mis datos o los de mi móvil salen en algún momento de mi ordenador?",
-      "No. Todo ocurre en tu ordenador: la copia del móvil, el análisis y el informe. La copia es temporal y se borra al cerrar la app, y en iPhone ni siquiera copiamos tus fotos ni tus vídeos. La app solo consulta en internet dos cosas: las listas de indicadores de spyware, firmadas digitalmente para que nadie pueda alterarlas por el camino, y el número de la última versión publicada, para avisarte si hay una nueva. Nunca enviamos a Enigm ni a nadie nada sobre ti, tu móvil o el resultado.",
+      "No. Todo ocurre en tu ordenador: la copia del móvil, el análisis y el informe. La copia es temporal y se borra al cerrar la app, y en iPhone ni siquiera copiamos tus fotos ni tus vídeos. La app solo consulta en internet dos cosas: las listas de indicadores de spyware, firmadas digitalmente para que nadie pueda alterarlas por el camino, y el número de la última versión publicada, para avisarte si hay una nueva. Nunca enviamos a Enigm ni a nadie nada sobre ti, tu móvil o el resultado. Además, el programa que analiza los datos del móvil se ejecuta aislado del resto del ordenador: no puede conectarse a internet ni abrir tus archivos.",
     ],
     [
       "¿Qué busca exactamente Enigm Scan dentro de mi móvil?",
@@ -89,7 +89,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Does my data, or my phone’s data, ever leave my computer?",
-      "No. Everything happens on your computer: the phone copy, the analysis and the report. The copy is temporary and deleted when you close the app, and on iPhone we don’t even copy your photos or videos. The app only asks the internet for two things: the spyware indicator lists, digitally signed so nobody can tamper with them on the way, and the number of the latest published version, to tell you when there is a new one. We never send Enigm or anyone else anything about you, your phone or the result.",
+      "No. Everything happens on your computer: the phone copy, the analysis and the report. The copy is temporary and deleted when you close the app, and on iPhone we don’t even copy your photos or videos. The app only asks the internet for two things: the spyware indicator lists, digitally signed so nobody can tamper with them on the way, and the number of the latest published version, to tell you when there is a new one. We never send Enigm or anyone else anything about you, your phone or the result. The program that analyses the phone’s data also runs isolated from the rest of the computer: it cannot connect to the internet or open your files.",
     ],
     [
       "What exactly does Enigm Scan look for on my phone?",
@@ -162,7 +162,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Mes données, ou celles de mon téléphone, quittent-elles mon ordinateur ?",
-      "Non. Tout se passe sur votre ordinateur : la copie du téléphone, l’analyse et le rapport. La copie est temporaire et supprimée à la fermeture de l’app, et sur iPhone nous ne copions même pas vos photos ni vos vidéos. L’app ne demande que deux choses à internet : les listes d’indicateurs de logiciels espions, signées numériquement pour que personne ne puisse les modifier en chemin, et le numéro de la dernière version publiée, pour vous prévenir quand il y en a une nouvelle. Nous n’envoyons jamais rien à Enigm ni à personne sur vous, votre téléphone ou le résultat.",
+      "Non. Tout se passe sur votre ordinateur : la copie du téléphone, l’analyse et le rapport. La copie est temporaire et supprimée à la fermeture de l’app, et sur iPhone nous ne copions même pas vos photos ni vos vidéos. L’app ne demande que deux choses à internet : les listes d’indicateurs de logiciels espions, signées numériquement pour que personne ne puisse les modifier en chemin, et le numéro de la dernière version publiée, pour vous prévenir quand il y en a une nouvelle. Nous n’envoyons jamais rien à Enigm ni à personne sur vous, votre téléphone ou le résultat. Le programme qui analyse les données du téléphone s’exécute en outre isolé du reste de l’ordinateur : il ne peut ni se connecter à internet ni ouvrir vos fichiers.",
     ],
     [
       "Que recherche exactement Enigm Scan dans mon téléphone ?",
@@ -235,7 +235,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Verlassen meine Daten oder die meines Smartphones jemals meinen Computer?",
-      "Nein. Alles geschieht auf Ihrem Computer: die Kopie des Smartphones, die Analyse und der Bericht. Die Kopie ist vorübergehend und wird beim Schließen der App gelöscht, und beim iPhone kopieren wir nicht einmal Ihre Fotos oder Videos. Aus dem Internet holt die App nur zwei Dinge: die Spyware-Indikatorlisten, digital signiert, damit sie unterwegs niemand verändern kann, und die Nummer der neuesten veröffentlichten Version, um Sie auf eine neue hinzuweisen. Wir senden niemals etwas über Sie, Ihr Smartphone oder das Ergebnis an Enigm oder an Dritte.",
+      "Nein. Alles geschieht auf Ihrem Computer: die Kopie des Smartphones, die Analyse und der Bericht. Die Kopie ist vorübergehend und wird beim Schließen der App gelöscht, und beim iPhone kopieren wir nicht einmal Ihre Fotos oder Videos. Aus dem Internet holt die App nur zwei Dinge: die Spyware-Indikatorlisten, digital signiert, damit sie unterwegs niemand verändern kann, und die Nummer der neuesten veröffentlichten Version, um Sie auf eine neue hinzuweisen. Wir senden niemals etwas über Sie, Ihr Smartphone oder das Ergebnis an Enigm oder an Dritte. Das Programm, das die Daten des Smartphones analysiert, läuft zudem isoliert vom Rest des Computers: Es kann keine Internetverbindung herstellen und Ihre Dateien nicht öffnen.",
     ],
     [
       "Wonach sucht Enigm Scan genau auf meinem Smartphone?",
@@ -308,7 +308,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "I miei dati, o quelli del telefono, escono mai dal computer?",
-      "No. Tutto avviene sul tuo computer: la copia del telefono, l’analisi e il rapporto. La copia è temporanea e viene cancellata quando chiudi l’app, e su iPhone non copiamo nemmeno foto e video. L’app chiede a internet solo due cose: le liste di indicatori di spyware, firmate digitalmente perché nessuno possa alterarle lungo il percorso, e il numero dell’ultima versione pubblicata, per avvisarti quando ce n’è una nuova. Non inviamo mai nulla su di te, sul telefono o sul risultato a Enigm o ad altri.",
+      "No. Tutto avviene sul tuo computer: la copia del telefono, l’analisi e il rapporto. La copia è temporanea e viene cancellata quando chiudi l’app, e su iPhone non copiamo nemmeno foto e video. L’app chiede a internet solo due cose: le liste di indicatori di spyware, firmate digitalmente perché nessuno possa alterarle lungo il percorso, e il numero dell’ultima versione pubblicata, per avvisarti quando ce n’è una nuova. Non inviamo mai nulla su di te, sul telefono o sul risultato a Enigm o ad altri. Inoltre il programma che analizza i dati del telefono è eseguito isolato dal resto del computer: non può connettersi a internet né aprire i tuoi file.",
     ],
     [
       "Cosa cerca esattamente Enigm Scan nel mio telefono?",
@@ -381,7 +381,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Os meus dados, ou os do telemóvel, saem alguma vez do meu computador?",
-      "Não. Tudo acontece no seu computador: a cópia do telemóvel, a análise e o relatório. A cópia é temporária e é apagada quando fecha a app, e no iPhone nem sequer copiamos as suas fotos ou vídeos. A app só pede duas coisas à internet: as listas de indicadores de spyware, assinadas digitalmente para que ninguém as altere pelo caminho, e o número da última versão publicada, para o avisar quando houver uma nova. Nunca enviamos à Enigm nem a ninguém nada sobre si, o seu telemóvel ou o resultado.",
+      "Não. Tudo acontece no seu computador: a cópia do telemóvel, a análise e o relatório. A cópia é temporária e é apagada quando fecha a app, e no iPhone nem sequer copiamos as suas fotos ou vídeos. A app só pede duas coisas à internet: as listas de indicadores de spyware, assinadas digitalmente para que ninguém as altere pelo caminho, e o número da última versão publicada, para o avisar quando houver uma nova. Nunca enviamos à Enigm nem a ninguém nada sobre si, o seu telemóvel ou o resultado. Além disso, o programa que analisa os dados do telemóvel é executado isolado do resto do computador: não pode ligar-se à internet nem abrir os seus ficheiros.",
     ],
     [
       "O que procura exatamente o Enigm Scan no meu telemóvel?",
