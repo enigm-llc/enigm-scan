@@ -21,10 +21,23 @@ listed with its SHA-256 in `sources/manifest.json`:
 - Amnesty's phone spyware investigations published as plain lists (Pegasus
   in 2018 and 2019, FinSpy, Donot Team's Android spyware), converted by
   `scripts/intel/amnesty-investigations.mjs`;
+- Volexity's phone spyware indicators: EvilBamboo's Android spyware
+  (BADBAZAAR, BADSOLAR, BADSIGNAL) with its servers and delivery sites, and
+  the LightSpy servers of BrazenBamboo, converted by
+  `scripts/intel/volexity-mobile.mjs` (inputs in `sources/VOLEXITY_PROVENANCE.json`);
+- Cisco Talos's phone spyware indicators: Arid Viper's Android spyware,
+  Intellexa's Predator and the Android part of Operation Celestial Force
+  (GravityRAT), converted by `scripts/intel/talos-mobile.mjs` (inputs in
+  `sources/TALOS_PROVENANCE.json`);
 - the domains that Emerging Threats Open detects for mobile spyware
   (APT-C-23, Bahamut, RealRAT, PhantomLance, Hawkshaw, NSO and others),
   converted by `scripts/intel/emerging-threats.mjs`, which keeps only spyware
   families, whole domains and rules under ET's BSD licence.
+
+Echap's files carry the day they were generated rather than the day each
+indicator was published (`"undated": true` in `sources/manifest.json`), so
+their date is recorded as unavailable and their domains are not treated as
+recent.
 
 Each source keeps its license and attribution next to it (see
 [THIRD-PARTY-LICENSES.txt](../THIRD-PARTY-LICENSES.txt)).

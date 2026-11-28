@@ -1,0 +1,19 @@
+{
+  "repository": "https://github.com/volexity/threat-intel",
+  "commit": "683296427d8c7f08938ce6c587f618c938cf4c54",
+  "inputs": [
+    {
+      "path": "2023/2023-09-22 EvilBamboo/indicators/iocs.csv",
+      "sha256": "713b45523807bb18ec0f2eae2d5168809d0d0046784a879fdc3a8adca6c28bbe"
+    },
+    {
+      "path": "2024/2024-11-15 BrazenBamboo/iocs.csv",
+      "sha256": "59fe6e005882f9106e31ff5f3f12c3a02941347c52395f2c7efd1521ba75a894"
+    }
+  ],
+  "omitted": {
+    "notPhoneSpyware": 80,
+    "sharedInfrastructure": [],
+    "unparsable": 0
+  }
+}

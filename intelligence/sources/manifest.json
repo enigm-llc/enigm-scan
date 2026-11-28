@@ -93,7 +93,8 @@
     "file": "echap_stalkerware.stix2",
     "url": "https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/426156175adc84af7fbdd41486c046f9ecb40436/generated/stalkerware.stix2",
     "commit": "426156175adc84af7fbdd41486c046f9ecb40436",
-    "sha256": "60307b49256d726a55e5b29e5243113021b26f2c91b492da4bcd2eb579739a98"
+    "sha256": "60307b49256d726a55e5b29e5243113021b26f2c91b492da4bcd2eb579739a98",
+    "undated": true
   },
   {
     "file": "amnesty_2023-03-29_android_campaign_malware.stix2",
@@ -130,5 +131,17 @@
     "url": "https://rules.emergingthreats.net/open/suricata-7.0/rules/emerging-mobile_malware.rules",
     "commit": "sha256:a0c2bb8c49f1ac49fa9255e293d22d00cd1ad510e93c624a2b87b7e4d2f2307b",
     "sha256": "b00c5c113880c56536be708bf918a46d44f213c6a6bf8f185a1eef998c6bb0b7"
+  },
+  {
+    "file": "volexity_mobile_spyware.stix2",
+    "url": "https://github.com/volexity/threat-intel/tree/683296427d8c7f08938ce6c587f618c938cf4c54",
+    "commit": "683296427d8c7f08938ce6c587f618c938cf4c54",
+    "sha256": "8207b95cde447f4c6193ef156b9bc49beb7b95204b59f7364653f3a1297c00cc"
+  },
+  {
+    "file": "talos_mobile_spyware.stix2",
+    "url": "https://github.com/Cisco-Talos/IOCs/tree/7af43c40d309542a8b3e9f14cb8d55e6aa5f9985",
+    "commit": "7af43c40d309542a8b3e9f14cb8d55e6aa5f9985",
+    "sha256": "12a9780ad0a2d72880f31fa06e0f2b5d4528de6413d470a1521ab5a7884abc04"
   }
 ]

@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/Cisco-Talos/IOCs",
+  "commit": "7af43c40d309542a8b3e9f14cb8d55e6aa5f9985",
+  "inputs": [
+    {
+      "path": "2023/10/arid-viper-mobile-spyware.json",
+      "sha256": "8340137912243398f4fc2b8bca32b2902a651edfd45dc684ae3602ecc84d84cb"
+    },
+    {
+      "path": "2023/05/mercenary-intellexa-predator.json",
+      "sha256": "e5f2706749c0db8c09bbe509ee66e881590a7f6592386d800e784aefe6b1cf0c"
+    },
+    {
+      "path": "2024/06/cosmic-leopard.txt",
+      "sha256": "f4b07285771cdc78a21bd6674707793313f1fdf7bb638b3e094df88eb79010dc"
+    }
+  ],
+  "omitted": {
+    "notPhoneSpyware": 75,
+    "sharedInfrastructure": [],
+    "unparsable": 0
+  }
+}

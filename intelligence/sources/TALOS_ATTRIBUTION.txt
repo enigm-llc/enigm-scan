@@ -1,0 +1,6 @@
+Phone spyware indicators: Cisco Talos, https://github.com/Cisco-Talos/IOCs
+Commit 7af43c40d309542a8b3e9f14cb8d55e6aa5f9985. talos_mobile_spyware.stix2 is generated from it by
+scripts/intel/talos-mobile.mjs (inputs and their SHA-256 in TALOS_PROVENANCE.json).
+Talos publishes these indicators under CC0 1.0 Universal (public domain dedication):
+https://github.com/Cisco-Talos/IOCs/blob/7af43c40d309542a8b3e9f14cb8d55e6aa5f9985/LICENSE
+They are credited to Cisco Talos all the same.

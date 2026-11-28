@@ -253,9 +253,13 @@ for (const source of sources) {
       )?.url ?? source.url;
     if (obj.valid_until)
       expiry = Math.min(expiry, Math.floor(Date.parse(obj.valid_until) / 1000));
-    const date = /^\d{4}-\d{2}-\d{2}/.test(obj.created ?? "")
-      ? obj.created.slice(0, 10)
-      : "date unavailable";
+    // Some sources stamp every indicator with the day the file was
+    // generated (`"undated": true` in manifest.json): that is not when the
+    // indicator was published, and it would make old domains look recent.
+    const date =
+      !source.undated && /^\d{4}-\d{2}-\d{2}/.test(obj.created ?? "")
+        ? obj.created.slice(0, 10)
+        : "date unavailable";
     rules.push({
       id,
       kind,
