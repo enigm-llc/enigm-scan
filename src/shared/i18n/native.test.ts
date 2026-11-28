@@ -381,3 +381,20 @@ it("translates the security update check and its review point", () => {
     ),
   ).toMatch(/cierto retraso\.$/);
 });
+
+it("translates the system log check and its facts", () => {
+  expect(checkName("ios_unified_log", "it")).toBe("Registro di sistema");
+  expect(
+    checkDetail(
+      "ios_unified_log",
+      "412 programs that wrote 90210 entries to the system log (37 files) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
+      "es",
+    ),
+  ).toMatch(/^412 programas .* nunca los mensajes\.$/);
+  expect(
+    evidenceText(
+      "/private/var/db/x/bh: an executable ran from a system database folder, where iOS and App Store apps never run code; wrote 12 entries to the system log from 2026-11-20T10:00:00Z to 2026-11-21T10:00:00Z",
+      "es",
+    ),
+  ).toContain("escribió 12 entradas en el registro del sistema entre");
+});

@@ -342,6 +342,8 @@ struct Status {
     crash_reports: StepStatus,
     #[serde(default)]
     sysdiagnose: StepStatus,
+    #[serde(default)]
+    unified_log: StepStatus,
 }
 fn read_bounded(path: &Path, limit: u64) -> Option<String> {
     let meta = std::fs::symlink_metadata(path).ok()?;
@@ -360,6 +362,8 @@ struct Sighting {
     crashes: Vec<Option<String>>,
     /// Listed among the processes running when the sysdiagnose was created.
     running: bool,
+    /// Entries it wrote to the system log, and the first and last of them.
+    logged: Option<(u64, String, String)>,
 }
 /// The commands of the processes in a sysdiagnose's `ps.txt` (the `ps`
 /// output with a `COMMAND` column, which holds the executable's full path).
@@ -380,7 +384,12 @@ pub fn parse_process_list(text: &str) -> Vec<String> {
         .collect()
 }
 
-pub fn analyze(dir: &Path, rules: &VerifiedRules, report: &mut Report) {
+pub fn analyze(
+    dir: &Path,
+    rules: &VerifiedRules,
+    report: &mut Report,
+    cancel: &std::sync::atomic::AtomicBool,
+) {
     let Some(status) = read_bounded(&dir.join("status.json"), 64 * 1024)
         .and_then(|t| serde_json::from_str::<Status>(&t).ok())
     else {
@@ -466,6 +475,71 @@ pub fn analyze(dir: &Path, rules: &VerifiedRules, report: &mut Report) {
             places.entry(executable.to_string()).or_default().running = true;
         }
     }
+    // The system log: every executable that wrote to it over the days it
+    // keeps, which shutdown.log alone no longer covers since iOS 26.
+    let archive = dir.join("logarchive");
+    if status.unified_log.status == "completed" || status.unified_log.status == "truncated" {
+        let summary = crate::unified::processes(&archive, cancel);
+        for process in &summary.processes {
+            let path = executable_of(&process.path);
+            let name = path.rsplit('/').next().unwrap_or("");
+            let artifact = format!(
+                "system log, program that ran between {} and {}",
+                process.first, process.last
+            );
+            let from = report.findings.len();
+            matches.inspect(
+                report,
+                Kind::FilePath,
+                path,
+                &artifact,
+                Some(process.last.clone()),
+            );
+            if !sealed(path) {
+                matches.inspect(
+                    report,
+                    Kind::ProcessName,
+                    name,
+                    &artifact,
+                    Some(process.last.clone()),
+                );
+                matches.inspect(
+                    report,
+                    Kind::FileName,
+                    name,
+                    &artifact,
+                    Some(process.last.clone()),
+                );
+            }
+            crate::model::about(report, from, &format!("process {path}"));
+            // As with the process list: only folders where code never runs
+            // and jailbreaks; days of ordinary programs would otherwise be noise.
+            if matches!(
+                location(path),
+                Location::Suspicious(_) | Location::Jailbreak
+            ) {
+                places.entry(path.to_string()).or_default().logged =
+                    Some((process.entries, process.first.clone(), process.last.clone()));
+            }
+        }
+        let complete = summary.complete && status.unified_log.status == "completed";
+        report.check(
+            "ios_unified_log",
+            if summary.files > 0 { "completed" } else { "failed" },
+            &format!(
+                "{} programs that wrote {} entries to the system log ({} files{}) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
+                summary.processes.len(),
+                summary.entries,
+                summary.files,
+                if complete { "" } else { "; read in part, within the analysis limits" }
+            ),
+        );
+        if !complete {
+            report.limitations.push("The system log of the sysdiagnose was read in part: it was larger than the analysis limits or partly unreadable. Programs that ran only in the unread part were not checked.".into());
+        }
+    }
+    // The system log is personal data: deleted as soon as it has been read.
+    let _ = std::fs::remove_dir_all(&archive);
     if !running.is_empty() {
         report.check(
             "ios_running_processes",
@@ -585,6 +659,11 @@ pub fn analyze(dir: &Path, rules: &VerifiedRules, report: &mut Report) {
         if seen.running {
             facts.push("was running when the sysdiagnose was created".into());
         }
+        if let Some((entries, first, last)) = &seen.logged {
+            facts.push(format!(
+                "wrote {entries} entries to the system log from {first} to {last}"
+            ));
+        }
         if imitates_apple(name) {
             facts.push("its name imitates an Apple system service".into());
         }
@@ -595,6 +674,7 @@ pub fn analyze(dir: &Path, rules: &VerifiedRules, report: &mut Report) {
             .filter_map(|t| rfc3339(*t))
             .chain(seen.crashes.iter().flatten().cloned())
             .chain(seen.running.then(|| created.clone()).flatten())
+            .chain(seen.logged.as_ref().map(|(_, _, last)| last.clone()))
             .max();
         let item = match location(path) {
             // One finding for the phone, below.
@@ -905,7 +985,7 @@ SIGTERM: [1732600000]
             ],
         );
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report);
+        analyze(dir.path(), &rules(), &mut report, &Default::default());
         let detected: Vec<_> = report
             .findings
             .iter()
@@ -972,7 +1052,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
         );
         std::fs::write(dir.path().join("ps.txt"), ps).unwrap();
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report);
+        analyze(dir.path(), &rules(), &mut report, &Default::default());
         let unusual: Vec<_> = report
             .findings
             .iter()
@@ -1023,7 +1103,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             ],
         );
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report);
+        analyze(dir.path(), &rules(), &mut report, &Default::default());
         assert_eq!(report.findings.len(), 1);
         let f = &report.findings[0];
         assert_eq!(f.rule, "enigm.heuristic.ios_message_parser_crashes");
@@ -1040,7 +1120,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
     fn signed_process_and_path_indicators_match_and_missing_data_adds_nothing() {
         let dir = tempfile::tempdir().unwrap();
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report);
+        analyze(dir.path(), &rules(), &mut report, &Default::default());
         assert!(report.findings.is_empty() && report.checks.is_empty());
         // Real Pegasus process name from the signed bundle.
         let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
@@ -1062,7 +1142,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
         );
         // On Apple's sealed system volume the name is Apple's own program.
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &signed, &mut report);
+        analyze(dir.path(), &signed, &mut report, &Default::default());
         assert!(!report.findings.iter().any(|f| f.rule == process.id));
         // Where Pegasus ran it.
         write(
@@ -1072,7 +1152,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             &[],
         );
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &signed, &mut report);
+        analyze(dir.path(), &signed, &mut report, &Default::default());
         let hit = report
             .findings
             .iter()

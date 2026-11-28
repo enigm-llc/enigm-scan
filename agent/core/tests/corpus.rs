@@ -82,7 +82,12 @@ fn run(case: &Path, rules: &VerifiedRules) -> Report {
         android::analyze(&inventory, rules, &mut report);
     }
     if case.join("diagnostics").is_dir() {
-        ios_diagnostics::analyze(&case.join("diagnostics"), rules, &mut report);
+        ios_diagnostics::analyze(
+            &case.join("diagnostics"),
+            rules,
+            &mut report,
+            &AtomicBool::new(false),
+        );
     }
     if case.join("mvt").is_dir() {
         extractions::analyze(&case.join("mvt"), &mut report);

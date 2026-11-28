@@ -864,6 +864,7 @@ fn start_scan(
                     &work.path().join(acquire::IOS_DIAGNOSTICS),
                     &rules,
                     &mut report,
+                    &cancel,
                 );
             }
             // An Android bugreport is one zip holding the phone's dumps: count

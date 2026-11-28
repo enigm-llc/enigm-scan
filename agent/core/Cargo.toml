@@ -17,6 +17,7 @@ serde_json = "1"
 sha2 = "0.11"
 sha1 = "0.11"
 miniz_oxide = "0.8"
+macos-unifiedlogs = "=0.7.0"
 time = { version = "0.3", features = ["formatting", "parsing"] }
 url = "2"
 idna = "1"

@@ -18,6 +18,17 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^The system log of the sysdiagnose was read in part: it was larger than the analysis limits or partly unreadable\. Programs that ran only in the unread part were not checked\.$/,
+    t(
+      "El registro del sistema del sysdiagnose se leyó en parte: superaba los límites del análisis o una parte no se podía leer. Los programas que solo aparecen en la parte no leída no se revisaron.",
+      "The system log of the sysdiagnose was read in part: it was larger than the analysis limits or partly unreadable. Programs that ran only in the unread part were not checked.",
+      "Le journal du système du sysdiagnose a été lu en partie : il dépassait les limites de l’analyse ou était en partie illisible. Les programmes présents seulement dans la partie non lue n’ont pas été vérifiés.",
+      "Das Systemprotokoll des Sysdiagnose wurde teilweise gelesen: Es überschritt die Analysegrenzen oder war teilweise unlesbar. Programme, die nur im ungelesenen Teil vorkommen, wurden nicht geprüft.",
+      "Il registro di sistema del sysdiagnose è stato letto in parte: superava i limiti dell’analisi o era in parte illeggibile. I programmi presenti solo nella parte non letta non sono stati controllati.",
+      "O registo do sistema do sysdiagnose foi lido em parte: excedia os limites da análise ou era em parte ilegível. Os programas presentes apenas na parte não lida não foram verificados.",
+    ),
+  ],
+  [
     /^A phone without current security updates is easier to attack\. This is not a sign of spyware\.$/,
     t(
       "Un móvil sin las actualizaciones de seguridad al día es más fácil de atacar. No es una señal de spyware.",
@@ -1327,6 +1338,28 @@ const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];
  *  Applied before FRAGMENTS, which then translate the phrases around them. */
 export const PATTERNS: Array<[RegExp, T]> = [
   [
+    /wrote (\d+) entries to the system log from (\S+) to (\S+)/,
+    t(
+      "escribió $1 entradas en el registro del sistema entre $2 y $3",
+      "wrote $1 entries to the system log from $2 to $3",
+      "a écrit $1 entrées dans le journal du système entre $2 et $3",
+      "schrieb $1 Einträge ins Systemprotokoll zwischen $2 und $3",
+      "ha scritto $1 voci nel registro di sistema tra $2 e $3",
+      "escreveu $1 entradas no registo do sistema entre $2 e $3",
+    ),
+  ],
+  [
+    /system log, program that ran between (\S+) and (\S+)/,
+    t(
+      "registro del sistema, programa que se ejecutó entre $1 y $2",
+      "system log, program that ran between $1 and $2",
+      "journal du système, programme exécuté entre $1 et $2",
+      "Systemprotokoll, Programm, das zwischen $1 und $2 lief",
+      "registro di sistema, programma eseguito tra $1 e $2",
+      "registo do sistema, programa executado entre $1 e $2",
+    ),
+  ],
+  [
     /^iOS (\S+) is installed; Apple's latest security update for it is iOS (\S+) \((\S+)\), and (\d+) exploited vulnerabilities have been fixed since$/,
     t(
       "Está instalado iOS $1; la última actualización de seguridad de Apple para él es iOS $2 ($3), y desde entonces se han corregido $4 vulnerabilidades explotadas",
@@ -1595,6 +1628,30 @@ export function translateFragments(value: string, language: Language) {
 type Detail = [RegExp, T];
 /** Check details of the new engines; {n} are the captured numbers. */
 export const EXTRA_DETAILS: Record<string, Detail[]> = {
+  ios_unified_log: [
+    [
+      /^(\d+) programs that wrote (\d+) entries to the system log \((\d+) files; read in part, within the analysis limits\)/,
+      t(
+        "{0} programas que escribieron {1} entradas en el registro del sistema ({2} archivos; leído en parte, dentro de los límites del análisis), comparados con los indicadores de procesos y rutas y revisados por si se ejecutaban desde carpetas inusuales. Solo se leyó qué programas se ejecutaron y cuándo, nunca los mensajes.",
+        "{0} programs that wrote {1} entries to the system log ({2} files; read in part, within the analysis limits) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
+        "{0} programmes ayant écrit {1} entrées dans le journal du système ({2} fichiers ; lu en partie, dans les limites de l’analyse), comparés aux indicateurs de processus et de chemins et vérifiés pour des exécutables lancés depuis des dossiers inhabituels. Seuls les programmes exécutés et leurs dates ont été lus, jamais les messages.",
+        "{0} Programme, die {1} Einträge ins Systemprotokoll schrieben ({2} Dateien; teilweise gelesen, innerhalb der Analysegrenzen), mit Prozess- und Pfadindikatoren abgeglichen und auf Programme aus ungewöhnlichen Ordnern geprüft. Gelesen wurde nur, welche Programme wann liefen, nie die Meldungen.",
+        "{0} programmi che hanno scritto {1} voci nel registro di sistema ({2} file; letto in parte, entro i limiti dell’analisi), confrontati con gli indicatori di processi e percorsi e controllati per eseguibili avviati da cartelle insolite. È stato letto solo quali programmi sono stati eseguiti e quando, mai i messaggi.",
+        "{0} programas que escreveram {1} entradas no registo do sistema ({2} ficheiros; lido em parte, dentro dos limites da análise), comparados com os indicadores de processos e caminhos e verificados quanto a executáveis lançados a partir de pastas invulgares. Só se leu que programas foram executados e quando, nunca as mensagens.",
+      ),
+    ],
+    [
+      /^(\d+) programs that wrote (\d+) entries to the system log \((\d+) files\)/,
+      t(
+        "{0} programas que escribieron {1} entradas en el registro del sistema ({2} archivos), comparados con los indicadores de procesos y rutas y revisados por si se ejecutaban desde carpetas inusuales. Solo se leyó qué programas se ejecutaron y cuándo, nunca los mensajes.",
+        "{0} programs that wrote {1} entries to the system log ({2} files) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
+        "{0} programmes ayant écrit {1} entrées dans le journal du système ({2} fichiers), comparés aux indicateurs de processus et de chemins et vérifiés pour des exécutables lancés depuis des dossiers inhabituels. Seuls les programmes exécutés et leurs dates ont été lus, jamais les messages.",
+        "{0} Programme, die {1} Einträge ins Systemprotokoll schrieben ({2} Dateien), mit Prozess- und Pfadindikatoren abgeglichen und auf Programme aus ungewöhnlichen Ordnern geprüft. Gelesen wurde nur, welche Programme wann liefen, nie die Meldungen.",
+        "{0} programmi che hanno scritto {1} voci nel registro di sistema ({2} file), confrontati con gli indicatori di processi e percorsi e controllati per eseguibili avviati da cartelle insolite. È stato letto solo quali programmi sono stati eseguiti e quando, mai i messaggi.",
+        "{0} programas que escreveram {1} entradas no registo do sistema ({2} ficheiros), comparados com os indicadores de processos e caminhos e verificados quanto a executáveis lançados a partir de pastas invulgares. Só se leu que programas foram executados e quando, nunca as mensagens.",
+      ),
+    ],
+  ],
   ios_security_update: [
     [
       /^iOS (\S+) is installed, older than every security release Apple lists \(checked (\S+)\)\.$/,

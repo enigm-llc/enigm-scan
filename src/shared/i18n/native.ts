@@ -83,6 +83,14 @@ const NAMES: Record<string, T> = {
     "App installate",
     "Apps instaladas",
   ),
+  ios_unified_log: t(
+    "Registro del sistema",
+    "System log",
+    "Journal du système",
+    "Systemprotokoll",
+    "Registro di sistema",
+    "Registo do sistema",
+  ),
   ios_security_update: t(
     "Actualizaciones de seguridad",
     "Security updates",

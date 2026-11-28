@@ -480,14 +480,37 @@ async def read_file(afc, path, destination, limit):
     return written
 
 
-def extract_shutdown_log(archive, destination, processes=None):
+LOGARCHIVE = "/system_logs.logarchive/"
+LOGARCHIVE_MAX_BYTES = 2 * 1024 ** 3
+LOGARCHIVE_MAX_FILES = 20000
+
+
+def logarchive_path(name):
+    """The path inside system_logs.logarchive of an archive member, or None.
+    Member names are untrusted: only plain names, never `..` or absolute."""
+    at = name.find(LOGARCHIVE)
+    if at < 0:
+        return None
+    parts = name[at + len(LOGARCHIVE):].split("/")
+    ok = all(p and p not in (".", "..") and len(p) <= 255
+             and all(c.isalnum() or c in "._-" for c in p) for p in parts)
+    # `Extra/` holds shutdown.log and other reports, read on their own: not
+    # part of the log the analysis reads (and a streamed member is read once).
+    return parts if ok and len(parts) <= 6 and parts[0] != "Extra" else None
+
+
+def extract_shutdown_log(archive, destination, processes=None, logarchive=None):
     """Read only `shutdown.log` from a sysdiagnose archive, streaming, and,
     when `processes` is given, the list of processes that were running when it
-    was created (`ps.txt` at the top of the archive). Nothing else is kept.
-    Member names are untrusted and never used as paths. Returns whether the
-    shutdown log was found."""
+    was created (`ps.txt` at the top of the archive). When `logarchive` is
+    given, the system log (`system_logs.logarchive`) is copied there too, for
+    the analysis to read which programs ran, within LOGARCHIVE_MAX_BYTES.
+    Nothing else is kept. Member names are untrusted and never used as paths
+    as they are. Returns whether the shutdown log was found and what was
+    copied of the system log."""
     import tarfile
     found = False
+    copied = {"status": "absent", "files": 0, "bytes": 0}
     with tarfile.open(archive, "r|gz") as tar:
         for member in tar:
             if not member.isfile():
@@ -501,9 +524,22 @@ def extract_shutdown_log(archive, destination, processes=None):
                     and name.endswith("/ps.txt") and member.size <= PROCESS_LIST_MAX_BYTES:
                 source = tar.extractfile(member)
                 processes.write_bytes(source.read(PROCESS_LIST_MAX_BYTES + 1)[:PROCESS_LIST_MAX_BYTES])
-            if found and (processes is None or processes.exists()):
+            if logarchive is not None and (parts := logarchive_path(name)) is not None:
+                if copied["files"] >= LOGARCHIVE_MAX_FILES or copied["bytes"] + member.size > LOGARCHIVE_MAX_BYTES \
+                        or shutil.disk_usage(logarchive.parent).free < member.size + 2 * MIN_FREE_SPACE:
+                    copied["status"] = "truncated"
+                    continue
+                target = logarchive.joinpath(*parts)
+                target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                with tar.extractfile(member) as source, open(target, "wb") as out:
+                    shutil.copyfileobj(source, out, 1024 * 1024)
+                copied["files"] += 1
+                copied["bytes"] += member.size
+                if copied["status"] == "absent":
+                    copied["status"] = "completed"
+            elif logarchive is None and found and (processes is None or processes.exists()):
                 break
-    return found
+    return found, copied
 
 
 def is_sysdiagnose(name):
@@ -740,11 +776,14 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
                     try:
                         await asyncio.wait_for(read_file(manager.afc, f"{SYSDIAGNOSE_DIR}/{name}", archive,
                                                          SYSDIAGNOSE_MAX_BYTES), SYSDIAGNOSE_STEP_SECONDS)
-                        found = extract_shutdown_log(archive, root / "shutdown.log", root / "ps.txt")
+                        found, unified = extract_shutdown_log(archive, root / "shutdown.log", root / "ps.txt",
+                                                              root / "logarchive")
                     finally:
-                        # The rest of the archive (system logs) is never kept.
+                        # The rest of the archive is never kept; the system
+                        # log is deleted as soon as it has been analysed.
                         archive.unlink(missing_ok=True)
                     status["sysdiagnose"] = {"status": "completed" if found else "no_shutdown_log", **entry}
+                    status["unifiedLog"] = unified
         except Exception as error:
             status["sysdiagnose"] = {"status": "timeout" if isinstance(error, TimeoutError) else "failed",
                                      "error": type(error).__name__[:60]}

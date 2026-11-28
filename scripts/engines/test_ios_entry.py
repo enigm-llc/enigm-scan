@@ -107,6 +107,9 @@ def sysdiagnose_archive(shutdown_log):
                            ("sysdiagnose_x/logs/personal.log", b"private system log"),
                            ("sysdiagnose_x/logs/ps.txt", b"a nested file of the same name is ignored"),
                            ("sysdiagnose_x/system_logs.logarchive/Extra/shutdown.log", shutdown_log),
+                           ("sysdiagnose_x/system_logs.logarchive/Persist/0000000000000001.tracev3", b"trace"),
+                           ("sysdiagnose_x/system_logs.logarchive/../../../escape.tracev3", b"never written"),
+                           ("sysdiagnose_x/system_logs.logarchive/A1/B2 C3", b"odd name, skipped"),
                            ("../../escape/Extra/shutdown.log.bak", b"ignored")):
             info = tarfile.TarInfo(name)
             info.size = len(data)
@@ -138,9 +141,13 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             "DiagnosticLogs/sysdiagnose/sysdiagnose_2026.11.24_new.tar.gz": (sysdiagnose_archive(log), 200),
         }
         status, kept, shutdown = await self.collect(files)
-        # Of the sysdiagnose, only the shutdown log and the process list are kept.
+        # Of the sysdiagnose, only the shutdown log, the process list and the
+        # system log (for the programs that ran) are kept; unsafe names never.
         self.assertEqual(kept, ["crash/Retired/IMTranscoderAgent-2026-11-19-101010.ips",
-                                "crash/WebContent-2026-11-20-101010.ips", "ps.txt", "shutdown.log", "status.json"])
+                                "crash/WebContent-2026-11-20-101010.ips",
+                                "logarchive/Persist/0000000000000001.tracev3",
+                                "ps.txt", "shutdown.log", "status.json"])
+        self.assertEqual(status["unifiedLog"], {"status": "completed", "files": 1, "bytes": 5})
         self.assertEqual(shutdown, log)
         self.assertEqual(status["crashReports"], {"status": "completed", "files": 2, "bytes": 23, "skipped": 1})
         self.assertEqual(status["sysdiagnose"]["status"], "completed")
