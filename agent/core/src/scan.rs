@@ -60,10 +60,21 @@ impl<'a> Matches<'a> {
         let digest = Sha256::digest(key.as_bytes());
         let id = format!("ioc.{}", crate::hex(&digest));
         let monitoring = rule.watchware();
+        // Some sources give no publication date (the compiler records
+        // "date unavailable"): said in words, never shown as a date.
+        let published = match rule.published.strip_prefix("date unavailable, ") {
+            Some(family) => format!(
+                "Published indicator of {family}, without a publication date from its source"
+            ),
+            None if rule.published == "date unavailable" => {
+                "Published indicator, without a publication date from its source".to_string()
+            }
+            None => format!("Published indicator: {}", rule.published),
+        };
         let mut limitations = vec![if monitoring {
-            format!("Published indicator: {}. Monitoring apps (watchware) such as parental-control or location-sharing apps are often installed knowingly; they are also used to follow people without their consent.", rule.published)
+            format!("{published}. Monitoring apps (watchware) such as parental-control or location-sharing apps are often installed knowingly; they are also used to follow people without their consent.")
         } else {
-            format!("Published indicator: {}. Historical infrastructure may have changed ownership. A match alone does not prove infection.", rule.published)
+            format!("{published}. Historical infrastructure may have changed ownership. A match alone does not prove infection.")
         }];
         let confidence = rule.confidence(self.rules.issued_at());
         if confidence == "low" && matches!(rule.kind, Kind::Domain | Kind::Ip) {

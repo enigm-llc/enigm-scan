@@ -5286,6 +5286,21 @@ p.error[role="alert"],
   color: var(--text);
   overflow-wrap: anywhere;
 }
+/* Confidence in the severity scale: the surer the evidence, the stronger. */
+.report .finding-tags .tag.confidence.conf-high {
+  --conf: var(--sev-high);
+}
+.report .finding-tags .tag.confidence.conf-medium {
+  --conf: var(--sev-medium);
+}
+.report .finding-tags .tag.confidence.conf-low {
+  --conf: var(--sev-low);
+}
+.report .finding-tags .tag.confidence {
+  border-color: color-mix(in srgb, var(--conf) 55%, transparent);
+  background: color-mix(in srgb, var(--conf) 10%, transparent);
+  color: color-mix(in srgb, var(--conf) 78%, var(--text));
+}
 .report .finding-related {
   display: grid;
   gap: 8px;

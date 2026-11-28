@@ -1329,6 +1329,42 @@ const TEXTS: Rule[] = [
     ),
   ],
   [
+    /^Published indicator of (.+?), without a publication date from its source\. Historical infrastructure may have changed ownership\. A match alone does not prove infection\.$/,
+    t(
+      "Indicador publicado de {0}, sin fecha de publicación en su fuente. La infraestructura antigua puede haber cambiado de dueño: una coincidencia por sí sola no prueba una infección.",
+      "Published indicator of {0}, without a publication date from its source. Old infrastructure may have changed hands: a match alone does not prove infection.",
+      "Indicateur publié de {0}, sans date de publication dans sa source. L’ancienne infrastructure peut avoir changé de propriétaire : une correspondance seule ne prouve pas une infection.",
+      "Veröffentlichter Indikator für {0}, ohne Veröffentlichungsdatum in der Quelle. Alte Infrastruktur kann den Besitzer gewechselt haben: Ein Treffer allein beweist keine Infektion.",
+      "Indicatore pubblicato di {0}, senza data di pubblicazione nella fonte. La vecchia infrastruttura può aver cambiato proprietario: una corrispondenza da sola non prova un’infezione.",
+      "Indicador publicado de {0}, sem data de publicação na fonte. A infraestrutura antiga pode ter mudado de dono: uma correspondência por si só não prova uma infeção.",
+    ),
+    ["raw"],
+  ],
+  [
+    /^Published indicator of (.+?), without a publication date from its source\. Monitoring apps \(watchware\) such as parental-control or location-sharing apps are often installed knowingly; they are also used to follow people without their consent\.$/,
+    t(
+      "Indicador publicado de {0}, sin fecha de publicación en su fuente. Las apps de monitorización (watchware), como las de control parental o para compartir la ubicación, suelen instalarse a sabiendas; también se usan para seguir a alguien sin su consentimiento.",
+      "Published indicator of {0}, without a publication date from its source. Monitoring apps (watchware) such as parental-control or location-sharing apps are often installed knowingly; they are also used to follow people without their consent.",
+      "Indicateur publié de {0}, sans date de publication dans sa source. Les applications de surveillance (watchware), comme le contrôle parental ou le partage de position, sont souvent installées en connaissance de cause ; elles servent aussi à suivre quelqu’un sans son consentement.",
+      "Veröffentlichter Indikator für {0}, ohne Veröffentlichungsdatum in der Quelle. Überwachungs-Apps (Watchware) wie Kindersicherungen oder Standortfreigabe werden oft bewusst installiert; sie werden aber auch genutzt, um Menschen ohne ihre Zustimmung zu verfolgen.",
+      "Indicatore pubblicato di {0}, senza data di pubblicazione nella fonte. Le app di monitoraggio (watchware), come il controllo parentale o la condivisione della posizione, sono spesso installate consapevolmente; servono anche a seguire qualcuno senza il suo consenso.",
+      "Indicador publicado de {0}, sem data de publicação na fonte. As apps de monitorização (watchware), como as de controlo parental ou de partilha de localização, costumam ser instaladas conscientemente; também são usadas para seguir alguém sem o seu consentimento.",
+    ),
+    ["raw"],
+  ],
+  [
+    /^Published indicator: (.+?)\. Monitoring apps \(watchware\) such as parental-control or location-sharing apps are often installed knowingly; they are also used to follow people without their consent\.$/,
+    t(
+      "Indicador publicado el {0}. Las apps de monitorización (watchware), como las de control parental o para compartir la ubicación, suelen instalarse a sabiendas; también se usan para seguir a alguien sin su consentimiento.",
+      "Indicator published on {0}. Monitoring apps (watchware) such as parental-control or location-sharing apps are often installed knowingly; they are also used to follow people without their consent.",
+      "Indicateur publié le {0}. Les applications de surveillance (watchware), comme le contrôle parental ou le partage de position, sont souvent installées en connaissance de cause ; elles servent aussi à suivre quelqu’un sans son consentement.",
+      "Indikator veröffentlicht am {0}. Überwachungs-Apps (Watchware) wie Kindersicherungen oder Standortfreigabe werden oft bewusst installiert; sie werden aber auch genutzt, um Menschen ohne ihre Zustimmung zu verfolgen.",
+      "Indicatore pubblicato il {0}. Le app di monitoraggio (watchware), come il controllo parentale o la condivisione della posizione, sono spesso installate consapevolmente; servono anche a seguire qualcuno senza il suo consenso.",
+      "Indicador publicado a {0}. As apps de monitorização (watchware), como as de controlo parental ou de partilha de localização, costumam ser instaladas conscientemente; também são usadas para seguir alguém sem o seu consentimento.",
+    ),
+    ["d"],
+  ],
+  [
     /^Published indicator: (.+?)\. Historical infrastructure may have changed ownership\. A match alone does not prove infection\.$/,
     t(
       "Indicador publicado el {0}. La infraestructura antigua puede haber cambiado de dueño: una coincidencia por sí sola no prueba una infección.",

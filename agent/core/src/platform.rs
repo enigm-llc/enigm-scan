@@ -35,12 +35,20 @@ fn days(date: &str) -> Option<i64> {
     let date = time::Date::from_calendar_date(y, month, u8::try_from(d).ok()?).ok()?;
     Some(i64::from(date.to_julian_day()))
 }
-fn review(category: &str, evidence: &str, limitation: &str, recommendation: &str) -> Finding {
+const APPLE_RELEASES: &str = "https://support.apple.com/en-us/100100";
+const ANDROID_BULLETINS: &str = "https://source.android.com/docs/security/bulletin/asb-overview";
+fn review(
+    source: &str,
+    category: &str,
+    evidence: &str,
+    limitation: &str,
+    recommendation: &str,
+) -> Finding {
     let digest = Sha256::digest(format!("{category}\0{evidence}").as_bytes());
     Finding {
         id: format!("platform.{}", crate::hex(&digest))[..41].into(),
         category: category.into(),
-        source: "https://github.com/enigm-llc/enigm-scan".into(),
+        source: source.into(),
         evidence: bounded(evidence, 1800),
         severity: "low".into(),
         confidence: "high".into(),
@@ -93,6 +101,7 @@ pub fn ios_version(version: &str, updates: &PlatformUpdates, report: &mut Report
             &format!("iOS {version} is installed, older than every security release Apple lists (checked {}).", updates.checked),
         );
         report.findings.push(review(
+            APPLE_RELEASES,
             "outdated_system",
             &format!("iOS {version} no longer receives security updates from Apple"),
             "A phone without current security updates is easier to attack. This is not a sign of spyware.",
@@ -136,6 +145,7 @@ pub fn ios_version(version: &str, updates: &PlatformUpdates, report: &mut Report
         ),
     );
     report.findings.push(review(
+        APPLE_RELEASES,
         "outdated_system",
         &format!(
             "iOS {version} is installed; Apple's latest security update for it is iOS {} ({}){}",
@@ -201,6 +211,7 @@ pub fn android_patch(patch: &str, updates: &PlatformUpdates, report: &mut Report
         ),
     );
     report.findings.push(review(
+        ANDROID_BULLETINS,
         "outdated_system",
         &format!(
             "Security patch {patch}, {behind} days older than Google's latest bulletin ({latest}){}",

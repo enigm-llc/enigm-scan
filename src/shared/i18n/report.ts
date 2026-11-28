@@ -28,6 +28,7 @@ export type ReportCopy = {
   reviewTitle: string;
   reviewTag: string;
   related: string;
+  keepInMind: string;
   execReview: string;
   eventDate: string;
   qrCaption: string;
@@ -67,6 +68,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     reviewTitle: "Puntos a revisar",
     reviewTag: "Para revisar",
     related: "Otras señales sobre lo mismo",
+    keepInMind: "A tener en cuenta",
     execReview:
       "Además, hay {reviews} {reviews|punto|puntos} a revisar: {reviews|un ajuste o app que no es spyware conocido, pero conviene comprobar que lo reconoces|ajustes o apps que no son spyware conocido, pero conviene comprobar que los reconoces}.",
     eventDate: "Fecha del evento",
@@ -112,6 +114,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     reviewTitle: "Points to review",
     reviewTag: "To review",
     related: "Other signs about the same",
+    keepInMind: "Keep in mind",
     execReview:
       "There {reviews|is|are} also {reviews} {reviews|point|points} to review: {reviews|a setting or app that is not known spyware, but worth checking that you recognise it|settings or apps that are not known spyware, but worth checking that you recognise them}.",
     eventDate: "Event date",
@@ -154,6 +157,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     reviewTitle: "Points à vérifier",
     reviewTag: "À vérifier",
     related: "Autres signes concernant le même élément",
+    keepInMind: "À savoir",
     execReview:
       "Il y a aussi {reviews} {reviews|point|points} à vérifier : {reviews|un réglage ou une application qui n’est pas un logiciel espion connu, mais qu’il vaut mieux reconnaître|des réglages ou applications qui ne sont pas des logiciels espions connus, mais qu’il vaut mieux reconnaître}.",
     eventDate: "Date de l’événement",
@@ -199,6 +203,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     reviewTitle: "Zu prüfende Punkte",
     reviewTag: "Zu prüfen",
     related: "Weitere Anzeichen dazu",
+    keepInMind: "Zu beachten",
     execReview:
       "Außerdem gibt es {reviews} {reviews|zu prüfenden Punkt: eine Einstellung oder App, die keine bekannte Spyware ist, die Sie aber kennen sollten|zu prüfende Punkte: Einstellungen oder Apps, die keine bekannte Spyware sind, die Sie aber kennen sollten}.",
     eventDate: "Datum des Ereignisses",
@@ -241,6 +246,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     reviewTitle: "Punti da verificare",
     reviewTag: "Da verificare",
     related: "Altri segnali sullo stesso elemento",
+    keepInMind: "Da sapere",
     execReview:
       "{reviews|C’è anche|Ci sono anche} {reviews} {reviews|punto|punti} da verificare: {reviews|un’impostazione o app che non è uno spyware noto, ma che conviene riconoscere|impostazioni o app che non sono spyware noti, ma che conviene riconoscere}.",
     eventDate: "Data dell’evento",
@@ -283,6 +289,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     reviewTitle: "Pontos a rever",
     reviewTag: "Para rever",
     related: "Outros sinais sobre o mesmo",
+    keepInMind: "A ter em conta",
     execReview:
       "Há ainda {reviews} {reviews|ponto|pontos} a rever: {reviews|uma definição ou app que não é spyware conhecido, mas convém confirmar que a reconhece|definições ou apps que não são spyware conhecido, mas convém confirmar que os reconhece}.",
     eventDate: "Data do evento",

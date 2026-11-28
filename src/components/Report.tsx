@@ -17,7 +17,7 @@ import { productCopy } from "../shared/i18n/product";
 import { reportCopy } from "../shared/i18n/report";
 import { PhoneStage } from "./PhoneStage";
 import { findingKind, findingLabel } from "../shared/i18n/findings";
-import { groupFindings, splitFindings } from "../core/findings";
+import { groupFindings } from "../core/findings";
 import { evidenceText, nativeText } from "../shared/i18n/native";
 import { DeviceIcon } from "./Brand";
 import { Notice } from "./Notice";
@@ -101,14 +101,17 @@ export function Report({
   }
   const completed = report.checks.filter((x) => x.status === "completed");
   // Only signed-indicator matches are detections; heuristics are review points.
-  const { detections, reviews } = splitFindings(report.findings);
+  // Findings about the same app or process are one sign: every count, the
+  // chart and the phone show the signs as listed below.
+  const groups = groupFindings(report.findings);
+  const detections = groups.detections.map((g) => g.lead);
+  const reviews = groups.reviews.map((g) => g.lead);
   const counts = SEVERITIES.map(
     (level) =>
       [level, detections.filter((f) => f.severity === level).length] as const,
   ).filter(([, n]) => n > 0);
   const total = detections.length;
   const verdict = total ? c.review : !enough ? c.insufficient : c.noSignals;
-  const groups = groupFindings(report.findings);
   const renderFinding = (
     f: ScanReport["findings"][number],
     i: number,
@@ -130,7 +133,7 @@ export function Report({
                 {t[f.severity]}
               </span>
             )}
-            <span className="tag">
+            <span className={`tag confidence conf-${f.confidence}`}>
               {t.confidence}: {t[f.confidence]}
             </span>
             {related.length > 0 && (
@@ -149,18 +152,6 @@ export function Report({
         <dd>{nativeText(f.recommendation, language)}</dd>
         <dt>{t.evidence}</dt>
         <dd className="mono">{evidenceText(f.evidence, language)}</dd>
-        <dt>{t.source}</dt>
-        <dd>{f.source}</dd>
-        <dt>{t.rules}</dt>
-        <dd>
-          {f.rule} ({f.ruleVersion})
-        </dd>
-        {f.timestamp && (
-          <>
-            <dt>{r.eventDate}</dt>
-            <dd>{formatDate(f.timestamp, language)}</dd>
-          </>
-        )}
         {related.length > 0 && (
           <>
             <dt>{r.related}</dt>
@@ -176,6 +167,22 @@ export function Report({
             </dd>
           </>
         )}
+        <dt>{r.keepInMind}</dt>
+        <dd>
+          {f.limitations.map((value) => nativeText(value, language)).join(" ")}
+        </dd>
+        {f.timestamp && (
+          <>
+            <dt>{r.eventDate}</dt>
+            <dd>{formatDate(f.timestamp, language)}</dd>
+          </>
+        )}
+        <dt>{t.source}</dt>
+        <dd>{f.source}</dd>
+        <dt>{t.rules}</dt>
+        <dd>
+          {f.rule} ({f.ruleVersion})
+        </dd>
       </dl>
     </details>
   );

@@ -6,7 +6,7 @@ import { reportFont, fontRanges } from "./report-font";
 import { reportCopy } from "../shared/i18n/report";
 import { productCopy } from "../shared/i18n/product";
 import { findingLabel } from "../shared/i18n/findings";
-import { groupFindings, splitFindings } from "./findings";
+import { groupFindings } from "./findings";
 import { actionsFor } from "./actions";
 import { actionCopy, actionsLead, actionsTitle } from "../shared/i18n/actions";
 import {
@@ -179,17 +179,21 @@ export async function buildPdf(
       pdf.roundedRect(x, at - 9, w, 13, 6.5, 6.5, "F");
       text(label, x + 7, at, 8, [255, 255, 255], { bold: true });
     } else {
-      stroke(LINE);
-      pdf.setLineWidth(0.6);
+      // Outlined in its colour: the confidence beside the severity.
+      stroke(tint);
+      pdf.setLineWidth(0.8);
       pdf.roundedRect(x, at - 9, w, 13, 6.5, 6.5, "S");
-      text(label, x + 7, at, 8, TONE);
+      text(label, x + 7, at, 8, tint, { bold: true });
     }
     return w;
   };
 
   // ---- Page 1: the result, the key figures and the executive summary ----
   // Only signed-indicator matches are detections; heuristics are review points.
-  const { detections, reviews } = splitFindings(report.findings);
+  // Findings about the same app or process count as one sign, as listed.
+  const groups = groupFindings(report.findings);
+  const detections = groups.detections.map((g) => g.lead);
+  const reviews = groups.reviews.map((g) => g.lead);
   const total = detections.length;
   const completed = report.checks.filter((c) => c.status === "completed");
   const enough =
@@ -364,15 +368,6 @@ export async function buildPdf(
     const fields: Array<[string, string]> = [
       [t.recommendation, nativeText(f.recommendation, language)],
       [t.evidence, evidenceText(f.evidence, language)],
-      [t.source, f.source],
-      [t.rules, `${f.rule} (${f.ruleVersion})`],
-      ...(f.timestamp
-        ? [[r.eventDate, when(f.timestamp, language)] as [string, string]]
-        : []),
-      [
-        t.limitations,
-        f.limitations.map((value) => nativeText(value, language)).join(" "),
-      ],
       ...(related.length
         ? [
             [
@@ -386,6 +381,15 @@ export async function buildPdf(
             ] as [string, string],
           ]
         : []),
+      [
+        r.keepInMind,
+        f.limitations.map((value) => nativeText(value, language)).join(" "),
+      ],
+      ...(f.timestamp
+        ? [[r.eventDate, when(f.timestamp, language)] as [string, string]]
+        : []),
+      [t.source, f.source],
+      [t.rules, `${f.rule} (${f.ruleVersion})`],
     ];
     const titleRows = lines(findingLabel(f.category, language), 11.5, CW - 40);
     const blocks = fields.map(
@@ -399,7 +403,14 @@ export async function buildPdf(
     text(`#${i + 1}`, M + 16, at, 9, TONE, { bold: true });
     let px = M + 44;
     px += pill(review ? r.reviewTag : t[f.severity], px, at, tint) + 6;
-    pill(`${t.confidence}: ${t[f.confidence]}`, px, at, tint, false);
+    // Confidence in the severity scale: the surer, the stronger the colour.
+    pill(
+      `${t.confidence}: ${t[f.confidence]}`,
+      px,
+      at,
+      SEVERITY[f.confidence],
+      false,
+    );
     at += 20;
     for (const row of titleRows) {
       text(row, M + 16, at, 11.5, INK, { bold: true });
@@ -429,7 +440,6 @@ export async function buildPdf(
     pdf.line(M, at + 2, M + CW, at + 2);
     y = at + 16;
   };
-  const groups = groupFindings(report.findings);
   groups.detections.forEach((g, i) => card(g.lead, i, false, g.related));
   if (groups.reviews.length) {
     ensure(90);

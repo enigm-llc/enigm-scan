@@ -398,3 +398,28 @@ it("translates the system log check and its facts", () => {
     ),
   ).toContain("escribió 12 entradas en el registro del sistema entre");
 });
+
+it("says in words when an indicator has no publication date, and translates monitoring apps", () => {
+  expect(
+    nativeText(
+      "Published indicator of mSpy (stalkerware), without a publication date from its source. Historical infrastructure may have changed ownership. A match alone does not prove infection.",
+      "es",
+    ),
+  ).toBe(
+    "Indicador publicado de mSpy (stalkerware), sin fecha de publicación en su fuente. La infraestructura antigua puede haber cambiado de dueño: una coincidencia por sí sola no prueba una infección.",
+  );
+  expect(
+    nativeText(
+      "Published indicator of Life360 (watchware), without a publication date from its source. Monitoring apps (watchware) such as parental-control or location-sharing apps are often installed knowingly; they are also used to follow people without their consent.",
+      "de",
+    ),
+  ).toMatch(
+    /^Veröffentlichter Indikator für Life360 \(watchware\).*Zustimmung zu verfolgen\.$/,
+  );
+  const dated = nativeText(
+    "Published indicator: 2018-08-01, Pegasus. Historical infrastructure may have changed ownership. A match alone does not prove infection.",
+    "es",
+  );
+  expect(dated).toMatch(/^Indicador publicado el .*Pegasus/);
+  expect(dated).not.toMatch(/date unavailable|Invalid/);
+});
