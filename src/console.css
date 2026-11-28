@@ -5206,7 +5206,8 @@ p.error[role="alert"],
 }
 .report .finding summary {
   display: flex;
-  align-items: flex-start;
+  /* The number stands on the baseline of the tags' text. */
+  align-items: baseline;
   gap: 4px;
   padding: 16px 18px;
   list-style: none;
@@ -5215,15 +5216,12 @@ p.error[role="alert"],
 .report .finding summary::-webkit-details-marker {
   display: none;
 }
-/* The number sits on the line of the tags, as tall as they are (16 px of
-   text, 3 px of padding and 1 px of border above and below), in a column
-   wide enough for two digits. */
+/* In a column wide enough for two digits. */
 .finding-index {
   flex: none;
   width: 30px;
   color: var(--tone);
-  font-size: 13px;
-  line-height: 24px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -5268,6 +5266,7 @@ p.error[role="alert"],
 }
 .report .finding > summary > svg {
   flex: none;
+  align-self: flex-start;
   margin-top: 4px;
   margin-left: 12px;
   color: var(--tone);
