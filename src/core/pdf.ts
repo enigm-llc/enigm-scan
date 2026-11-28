@@ -395,8 +395,15 @@ export async function buildPdf(
     const blocks = fields.map(
       ([label, value]) => [label, lines(value, 9, CW - 150)] as const,
     );
-    // Start a card on a new page when little room is left on this one.
-    if (y + 120 > BOTTOM) newPage();
+    // A card that fits on one page starts on the next one rather than being
+    // split; a longer one starts here if there is reasonable room.
+    const height =
+      42 +
+      titleRows.length * 15 +
+      2 +
+      blocks.reduce((sum, [, rows]) => sum + rows.length * 12.5 + 6, 0);
+    const pageRoom = BOTTOM - (M + 10);
+    if (y + (height <= pageRoom ? height : 120) > BOTTOM) newPage();
     const tint = review ? TONE : SEVERITY[f.severity];
     let pageTop = y;
     let at = y + 22;
