@@ -20,6 +20,12 @@ use std::{
 /// each platform, it proves that confinement lets the engines work there.
 pub fn confined_self_check(catalog: &Catalog) -> Result<Vec<String>, String> {
     use crate::confine::Policy;
+    // Every platform the app ships for can confine engines: a build where
+    // confinement silently fell away must fail here, not pass unconfined.
+    let support = crate::confine::support();
+    if !support.files || !support.network {
+        return Err(format!("engines cannot be confined here: {support:?}"));
+    }
     let work = tempfile::Builder::new()
         .prefix("enigm-self-check-")
         .tempdir()
