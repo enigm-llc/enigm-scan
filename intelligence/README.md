@@ -57,8 +57,7 @@ to the open issue labelled `intelligence` what may deserve new indicators:
   Unit 42, Microsoft, Recorded Future and Meta), asks Claude which
   indicators of phone spyware each new article publishes, each with the
   sentence it comes from, and keeps only those whose sentence is word for
-  word in the article. Its result is
-  public, read-only, at
+  word in the article. Its result is public, read-only, at
   <https://research.scan.enigm.io/latest.json>.
 
 Nothing in this review changes the indicators the app uses. A maintainer
@@ -70,12 +69,26 @@ signing key, and its API key is only a secret of the worker in Cloudflare.
 
 `scripts/build-intelligence.mjs` reads the sources, checks their hashes and
 turns the supported indicators into one bundle: domains, IP addresses, file
-hashes, app identifiers and certificates, process names, file names and paths,
-email addresses and configuration profile identifiers. Each indicator keeps
+hashes, app identifiers, app signing certificates (SHA-256 and SHA-1),
+process names, file names and paths, email addresses, Android system
+properties and configuration profile identifiers. Each indicator keeps
 its threat family and its source. Revoked, expired or not yet valid indicators
 are left out, as are addresses of shared infrastructure such as CDNs and
 cloud front ends (`shared-infrastructure.json`), which would match ordinary
-traffic. Patterns the compiler cannot match exactly are counted and omitted.
+traffic, and file names ordinary phones also have. Patterns the compiler
+cannot match exactly are counted and omitted.
+
+Each release is published in two schemas, signed together. Schema 3
+(`bundle-v3.json`, `/downloads/intelligence-v3.json`) has every kind, the
+apps whose developers publish their signing certificates
+(`official-apps.json`, reviewed by hand, only from the developer's own page)
+and the phone security releases the app compares a phone with
+(`platform-updates.json`, written by `scripts/intel/platform-updates.mjs`
+from Apple's security releases, Google's Android bulletins and CISA's Known
+Exploited Vulnerabilities; run it before each release, the compiler refuses
+data older than a month). Schema 2 (`bundle-v2.json`,
+`/downloads/intelligence-v2.json`) is the same release without the kinds
+older apps reject, for apps before 1.1.
 
 A value published by several sources is kept once, with the first source in
 `sources/manifest.json`, so one domain never becomes several findings. When
@@ -116,7 +129,7 @@ its version is not lower than the one it already has.
 With the key on the maintainer's computer, in `.secrets/`:
 
 ```sh
-node scripts/build-intelligence.mjs --version=2026112601 --days=90 --popular=top-1m.csv
+node scripts/build-intelligence.mjs --version=2026112901 --days=90 --popular=top-1m.csv
 ```
 
 Better, with the key on a computer that never connects to anything, or in a
@@ -124,10 +137,11 @@ hardware security module that signs Ed25519, the release is prepared here,
 signed there and assembled here; the key never touches this computer:
 
 ```sh
-node scripts/build-intelligence.mjs --prepare --version=2026112601 --days=90 --popular=top-1m.csv
-# copy .release/payload-v2.json to the signing computer:
+node scripts/build-intelligence.mjs --prepare --version=2026112901 --days=90 --popular=top-1m.csv
+# copy .release/payload-v2.json and payload-v3.json to the signing computer:
 openssl pkeyutl -sign -inkey key.pem -rawin -in payload-v2.json -out payload-v2.sig
-# copy the .sig file back next to the payload, then:
+openssl pkeyutl -sign -inkey key.pem -rawin -in payload-v3.json -out payload-v3.sig
+# copy the .sig files back next to the payloads, then:
 node scripts/build-intelligence.mjs --assemble
 ```
 

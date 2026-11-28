@@ -11,40 +11,68 @@ and how we check that it detects what it should and warns about nothing else.
 - **Review points** are things worth a look that ordinary phones can also
   have: apps with surveillance capabilities, look-alike links, profiles able to
   intercept traffic, modified Android systems, unrecognised iPhone process
-  locations, known monitoring apps such as parental-control apps
-  (`enigm.heuristic.*`, `mvt.heuristic.*`, `watchware.<uuid>`).
+  locations, known monitoring apps such as parental-control apps, a system
+  without its latest security updates (`enigm.heuristic.*`, `mvt.heuristic.*`,
+  `watchware.<uuid>`), and spyware domains and addresses published years ago
+  (category `historical_*`), which may belong to someone else today.
+
+Findings about the same app or process are shown together, led by the
+strongest.
 
 Every result says where it was seen, when, how confident it is and what it
 does not prove. [REPORT-FORMAT.md](REPORT-FORMAT.md) lists the fields.
 
-## Confidence
+## Severity and confidence
 
-Confidence follows the kind of evidence and its age. Exact traces (file
-hashes, signing certificates, app and profile identifiers) are high. Domains,
-and above all IP addresses, are reassigned over time, so a match loses
-confidence as the indicator ages. A match is a sign to interpret, not proof
-of an infection.
+Both follow the kind of evidence and its age, never a sum of signs:
+
+- exact traces (file hashes, signing certificates, app and profile
+  identifiers, file paths) are high severity and high confidence;
+- names a program could share (process and file names, email addresses,
+  system properties) are medium;
+- domains and IP addresses are medium while recent and lose confidence as the
+  indicator ages, because they are reassigned; once old (more than five years
+  for a domain, two for an address) a match becomes a review point with its
+  date.
+
+When a source does not say when it published an indicator, its date is
+treated as unknown, never as recent. A match is a sign to interpret, not
+proof of an infection, and no figure is a probability of infection.
 
 ## What each part covers
 
-- **Indicators.** More than 11,000 domains, IP addresses, file hashes, app
-  identifiers and certificates, process names, file names and paths, email
-  addresses and configuration profiles, from the public research listed in
-  [intelligence/README.md](../intelligence/README.md). They are searched in
-  the phone's copy, in MVT's results, in the Android app inventory and open
-  connections, in iPhone crash reports and the shutdown log, and in the
-  network traffic when it is observed.
+- **Indicators.** More than 12,000 domains, IP addresses, file hashes, app
+  identifiers, signing certificates, process names, file names and paths,
+  email addresses, system properties and configuration profiles, from the
+  public research listed in [intelligence/README.md](../intelligence/README.md).
+  They are searched in the phone's copy, in MVT's results, in the Android app
+  inventory, its APKs and open connections, in iPhone crash reports, the
+  shutdown log and the system log, and in the network traffic when it is
+  observed.
 - **MVT.** The [Mobile Verification Toolkit](https://github.com/mvt-project/mvt)
   reads the iPhone backup and the Android bug report with its own modules and
   our signed indicators.
-- **Android behaviour.** Without root, over USB: how each app was installed,
+- **Android apps.** Without root, over USB: how each app was installed,
   whether it hides its icon, the special access it holds (accessibility,
   notifications, device administrator, keyboard, default SMS app, always-on
-  VPN), the sensitive permissions it was granted and used in the background,
-  and signs of a modified system.
-- **iPhone traces.** Crash reports and, with the deep check, the shutdown log
-  and the process list of a sysdiagnose, where some spyware has left
-  processes running from folders where code never runs.
+  VPN), the sensitive permissions it was granted, its recent use of the
+  microphone, camera, location and screen recording while not on screen and
+  of drawing over other apps, and signs of a modified system. Every APK of
+  each app is hashed, split parts included. The APK of each app that did not
+  come from a store or the system image is copied over USB and its signing
+  certificates read: stalkerware renamed to look harmless keeps its
+  certificate, and a copy of an app whose developer publishes its
+  certificates (`intelligence/official-apps.json`) signed with another one was
+  rebuilt by someone else.
+- **iPhone traces.** Crash reports and, with the deep check, the shutdown
+  log, the process list and the system log of a sysdiagnose. The system log
+  keeps days of entries, each naming the program that wrote it; only which
+  programs ran, from where and when is read, never the messages. Some spyware
+  has left processes running from folders where code never runs.
+- **Security updates.** The iPhone's iOS version or the Android phone's
+  security patch, compared with Apple's security releases, Google's latest
+  bulletin and the phone vulnerabilities CISA lists as exploited. A phone
+  behind on updates is a review point, not a sign of spyware.
 - **Links and infrastructure.** Look-alike domains in messages and browsing
   history, and hosts on services that spyware without servers of its own
   reports to, checked in with at a steady pace.
@@ -57,9 +85,9 @@ of an infection.
   close it.
 - **What the phone does not keep.** A backup does not hold everything on an
   iPhone, and an encrypted backup holds more than an unencrypted one. Since
-  iOS 26 the shutdown log is rewritten at every restart, so it shows less
-  history. Without root, an Android phone shares only what `adb` and its bug
-  report expose.
+  iOS 26 the shutdown log is rewritten at every restart; the system log of
+  the deep check covers the days it keeps. Without root, an Android phone
+  shares only what `adb` and its bug report expose.
 - **A quiet phone.** The network check sees only the traffic of the minutes
   it watches.
 
@@ -74,16 +102,26 @@ analyses the app runs, with the signed indicators the app ships
 
 - phones with known spyware, which must give the detections they list
   (a Pegasus process in the shutdown log, a Predator domain, a stalkerware
-  app, a BadBazaar look-alike installed from an APK file, a NoviSpy sample,
-  a connection to a spyware server, a hidden app combining spyware powers);
-- ordinary phones, which must give no finding at all (the kernel's line in
-  the shutdown log, the companies' own domains, manufacturer apps on Samsung
-  and Xiaomi phones, a security app's block list).
+  app, stalkerware renamed but signed with its known certificate, a
+  BadBazaar look-alike installed from an APK file, Signal rebuilt by someone
+  else, a NoviSpy sample, a file Coruna drops, a connection to a spyware
+  server, a hidden app combining spyware powers);
+- ordinary phones, which must give no finding beyond the ones they list (the
+  kernel's line in the shutdown log, the companies' own domains, manufacturer
+  apps on Samsung and Xiaomi phones, Signal installed from its website, a
+  security app's block list, a Pegasus domain published in 2018 as a review
+  point, phones up to date and behind on security updates).
 
 Every false alarm we correct becomes a case, so it cannot come back. The
 corpus is synthetic: it shows that the analysis handles these situations, not
 how much spyware is detected on real phones, which needs real devices and
 real samples.
+
+The parsers of data that comes from the phone are also fuzzed
+(`agent/core/tests/fuzz.rs`): valid samples are corrupted in thousands of
+ways and no parser may panic or run away. CI runs a short pass; a long one
+runs locally with `ENIGM_FUZZ_ITERATIONS=2000000 cargo test --release --test fuzz`
+in `agent/core`.
 
 ## Helping
 

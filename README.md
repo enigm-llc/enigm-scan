@@ -38,19 +38,25 @@ prove that a phone is not being spied on, and the report says so.
 ### What it looks for
 
 - **Known spyware and stalkerware.** Domains, IP addresses, file hashes, app
-  identifiers, process names and other indicators published by Amnesty
-  International's Security Lab, the MVT project, Echap, ESET Research and
-  Emerging Threats Open: more than 11,000 in all. The bundle is signed, so
-  the app only uses indicators that come from us. Each match has its own
-  confidence: exact traces such as file hashes are high, while domains and
-  IP addresses lose confidence as they age.
-- **Android behaviour.** Apps that hide their icon, were installed from a
+  identifiers and signing certificates, process names and other indicators
+  published by Amnesty International's Security Lab, the MVT project, Echap,
+  ESET Research, Volexity, Cisco Talos and Emerging Threats Open: more than
+  12,000 in all. The bundle is signed, so the app only uses indicators that
+  come from us. Each match has its own confidence: exact traces such as file
+  hashes are high, while domains and IP addresses lose confidence as they
+  age, and those published years ago are shown as points to review.
+- **Android apps.** Apps that hide their icon, were installed from a
   computer over USB, use accessibility or notification access, act as device
-  administrators, or use the microphone, camera and location in the
-  background, read over USB without root.
+  administrators, or use the microphone, camera, location or screen recording
+  in the background, read over USB without root. For apps installed from
+  outside a store, the signing certificate: renamed stalkerware keeps it, and
+  a copy of an app such as Signal signed by someone else was rebuilt.
 - **iPhone traces.** Crash reports and, if you choose the deep check, the
-  shutdown log and running processes of a sysdiagnose, where some spyware
-  leaves processes behind, and signs of a jailbreak.
+  shutdown log, running processes and system log of a sysdiagnose, where some
+  spyware leaves processes behind, and signs of a jailbreak.
+- **Security updates.** Whether the phone is behind on the security updates
+  Apple or Google have published, and how many exploited vulnerabilities
+  were fixed since.
 - **Where spyware reports.** Data collection services, tunnels and dynamic DNS
   names checked in with at a steady pace, which spyware without servers of its
   own uses, in the phone's traffic, proxy settings and message links.

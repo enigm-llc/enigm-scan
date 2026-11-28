@@ -59,16 +59,22 @@ memory. The PDF is rendered locally with jsPDF.
    pairing that stays in memory and is revoked at the end, or when the
    person leaves the step without starting. An Android phone
    produces a bug report, and the app reads its installed apps, granted
-   permissions and special access with read-only `adb shell` commands.
+   permissions and special access with read-only `adb shell` commands. The
+   APK of each app that did not come from a store or the system image (at
+   most 60, 2 GiB in all) is copied with `adb pull`, its signing certificates
+   read (`agent/core/src/apk.rs`) and the copy deleted at once.
 4. **Deep check (iPhone, optional).** Ticking it on the ready step asks the
    owner to start a sysdiagnose with the phone's buttons. "Start scan" stays
    disabled until the phone confirms it; unticking it enables Start again.
    Without the deep check, the scan starts at once. The shutdown log, the
-   process list of the sysdiagnose and the crash reports are read after the
-   copy.
+   process list and the system log (`system_logs.logarchive`) of the
+   sysdiagnose and the crash reports are read after the copy. Of the system
+   log, `agent/core/src/unified.rs` keeps only which programs ran, from where
+   and when (bounded to eight minutes), and the log is deleted once read.
 5. **Analysis.** MVT runs offline over the copy, and Enigm's own analysis in
-   `agent/core` matches indicators, looks for spyware behaviour on Android,
-   suspicious process locations on iPhone, look-alike links in messages
+   `agent/core` matches indicators, looks for spyware behaviour and rebuilt
+   apps on Android, suspicious process locations on iPhone, whether the
+   system is behind on security updates (`platform.rs`), look-alike links in messages
    and browsing history, and hosts on services spyware reports to
    (`infrastructure.rs`: data collection services, tunnels used for web
    traffic, and dynamic DNS names checked in with at a steady pace).
@@ -95,16 +101,18 @@ The indicator bundle is signed with an Ed25519 key kept offline by the
 maintainers (see `intelligence/README.md`). The app embeds the public keys it
 trusts (`trusted-keys.bin`, more than one while the key changes), a minimum
 version and a copy of the bundle. At start it downloads the newest
-bundle from scan.enigm.io, with short timeouts and no redirects, and accepts
+bundle (`intelligence-v3.json`) from scan.enigm.io, with short timeouts and no
+redirects, and accepts
 it only if the signature is valid, the bundle has not expired (bundles last at
 most 90 days) and its version is not older than the one it already has. No
 phone data is sent with the request.
 
 A match means a known indicator was found, which needs to be interpreted; a
 clean result means none of the known signs were found. The report says both
-in plain words. Each match carries its own confidence: exact traces (file
-hashes, signing certificates, app and profile identifiers) are high, while
-domains and above all IP addresses lose confidence as they age.
+in plain words. Severity and confidence follow the kind of evidence and its
+age (see [DETECTION.md](DETECTION.md)): exact traces such as file hashes and
+signing certificates are high, domains and above all IP addresses lose
+confidence as they age, and old ones are points to review with their date.
 
 ## New versions
 

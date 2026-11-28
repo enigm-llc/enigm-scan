@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.1.0 — 28 November 2026
+
+- Android: the signing certificate of each app installed from outside a store
+  is read from its APK (copied over USB and deleted at once; store and
+  pre-installed apps are not read). Stalkerware renamed to look harmless is
+  recognised by its certificate (the 486 certificates Echap publishes are
+  now used), and a copy of an app whose developer publishes its certificates
+  (Signal, to begin with) signed by someone else is reported as rebuilt.
+- iPhone: with the deep check, the system log of the sysdiagnose is read too.
+  It keeps days of entries, each naming the program that wrote it, and makes
+  up for the shutdown log iOS 26 rewrites at every restart. Only which
+  programs ran, from where and when is read, never the messages, and the log
+  is deleted once read.
+- Severity follows the kind of evidence: file hashes, signing certificates
+  and app identifiers are high. A spyware domain or address published years
+  ago is now a point to review with its date, not a detection: it may belong
+  to someone else today.
+- Findings about the same app or process are shown together in the report
+  and the PDF, led by the strongest.
+- The report says whether the phone is behind on the security updates Apple
+  or Google have published, and how many vulnerabilities attackers exploit
+  were fixed since (CISA's Known Exploited Vulnerabilities). It is a point to
+  review, not a sign of spyware.
+- Android: every APK of an app is compared with the indicators, the parts of
+  split apps too, and recording the screen or drawing over other apps while
+  out of sight counts in the behaviour check.
+- Indicators: Volexity's (BADBAZAAR, BADSOLAR, BADSIGNAL, LightSpy servers)
+  and Cisco Talos's (Arid Viper, Predator, GravityRAT) phone spyware
+  indicators are added; file-name indicators are matched against the files of
+  the iPhone backup; Echap's indicators, which carry no publication date, are
+  no longer taken for recent ones, and Amnesty's 2021 Pegasus indicators take
+  the date of the investigation.
+- The indicators are published in a new schema with the new kinds; apps
+  before 1.1 keep receiving the same release without them.
+- MVT 2026.11.23.
+- The parsers of the data that comes from the phone are fuzzed; two damaged
+  inputs that could stop the analysis (a malformed shutdown.log line, a
+  non-ASCII field in Android's connection list) are now skipped.
+
 ## 1.0.5 — 28 November 2026
 
 - The copy of the phone stays out of the computer's backups and search

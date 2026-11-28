@@ -7,7 +7,11 @@ the scan runs on. This page lists everything the app reads, keeps and sends.
 
 - **The copy of the phone.** An iPhone backup (personal photos and videos are
   skipped as they arrive) or an Android bug report, plus the app inventory and
-  settings read over adb. It lives in a private temporary folder of your user
+  settings read over adb, the APKs of apps installed from outside a store
+  (each copied, its signing certificate read and deleted at once) and, with
+  the deep check, the system log of the sysdiagnose (only which programs ran
+  and when is read, never the messages; deleted once read). It lives in a
+  private temporary folder of your user
   account (other accounts on the computer cannot open it), marked so that the computer's backups and search
   indexes leave it out (Time Machine and Spotlight on macOS, the search index
   on Windows, and backup tools that honour `CACHEDIR.TAG`). Each part is
