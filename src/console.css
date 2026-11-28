@@ -5207,7 +5207,7 @@ p.error[role="alert"],
 .report .finding summary {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: 4px;
   padding: 16px 18px;
   list-style: none;
   cursor: pointer;
@@ -5215,11 +5215,15 @@ p.error[role="alert"],
 .report .finding summary::-webkit-details-marker {
   display: none;
 }
+/* The number sits on the line of the tags, as tall as they are (16 px of
+   text, 3 px of padding and 1 px of border above and below), in a column
+   wide enough for two digits. */
 .finding-index {
   flex: none;
-  min-width: 30px;
+  width: 30px;
   color: var(--tone);
   font-size: 13px;
+  line-height: 24px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -5254,6 +5258,7 @@ p.error[role="alert"],
   background: transparent;
   color: var(--tone);
   font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
 }
 .report .finding-tags .tag.severity {
@@ -5264,6 +5269,7 @@ p.error[role="alert"],
 .report .finding > summary > svg {
   flex: none;
   margin-top: 4px;
+  margin-left: 12px;
   color: var(--tone);
   transition: transform 0.3s var(--ease);
 }
@@ -5275,7 +5281,8 @@ p.error[role="alert"],
   grid-template-columns: minmax(120px, 180px) 1fr;
   gap: 10px 20px;
   margin: 0;
-  padding: 4px 18px 18px 64px;
+  /* Under the title: the summary's padding, the number and the gap. */
+  padding: 4px 18px 18px 52px;
   font-size: 14px;
 }
 /* Each label on the first line of its value: the grid row sets the spacing,
