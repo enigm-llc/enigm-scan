@@ -236,7 +236,7 @@ export default function DesktopApp() {
         </button>
       )}
       {closing && <ClosePromo language={language} />}
-      <Toaster closeLabel={t.close} />
+      <Toaster />
     </div>
   );
 }

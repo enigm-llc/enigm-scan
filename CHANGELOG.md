@@ -58,9 +58,10 @@
   retried after an unanswered passcode prompt. A copy cut short by a
   restart or an update says so, and asks to wait for the update to finish.
 - Failures show their explanation only: the diagnostic code under them is
-  gone. An error at the top of the window now stays, with a cross to close
-  it, until it is closed or the person searches, starts or retries, so it
-  says why the app went back to a step.
+  gone. An error that explains why the app went back to a step, or why it
+  cannot go on, now stays at the top of the window until the person
+  searches, starts, retries or leaves the screen; passing messages still
+  leave on their own.
 - Countdowns show hours past an hour ("1:02:05", not "62:05").
 - Every message at the top of the window fits on one line, in all six
   languages: each says in one sentence what happened and what to do.

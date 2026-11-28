@@ -1,10 +1,17 @@
 /**
- * A short message shown at the top of the app window. Information and
- * success leave on their own; an error stays until the person closes it or
- * acts again (see dismissErrors), so they know why the screen changed.
+ * A short message shown at the top of the app window. Most leave on their
+ * own after a few seconds. An error that explains why the app went back a
+ * step, or why it cannot go on, stays until the person acts again or
+ * leaves the screen (see dismissErrors): it has no button to close it.
  */
 export type ToastTone = "error" | "info" | "success";
-export type Toast = { id: number; tone: ToastTone; message: string };
+export type Toast = {
+  id: number;
+  tone: ToastTone;
+  message: string;
+  /** Stays until dismissErrors, rather than leaving on its own. */
+  stays: boolean;
+};
 
 type Listener = (toasts: Toast[]) => void;
 
@@ -30,13 +37,13 @@ export function dismissToast(id: number) {
   publish();
 }
 
-function show(tone: ToastTone, message: string) {
+function show(tone: ToastTone, message: string, stays = false) {
   const text = message.trim();
   // The same message already on screen is not repeated.
   if (!text || toasts.some((toast) => toast.message === text)) return;
-  const toast = { id: next++, tone, message: text };
+  const toast = { id: next++, tone, message: text, stays };
   toasts = [...toasts, toast].slice(-MAX);
-  if (tone !== "error")
+  if (!stays)
     timers.set(
       toast.id,
       setTimeout(() => dismissToast(toast.id), duration(text)),
@@ -45,7 +52,8 @@ function show(tone: ToastTone, message: string) {
 }
 
 export const toast = {
-  error: (message: string) => show("error", message),
+  error: (message: string, options?: { stays?: boolean }) =>
+    show("error", message, options?.stays ?? false),
   info: (message: string) => show("info", message),
   success: (message: string) => show("success", message),
 };
