@@ -508,6 +508,22 @@ pub fn android_inventory(
         "completed"
     }
     .into();
+    inventory.certificates_status = apk_certificates(
+        &|args: &[String], seconds: u64| {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return None;
+            }
+            let mut full = vec!["-s".to_string(), id.to_string()];
+            full.extend_from_slice(args);
+            session
+                .run(catalog, &full, work, cancel, Duration::from_secs(seconds))
+                .ok()
+                .filter(|out| out.code == Some(0))
+                .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+        },
+        work,
+        &mut inventory.packages,
+    );
     let apps = inventory.packages.len() as u64;
     if connections {
         report("connections", apps, 0);
@@ -565,6 +581,89 @@ pub fn android_inventory(
     inventory.http_proxy = setting("http_proxy");
     behavior_inventory(&shell, &mut inventory);
     inventory
+}
+/// At most this many APKs, and this many bytes in all, are copied for their
+/// signing certificate: spyware is a small app, and the copy must stay quick.
+const CERTIFICATE_APPS: usize = 60;
+const CERTIFICATE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+/// Signing certificates of the apps that did not come from a store: each APK
+/// is copied over USB (`adb pull`, read-only on the phone), read, and deleted
+/// at once. Store and pre-installed apps are not copied.
+fn apk_certificates(
+    adb: &dyn Fn(&[String], u64) -> Option<String>,
+    work: &Path,
+    packages: &mut [enigm_scan_core::android::Package],
+) -> String {
+    use enigm_scan_core::{android, apk};
+    let wanted: Vec<usize> = (0..packages.len())
+        .filter(|&i| android::needs_certificate(&packages[i]))
+        .collect();
+    if wanted.is_empty() {
+        return "skipped".into();
+    }
+    // Sizes first, so a huge APK is never copied.
+    let mut sizes = std::collections::HashMap::new();
+    for chunk in wanted.chunks(40) {
+        let paths: Vec<String> = chunk
+            .iter()
+            .map(|&i| format!("'{}'", packages[i].path))
+            .collect();
+        let command = format!("stat -c '%s %n' {} 2>/dev/null; true", paths.join(" "));
+        let Some(text) = adb(&["shell".into(), command], 60) else {
+            continue;
+        };
+        for line in text.lines() {
+            if let Some((size, path)) = line.trim().split_once(' ') {
+                if let Ok(size) = size.parse::<u64>() {
+                    sizes.insert(path.to_string(), size);
+                }
+            }
+        }
+    }
+    let folder = work.join("apk-certificates");
+    if std::fs::create_dir_all(&folder).is_err() {
+        return "failed".into();
+    }
+    let (mut read, mut skipped, mut total) = (0usize, 0usize, 0u64);
+    for &i in &wanted {
+        let size = sizes.get(&packages[i].path).copied();
+        if read >= CERTIFICATE_APPS
+            || size.is_none_or(|s| s > apk::MAX_APK_BYTES || total + s > CERTIFICATE_BYTES)
+        {
+            skipped += 1;
+            continue;
+        }
+        let local = folder.join(format!("{i}.apk"));
+        let pulled = adb(
+            &[
+                "pull".into(),
+                packages[i].path.clone(),
+                local.to_string_lossy().into_owned(),
+            ],
+            300,
+        )
+        .is_some();
+        let certificates = pulled
+            .then(|| apk::signing_certificates(&local).ok())
+            .flatten();
+        let _ = std::fs::remove_file(&local);
+        match certificates {
+            Some(certs) => {
+                total += size.unwrap_or(0);
+                read += 1;
+                packages[i].cert_sha256 = certs.iter().map(|c| c.sha256.clone()).collect();
+                packages[i].cert_sha1 = certs.into_iter().map(|c| c.sha1).collect();
+            }
+            None => skipped += 1,
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+    match (read, skipped) {
+        (0, _) => "failed",
+        (_, 0) => "completed",
+        _ => "partial",
+    }
+    .into()
 }
 /// Fixed shell commands for behavioural data. Built only from constants.
 #[derive(Clone, Copy)]
@@ -889,6 +988,59 @@ fn acquisition_progress(work: &Path) -> Option<Progress> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_apps_from_outside_the_stores_are_copied_and_every_copy_is_deleted() {
+        use enigm_scan_core::android::Package;
+        let package = |id: &str, installer: Option<&str>, system: bool| Package {
+            id: id.into(),
+            path: format!("/data/app/~~x==/{id}-1==/base.apk"),
+            installer: installer.map(str::to_owned),
+            system,
+            ..Default::default()
+        };
+        let mut packages = vec![
+            package("com.whatsapp", Some("com.android.vending"), false),
+            package("com.android.settings", None, true),
+            package(
+                "com.example.sideloaded",
+                Some("com.google.android.packageinstaller"),
+                false,
+            ),
+            package("com.example.huge", None, false),
+        ];
+        let work = tempfile::tempdir().unwrap();
+        let calls = std::sync::Mutex::new(Vec::<String>::new());
+        let adb = |args: &[String], _: u64| -> Option<String> {
+            calls.lock().unwrap().push(args.join(" "));
+            match args[0].as_str() {
+                "shell" => Some(
+                    "1200 /data/app/~~x==/com.example.sideloaded-1==/base.apk\n\
+                     900000000 /data/app/~~x==/com.example.huge-1==/base.apk\n"
+                        .into(),
+                ),
+                // Not an APK: the reader refuses it, and the copy is deleted.
+                "pull" => std::fs::write(&args[2], b"not a zip")
+                    .ok()
+                    .map(|_| String::new()),
+                _ => None,
+            }
+        };
+        let status = apk_certificates(&adb, work.path(), &mut packages);
+        assert_eq!(status, "failed");
+        let calls = calls.lock().unwrap().clone();
+        let pulls: Vec<_> = calls.iter().filter(|c| c.starts_with("pull")).collect();
+        assert_eq!(pulls.len(), 1, "{calls:?}");
+        assert!(pulls[0].contains("com.example.sideloaded"));
+        assert!(!calls
+            .iter()
+            .any(|c| c.contains("com.whatsapp") || c.contains("com.android.settings")));
+        assert!(!work.path().join("apk-certificates").exists());
+        assert!(packages.iter().all(|p| p.cert_sha256.is_empty()));
+        // Nothing outside the stores: nothing is read at all.
+        let mut stores = vec![package("com.whatsapp", Some("com.android.vending"), false)];
+        assert_eq!(apk_certificates(&adb, work.path(), &mut stores), "skipped");
+    }
     #[test]
     fn follows_the_phone_while_it_gathers_its_bug_report() {
         let out = b"BEGIN:/data/user_de/0/com.android.shell/files/bugreports/b.zip\nPROGRESS:120/400\nPROGRESS:200/400\n";

@@ -1,0 +1,32 @@
+{
+  "packages": [
+    {
+      "id": "com.example.notes.pro",
+      "path": "/data/app/~~a1==/com.example.notes.pro-b2==/base.apk",
+      "installer": "com.google.android.packageinstaller",
+      "sha256": null,
+      "system": false,
+      "granted": [],
+      "certSha256": [
+        "1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "certSha1": [
+        "cb28adfd818fbffdf5542f2efc5140d596ee957e"
+      ]
+    }
+  ],
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "launchable": [
+    "com.example.notes.pro"
+  ],
+  "certificatesStatus": "completed"
+}

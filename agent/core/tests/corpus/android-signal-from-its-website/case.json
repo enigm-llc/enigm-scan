@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Signal installed from the APK on signal.org: signed with exactly the two certificates Signal publishes (checked against Signal 8.37.3).",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [],
+  "allow": [
+    "enigm.heuristic.sideloaded"
+  ]
+}

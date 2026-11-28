@@ -1083,6 +1083,7 @@ mod tests {
             granted: granted.iter().map(|g| g.to_string()).collect(),
             first_install: Some("2026-11-20 09:13:44".into()),
             uid: None,
+            ..Default::default()
         }
     }
     fn inventory(packages: Vec<Package>) -> Inventory {

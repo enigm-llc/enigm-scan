@@ -358,7 +358,7 @@ if (!unique.length) throw new Error("No supported indicators");
 // Schema 3: every indicator kind. Schema 2: the same release without the
 // kinds apps before schema 3 reject, for those apps and other readers of
 // intelligence-v2.json.
-const payload = (schemaVersion, rules) =>
+const payload = (schemaVersion, rules, officialApps) =>
   Buffer.from(
     JSON.stringify({
       schemaVersion,
@@ -366,14 +366,38 @@ const payload = (schemaVersion, rules) =>
       issuedAt: now,
       expiresAt: expiry,
       rules,
+      ...(officialApps ? { officialApps } : {}),
     }),
   );
+// Schema 3 also lists the apps whose developers publish their signing
+// certificates (intelligence/official-apps.json, reviewed by hand).
+const officialApps = JSON.parse(
+  readFileSync("intelligence/official-apps.json", "utf8"),
+).apps.map((app) => {
+  const ok =
+    normalizeValue("app_id", app.appId) === app.appId &&
+    typeof app.name === "string" &&
+    plain(app.name, 60) &&
+    Array.isArray(app.certSha256) &&
+    app.certSha256.length > 0 &&
+    app.certSha256.every((c) => normalizeValue("sha256", c) === c) &&
+    /^https:\/\/[^/\s]+\//.test(app.source) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(app.checked);
+  if (!ok) throw new Error(`Invalid official app ${app.appId}`);
+  return {
+    appId: app.appId,
+    name: app.name,
+    certSha256: app.certSha256,
+    source: app.source,
+    checked: app.checked,
+  };
+});
 const payloads = {
   v2: payload(
     2,
     unique.filter((r) => !SCHEMA3_KINDS.has(r.kind)),
   ),
-  v3: payload(3, unique),
+  v3: payload(3, unique, officialApps),
 };
 const byKind = Object.fromEntries(
   [...new Set(unique.map((r) => r.kind))]
@@ -385,6 +409,7 @@ const summary = {
   rules: unique.length,
   rulesSchema2: unique.filter((r) => !SCHEMA3_KINDS.has(r.kind)).length,
   rulesByKind: byKind,
+  officialApps: officialApps.map((a) => a.appId),
   omittedUnsupportedPatterns: omitted,
   omittedSharedInfrastructure: omittedShared,
   popularDomains: popular,

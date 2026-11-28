@@ -83,6 +83,14 @@ const NAMES: Record<string, T> = {
     "App installate",
     "Apps instaladas",
   ),
+  android_app_certificates: t(
+    "Certificados de las apps",
+    "App certificates",
+    "Certificats des applications",
+    "Zertifikate der Apps",
+    "Certificati delle app",
+    "Certificados das apps",
+  ),
   android_network_snapshot: t(
     "Conexiones abiertas",
     "Open connections",
@@ -872,6 +880,20 @@ const DETAILS: Record<string, Rule[]> = {
       ["n", "n", "n"],
     ],
   ],
+  android_app_certificates: [
+    [
+      /^Signing certificates of (\d+) apps from outside the stores/,
+      t(
+        "Certificados de firma de {0} apps instaladas fuera de las tiendas, leídos de su archivo de instalación y comparados con los de spyware y stalkerware conocidos y con los que publican sus desarrolladores. Las apps de las tiendas y las preinstaladas no se leyeron.",
+        "Signing certificates of {0} apps installed from outside the stores, read from their install file and compared with those of known spyware and stalkerware and with those their developers publish. Store and pre-installed apps were not read.",
+        "Certificats de signature de {0} applications installées hors des boutiques, lus dans leur fichier d’installation et comparés à ceux de logiciels espions et stalkerwares connus et à ceux que publient leurs développeurs. Les applications des boutiques et préinstallées n’ont pas été lues.",
+        "Signaturzertifikate von {0} außerhalb der Stores installierten Apps, aus ihrer Installationsdatei gelesen und mit denen bekannter Spyware und Stalkerware sowie den von ihren Entwicklern veröffentlichten verglichen. Store- und vorinstallierte Apps wurden nicht gelesen.",
+        "Certificati di firma di {0} app installate fuori dagli store, letti dal loro file di installazione e confrontati con quelli di spyware e stalkerware noti e con quelli pubblicati dai loro sviluppatori. Le app degli store e quelle preinstallate non sono state lette.",
+        "Certificados de assinatura de {0} apps instaladas fora das lojas, lidos do seu ficheiro de instalação e comparados com os de spyware e stalkerware conhecidos e com os que os seus programadores publicam. As apps das lojas e as pré-instaladas não foram lidas.",
+      ),
+      ["n"],
+    ],
+  ],
   android_network_snapshot: [
     [
       /^Open connections were not reviewed/,
@@ -1532,6 +1554,18 @@ const EVIDENCE: Rule[] = [
       "Opções de montagem suspeitas em {0}: {1}",
     ),
     ["raw", "raw"],
+  ],
+  [
+    /^installed app (\S+) is not signed by (.+?): signing certificate (.+)$/s,
+    t(
+      "la app instalada {0} no está firmada por {1}: certificado de firma {2}",
+      "installed app {0} is not signed by {1}: signing certificate {2}",
+      "l’application installée {0} n’est pas signée par {1} : certificat de signature {2}",
+      "die installierte App {0} ist nicht von {1} signiert: Signaturzertifikat {2}",
+      "l’app installata {0} non è firmata da {1}: certificato di firma {2}",
+      "a app instalada {0} não está assinada pela {1}: certificado de assinatura {2}",
+    ),
+    ["raw", "raw", "raw"],
   ],
   [
     /^installed app (.+)$/s,

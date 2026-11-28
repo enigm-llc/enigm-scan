@@ -1,0 +1,35 @@
+{
+  "packages": [
+    {
+      "id": "org.thoughtcrime.securesms",
+      "path": "/data/app/~~a1==/org.thoughtcrime.securesms-b2==/base.apk",
+      "installer": "com.google.android.packageinstaller",
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "READ_CONTACTS"
+      ],
+      "certSha256": [
+        "2222222222222222222222222222222222222222222222222222222222222222"
+      ],
+      "certSha1": [
+        "3333333333333333333333333333333333333333"
+      ]
+    }
+  ],
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "launchable": [
+    "org.thoughtcrime.securesms"
+  ],
+  "certificatesStatus": "completed"
+}

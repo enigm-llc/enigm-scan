@@ -1,0 +1,13 @@
+{
+  "device": "android",
+  "about": "An app named like Signal (org.thoughtcrime.securesms), installed from an APK and signed with a certificate Signal does not publish.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_repackaged_app | not signed by Signal"
+  ],
+  "allow": [
+    "enigm.heuristic.sideloaded"
+  ]
+}

@@ -18,6 +18,28 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^(.+) publishes the certificates that sign its app \((\S+), checked (\S+)\)\. A copy signed with another certificate was rebuilt by someone else; it may be a modified client the person installed knowingly, or spyware disguised as the app\.$/,
+    t(
+      "{0} publica los certificados que firman su app ({1}, comprobado el {2}). Una copia firmada con otro certificado la ha recompilado otra persona: puede ser un cliente modificado instalado a sabiendas o spyware disfrazado de esa app.",
+      "{0} publishes the certificates that sign its app ({1}, checked {2}). A copy signed with another certificate was rebuilt by someone else: it may be a modified client installed knowingly, or spyware disguised as the app.",
+      "{0} publie les certificats qui signent son application ({1}, vérifié le {2}). Une copie signée avec un autre certificat a été recompilée par quelqu’un d’autre : il peut s’agir d’un client modifié installé en connaissance de cause ou d’un logiciel espion déguisé en cette application.",
+      "{0} veröffentlicht die Zertifikate, mit denen seine App signiert ist ({1}, geprüft am {2}). Eine mit einem anderen Zertifikat signierte Kopie wurde von Dritten neu gebaut: Es kann ein bewusst installierter modifizierter Client sein oder als diese App getarnte Spyware.",
+      "{0} pubblica i certificati che firmano la sua app ({1}, verificato il {2}). Una copia firmata con un altro certificato è stata ricompilata da qualcun altro: può essere un client modificato installato consapevolmente o uno spyware travestito da quell’app.",
+      "A {0} publica os certificados que assinam a sua app ({1}, verificado a {2}). Uma cópia assinada com outro certificado foi recompilada por outra pessoa: pode ser um cliente modificado instalado conscientemente ou spyware disfarçado dessa app.",
+    ),
+  ],
+  [
+    /^Uninstall this copy and install (.+) only from Google Play or its official website\. If you did not install this copy yourself, have the phone reviewed by an expert first\.$/,
+    t(
+      "Desinstala esta copia e instala {0} solo desde Google Play o desde su web oficial. Si no instalaste tú esta copia, pide primero a un experto que revise el móvil.",
+      "Uninstall this copy and install {0} only from Google Play or its official website. If you did not install this copy yourself, have the phone reviewed by an expert first.",
+      "Désinstallez cette copie et installez {0} uniquement depuis Google Play ou son site officiel. Si vous n’avez pas installé cette copie vous-même, faites d’abord examiner le téléphone par un expert.",
+      "Deinstallieren Sie diese Kopie und installieren Sie {0} nur aus Google Play oder von der offiziellen Website. Wenn Sie diese Kopie nicht selbst installiert haben, lassen Sie das Telefon zuerst von einer Fachperson prüfen.",
+      "Disinstalla questa copia e installa {0} solo da Google Play o dal suo sito ufficiale. Se non hai installato tu questa copia, fai prima esaminare il telefono da un esperto.",
+      "Desinstale esta cópia e instale a {0} apenas a partir do Google Play ou do seu site oficial. Se não foi você que instalou esta cópia, peça primeiro a um especialista que reveja o telemóvel.",
+    ),
+  ],
+  [
     /^Review point: a file that lists many known spyware addresses is usually the block list/,
     t(
       "Punto a revisar: un archivo que enumera muchas direcciones de spyware conocidas suele ser la lista de bloqueo de una app de seguridad o de un bloqueador de contenido, no un rastro de infección.",
@@ -461,6 +483,17 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
 
 /** Phrases that Enigm composes into evidence lines, longest first. */
 export const FRAGMENTS: Array<[string, T]> = [
+  [
+    "signing certificate of ",
+    t(
+      "certificado de firma de ",
+      "signing certificate of ",
+      "certificat de signature de ",
+      "Signaturzertifikat von ",
+      "certificato di firma di ",
+      "certificado de assinatura de ",
+    ),
+  ],
   [
     "the iPhone is jailbroken: programs ran from a jailbreak's folders",
     t(

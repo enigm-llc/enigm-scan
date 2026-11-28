@@ -36,6 +36,12 @@ pub struct Package {
     /// The app's user ID (`pm list packages -U`), to match network usage.
     #[serde(default)]
     pub uid: Option<u32>,
+    /// Signing certificates (SHA-256 and SHA-1 of each), read from the APK
+    /// of apps that did not come from a store (`needs_certificate`).
+    #[serde(default)]
+    pub cert_sha256: Vec<String>,
+    #[serde(default)]
+    pub cert_sha1: Vec<String>,
 }
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -95,6 +101,10 @@ pub struct Inventory {
     pub selinux: Option<String>,
     #[serde(default)]
     pub su_paths: Vec<String>,
+    /// "completed", "partial", "skipped" (no app outside the stores),
+    /// "failed"; empty in inventories of older app versions.
+    #[serde(default)]
+    pub certificates_status: String,
 }
 
 fn package_id(value: &str) -> bool {
@@ -250,6 +260,17 @@ pub fn hashable(path: &str) -> bool {
     (path.starts_with("/data/app/") || path.starts_with("/data/app-private/"))
         && path.ends_with(".apk")
         && !path.contains(['\'', '\n', '\r', '\0', '\\'])
+}
+/// Apps whose signing certificate is read: those that did not come from the
+/// phone's system image or a known store. Their APK is copied over USB, read
+/// and deleted; store apps are left alone.
+pub fn needs_certificate(package: &Package) -> bool {
+    !package.system
+        && !package
+            .installer
+            .as_deref()
+            .is_some_and(|i| STORES.contains(&i))
+        && hashable(&package.path)
 }
 /// `sha256sum` output: `<64 hex>  <path>`.
 pub fn apply_hashes(packages: &mut [Package], text: &str) -> usize {
@@ -408,6 +429,52 @@ fn background_upload(inventory: &Inventory, described: &BTreeSet<String>, report
         },
     );
 }
+/// A copy of an app whose developer publishes its signing certificates,
+/// signed with another one: someone rebuilt it, as spyware disguised as a
+/// messaging app is (BadBazaar in Signal and Telegram look-alikes).
+fn repackaged(package: &Package, rules: &VerifiedRules, report: &mut Report) {
+    let Some(official) = rules.official_app(&package.id) else {
+        return;
+    };
+    let foreign: Vec<&String> = package
+        .cert_sha256
+        .iter()
+        .filter(|c| !official.cert_sha256.contains(c))
+        .collect();
+    if foreign.is_empty() || report.findings.len() >= 500 {
+        return;
+    }
+    let evidence = format!(
+        "installed app {} is not signed by {}: signing certificate {}",
+        package.id,
+        official.name,
+        foreign
+            .iter()
+            .map(|c| c.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let digest = Sha256::digest(format!("repackaged\0{evidence}").as_bytes());
+    report.findings.push(Finding {
+        id: format!("android.{}", crate::hex(&digest))[..40].into(),
+        category: "android_repackaged_app".into(),
+        source: official.source.clone(),
+        evidence: bounded(&evidence, 1800),
+        severity: "high".into(),
+        confidence: "high".into(),
+        timestamp: None,
+        rule: "enigm.behavior.android_repackaged_app".into(),
+        rule_version: "1".into(),
+        limitations: vec![format!(
+            "{} publishes the certificates that sign its app ({}, checked {}). A copy signed with another certificate was rebuilt by someone else; it may be a modified client the person installed knowingly, or spyware disguised as the app.",
+            official.name, official.source, official.checked
+        )],
+        recommendation: format!(
+            "Uninstall this copy and install {} only from Google Play or its official website. If you did not install this copy yourself, have the phone reviewed by an expert first.",
+            official.name
+        ),
+    });
+}
 fn heuristic(
     id: &str,
     category: &str,
@@ -455,6 +522,14 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
                 None,
             );
         }
+        let artifact = format!("signing certificate of {}", package.id);
+        for cert in &package.cert_sha256 {
+            matches.inspect(report, Kind::AppCertSha256, cert, &artifact, None);
+        }
+        for cert in &package.cert_sha1 {
+            matches.inspect(report, Kind::AppCertSha1, cert, &artifact, None);
+        }
+        repackaged(package, rules, report);
     }
     for address in inventory.remote_addresses.iter().take(MAX_CONNECTIONS) {
         matches.inspect(report, Kind::Ip, address, "open network connection", None);
@@ -492,6 +567,20 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
             inventory.packages.len(), third_party.len(), hashed
         ),
     );
+    if !inventory.certificates_status.is_empty() {
+        let read = inventory
+            .packages
+            .iter()
+            .filter(|p| !p.cert_sha256.is_empty())
+            .count();
+        report.check(
+            "android_app_certificates",
+            &inventory.certificates_status,
+            &format!(
+                "Signing certificates of {read} apps from outside the stores read from their APK and compared with known spyware and stalkerware certificates and with the certificates developers publish. Store and pre-installed apps were not read."
+            ),
+        );
+    }
     report.check(
         "android_network_snapshot",
         &inventory.network_status,

@@ -1,0 +1,15 @@
+{
+  "about": "Apps whose developers publish, on their own website, the certificates that sign them. A copy of one of these apps installed from outside a store and signed with another certificate was rebuilt by someone else. Add an app only with the developer's own page as the source, and check its values against an APK downloaded from that page.",
+  "apps": [
+    {
+      "appId": "org.thoughtcrime.securesms",
+      "name": "Signal",
+      "certSha256": [
+        "29f34e5f27f211b424bc5bf9d67162c0eafba2da35af35c16416fc446276ba26",
+        "4be4f6cd5be844083e900279dc822af65a547fecc26aba7ff1f5203a45518cd8"
+      ],
+      "source": "https://signal.org/android/apk/",
+      "checked": "2026-11-28"
+    }
+  ]
+}

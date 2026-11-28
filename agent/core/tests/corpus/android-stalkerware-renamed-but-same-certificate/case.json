@@ -1,0 +1,15 @@
+{
+  "device": "android",
+  "about": "Stalkerware installed from an APK under an innocent package name; its signing certificate is one Echap lists for mSpy.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "mvt. | mSpy"
+  ],
+  "allow": [
+    "enigm.heuristic.sideloaded",
+    "enigm.heuristic.android_surveillance_capabilities",
+    "enigm.behavior.android_spyware_profile"
+  ]
+}

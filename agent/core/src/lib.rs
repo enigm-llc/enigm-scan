@@ -148,6 +148,7 @@ pub fn hex(bytes: &[u8]) -> String {
         })
 }
 pub mod android;
+pub mod apk;
 pub mod behavior;
 pub mod extractions;
 pub mod infrastructure;

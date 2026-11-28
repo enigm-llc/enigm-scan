@@ -300,3 +300,42 @@ it("explains the age of an old indicator in every language", () => {
     expect(nativeText(text, language)).toContain("10");
   }
 });
+
+it("translates the signing-certificate check and the rebuilt-app finding", () => {
+  expect(checkName("android_app_certificates", "es")).toBe(
+    "Certificados de las apps",
+  );
+  expect(
+    checkDetail(
+      "android_app_certificates",
+      "Signing certificates of 3 apps from outside the stores read from their APK and compared with known spyware and stalkerware certificates and with the certificates developers publish. Store and pre-installed apps were not read.",
+      "es",
+    ),
+  ).toMatch(/^Certificados de firma de 3 apps/);
+  expect(
+    evidenceText(
+      "installed app org.thoughtcrime.securesms is not signed by Signal: signing certificate abc",
+      "es",
+    ),
+  ).toBe(
+    "la app instalada org.thoughtcrime.securesms no está firmada por Signal: certificado de firma abc",
+  );
+  expect(
+    nativeText(
+      "Signal publishes the certificates that sign its app (https://signal.org/android/apk/, checked 2026-11-28). A copy signed with another certificate was rebuilt by someone else; it may be a modified client the person installed knowingly, or spyware disguised as the app.",
+      "es",
+    ),
+  ).toMatch(/^Signal publica los certificados .*signal\.org.*2026-11-28/);
+  expect(
+    nativeText(
+      "Uninstall this copy and install Signal only from Google Play or its official website. If you did not install this copy yourself, have the phone reviewed by an expert first.",
+      "fr",
+    ),
+  ).toMatch(/^Désinstallez cette copie et installez Signal/);
+  expect(
+    evidenceText(
+      "signing certificate of com.example.notes: cb28 — mSpy (stalkerware)",
+      "de",
+    ),
+  ).toMatch(/^Signaturzertifikat von com\.example\.notes/);
+});

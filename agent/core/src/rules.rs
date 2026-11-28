@@ -138,6 +138,23 @@ pub struct Bundle {
     pub issued_at: i64,
     pub expires_at: i64,
     pub rules: Vec<Rule>,
+    /// Schema 3: apps whose developers publish their signing certificates.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub official_apps: Vec<OfficialApp>,
+}
+/// An app and the certificates its developer publishes as the ones that sign
+/// it. A copy of the app signed with any other certificate was rebuilt by
+/// someone else.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OfficialApp {
+    pub app_id: String,
+    pub name: String,
+    pub cert_sha256: Vec<String>,
+    /// The developer's own page that publishes the certificates.
+    pub source: String,
+    /// When that page was read, YYYY-MM-DD.
+    pub checked: String,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -238,7 +255,41 @@ impl VerifiedRules {
                 .or_default()
                 .push(i);
         }
+        if bundle.schema_version < 3 && !bundle.official_apps.is_empty()
+            || bundle.official_apps.len() > 500
+        {
+            return Err("rules_official_apps_invalid".into());
+        }
+        let mut apps = HashSet::new();
+        for app in &bundle.official_apps {
+            let source = url::Url::parse(&app.source).map_err(|_| "rules_official_apps_invalid")?;
+            if normalize(&Kind::AppId, &app.app_id).as_deref() != Some(app.app_id.as_str())
+                || !apps.insert(&app.app_id)
+                || app.name.is_empty()
+                || !plain(&app.name, 60)
+                || app.cert_sha256.is_empty()
+                || app.cert_sha256.len() > 8
+                || app
+                    .cert_sha256
+                    .iter()
+                    .any(|c| normalize(&Kind::Sha256, c).as_deref() != Some(c.as_str()))
+                || source.scheme() != "https"
+                || source.host_str().is_none()
+                || app.source.len() > 500
+                || app.checked.len() != 10
+            {
+                return Err("rules_official_apps_invalid".into());
+            }
+        }
         Ok(Self { bundle, index })
+    }
+    /// The official signing certificates of `app_id`, when its developer
+    /// publishes them.
+    pub fn official_app(&self, app_id: &str) -> Option<&OfficialApp> {
+        self.bundle
+            .official_apps
+            .iter()
+            .find(|a| a.app_id == app_id)
     }
     pub fn version(&self) -> u64 {
         self.bundle.version
@@ -384,6 +435,7 @@ pub(crate) mod tests {
             version: 1,
             issued_at: now - 1,
             expires_at: now + 100,
+            official_apps: vec![],
             rules: vec![Rule {
                 id: "fixture.domain".into(),
                 kind: Kind::Domain,
@@ -537,6 +589,7 @@ pub(crate) mod tests {
             issued_at: now - 1,
             expires_at: now + 100,
             rules,
+            official_apps: vec![],
         })
         .unwrap();
         let signature = key.sign(&payload);
