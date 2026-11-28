@@ -21,6 +21,7 @@ import {
   verify,
 } from "node:crypto";
 import { BlockList, isIP } from "node:net";
+import { topFamilies } from "./intel/families.mjs";
 // Sorts text by code unit, the order Array.prototype.sort uses by default.
 const byText = (a, b) => (a > b) - (a < b);
 const args = process.argv.slice(2);
@@ -428,6 +429,7 @@ const summary = {
   rules: unique.length,
   rulesSchema2: unique.filter((r) => !SCHEMA3_KINDS.has(r.kind)).length,
   rulesByKind: byKind,
+  families: topFamilies(unique),
   officialApps: officialApps.map((a) => a.appId),
   platformUpdates: {
     checked: platform.checked,

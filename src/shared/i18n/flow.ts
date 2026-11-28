@@ -133,7 +133,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
       "Revisa sus conexiones y qué apps envían datos en segundo plano. No añade espera.",
     optionDeep: "Análisis profundo",
     optionDeepHelp:
-      "Revisa el registro de apagado del iPhone. Añade unos 10 minutos.",
+      "Revisa los registros de apagado y del sistema del iPhone. Añade unos 10 minutos.",
     recommended: "Recomendado",
     aboutVersion: "Versión {v}",
     aboutBody: "Detección de spyware para iPhone y Android",
@@ -257,7 +257,8 @@ export const flowCopy: Record<Language, FlowCopy> = {
     optionNetworkAndroid:
       "Checks its connections and which apps send data in the background. Adds no waiting.",
     optionDeep: "Deep check",
-    optionDeepHelp: "Reviews the iPhone’s shutdown log. Adds about 10 minutes.",
+    optionDeepHelp:
+      "Reviews the iPhone’s shutdown and system logs. Adds about 10 minutes.",
     recommended: "Recommended",
     aboutVersion: "Version {v}",
     aboutBody: "Spyware detection for iPhone and Android",
@@ -382,7 +383,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
       "Vérifie ses connexions et les applications qui envoient des données en arrière-plan. Sans attente.",
     optionDeep: "Analyse approfondie",
     optionDeepHelp:
-      "Examine le journal d’arrêt de l’iPhone. Comptez environ 10 minutes de plus.",
+      "Examine les journaux d’arrêt et du système de l’iPhone. Comptez environ 10 minutes de plus.",
     recommended: "Recommandé",
     aboutVersion: "Version {v}",
     aboutBody: "Détection de logiciels espions pour iPhone et Android",
@@ -512,7 +513,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
       "Prüft die Verbindungen und welche Apps im Hintergrund Daten senden. Ohne Wartezeit.",
     optionDeep: "Tiefenprüfung",
     optionDeepHelp:
-      "Prüft das Ausschaltprotokoll des iPhones. Dauert etwa 10 Minuten länger.",
+      "Prüft das Ausschalt- und das Systemprotokoll des iPhones. Dauert etwa 10 Minuten länger.",
     recommended: "Empfohlen",
     aboutVersion: "Version {v}",
     aboutBody: "Spyware-Erkennung für iPhone und Android",
@@ -646,7 +647,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
       "Controlla le connessioni e quali app inviano dati in background. Nessuna attesa in più.",
     optionDeep: "Analisi approfondita",
     optionDeepHelp:
-      "Controlla il registro di spegnimento dell’iPhone. Aggiunge circa 10 minuti.",
+      "Controlla i registri di spegnimento e di sistema dell’iPhone. Aggiunge circa 10 minuti.",
     recommended: "Consigliato",
     aboutVersion: "Versione {v}",
     aboutBody: "Rilevamento di spyware per iPhone e Android",
@@ -774,7 +775,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
       "Verifica as ligações e que apps enviam dados em segundo plano. Sem espera adicional.",
     optionDeep: "Análise profunda",
     optionDeepHelp:
-      "Revê o registo de encerramento do iPhone. Acrescenta cerca de 10 minutos.",
+      "Revê os registos de encerramento e do sistema do iPhone. Acrescenta cerca de 10 minutos.",
     recommended: "Recomendado",
     aboutVersion: "Versão {v}",
     aboutBody: "Deteção de spyware para iPhone e Android",

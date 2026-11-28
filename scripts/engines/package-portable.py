@@ -34,17 +34,21 @@ needs no account.
 
 WHAT IT CHECKS
 
-- More than 11,000 signed indicators from public forensic research by
-  Amnesty International's Security Lab, the MVT project, Echap and ESET
-  Research: domains, IP addresses, file hashes, app IDs, processes and
-  profiles.
+- More than 12,000 signed indicators from public forensic research by
+  Amnesty International's Security Lab, the MVT project, Echap, ESET
+  Research, Volexity, Cisco Talos and Emerging Threats: domains, IP
+  addresses, file hashes, app IDs, signing certificates, processes, file
+  names and profiles.
 - Messages, browsing history, apps, processes and settings, analysed with
   MVT, the open-source forensic engine used by security researchers.
 - Android: every installed app, a fingerprint of each app you installed,
-  apps that behave like spyware, the phone's open internet connections and
-  its proxy settings.
-- iPhone: crash reports and, if you choose the deep check, the phone's
-  shutdown log; optionally, two minutes of the phone's network traffic.
+  the signing certificate of each app from outside the stores, apps that
+  behave like spyware, the phone's open internet connections, its proxy
+  settings and its security patch.
+- iPhone: crash reports, the iOS version against Apple's security updates
+  and, if you choose the deep check, the phone's shutdown log, running
+  processes and system log; optionally, two minutes of the phone's network
+  traffic.
 
 You get a clear report you can save as a PDF. A match is evidence to
 review with an expert, not a verdict, and settings that are merely unusual

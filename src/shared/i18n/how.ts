@@ -30,7 +30,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Sabemos dónde buscarlo. Desde tu ordenador, sin que tus datos salgan de él",
     familiesTitle: "Lo que buscamos",
     familiesSub:
-      "Indicadores de Amnistía Internacional, MVT, Echap, ESET y Emerging Threats, verificados y firmados por Enigm, y detección propia de Enigm.",
+      "Indicadores de Amnistía Internacional, MVT, Echap, ESET, Volexity, Cisco Talos y Emerging Threats, verificados y firmados por Enigm, y detección propia de Enigm.",
     indicatorsWord: "indicadores",
     privacyCards: [
       ["En tu ordenador", "La copia y el análisis ocurren en él."],
@@ -60,10 +60,10 @@ export const howCopy: Record<Language, HowCopy> = {
     checks: [
       "Mensajes, iMessage y adjuntos, y los enlaces que contienen.",
       "Historial y datos de navegación.",
-      "Apps, procesos y los permisos que usan.",
-      "Perfiles de configuración, certificados e integridad del sistema.",
+      "Apps y quién las firmó, procesos y los permisos que usan.",
+      "Perfiles de configuración, certificados, integridad del sistema y actualizaciones de seguridad.",
       "Dominios y conexiones, también por DNS privado o proxy.",
-      "Registros del iPhone: fallos de apps, apagados y procesos en marcha.",
+      "Registros del iPhone: fallos de apps, apagados, procesos en marcha y registro del sistema.",
     ],
     compatTitle: "Compatibilidad",
     compat: [
@@ -83,7 +83,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "We know where to look. From your computer, without your data ever leaving it",
     familiesTitle: "What we look for",
     familiesSub:
-      "Indicators from Amnesty International, MVT, Echap, ESET and Emerging Threats, verified and signed by Enigm, plus Enigm’s own detection.",
+      "Indicators from Amnesty International, MVT, Echap, ESET, Volexity, Cisco Talos and Emerging Threats, verified and signed by Enigm, plus Enigm’s own detection.",
     indicatorsWord: "indicators",
     privacyCards: [
       ["On your computer", "The copy and the analysis happen there."],
@@ -113,10 +113,10 @@ export const howCopy: Record<Language, HowCopy> = {
     checks: [
       "Messages, iMessage and attachments, and the links they contain.",
       "Browsing history and data.",
-      "Apps, processes and the permissions they use.",
-      "Configuration profiles, certificates and system integrity.",
+      "Apps and who signed them, processes and the permissions they use.",
+      "Configuration profiles, certificates, system integrity and security updates.",
       "Domains and connections, including private DNS or a proxy.",
-      "iPhone logs: app crashes, shutdowns and running processes.",
+      "iPhone logs: app crashes, shutdowns, running processes and the system log.",
     ],
     compatTitle: "Compatibility",
     compat: [
@@ -135,7 +135,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Nous savons où les chercher. Depuis votre ordinateur, sans que vos données le quittent",
     familiesTitle: "Ce que nous cherchons",
     familiesSub:
-      "Indicateurs d’Amnesty International, MVT, Echap, ESET et Emerging Threats, vérifiés et signés par Enigm, et détection propre à Enigm.",
+      "Indicateurs d’Amnesty International, MVT, Echap, ESET, Volexity, Cisco Talos et Emerging Threats, vérifiés et signés par Enigm, et détection propre à Enigm.",
     indicatorsWord: "indicateurs",
     privacyCards: [
       ["Sur votre ordinateur", "La copie et l’analyse s’y déroulent."],
@@ -165,10 +165,10 @@ export const howCopy: Record<Language, HowCopy> = {
     checks: [
       "Messages, iMessage et pièces jointes, et les liens qu’ils contiennent.",
       "Historique et données de navigation.",
-      "Applications, processus et autorisations utilisées.",
-      "Profils de configuration, certificats et intégrité du système.",
+      "Applications et leur signature, processus et autorisations utilisées.",
+      "Profils de configuration, certificats, intégrité du système et mises à jour de sécurité.",
       "Domaines et connexions, y compris via DNS privé ou proxy.",
-      "Journaux de l’iPhone : plantages d’applications, arrêts et processus en cours.",
+      "Journaux de l’iPhone : plantages d’applications, arrêts, processus en cours et journal du système.",
     ],
     compatTitle: "Compatibilité",
     compat: [
@@ -187,7 +187,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Wir wissen, wo wir suchen müssen. Von Ihrem Computer aus, ohne dass Ihre Daten ihn verlassen",
     familiesTitle: "Wonach wir suchen",
     familiesSub:
-      "Indikatoren von Amnesty International, MVT, Echap, ESET und Emerging Threats, von Enigm geprüft und signiert, dazu Enigms eigene Erkennung.",
+      "Indikatoren von Amnesty International, MVT, Echap, ESET, Volexity, Cisco Talos und Emerging Threats, von Enigm geprüft und signiert, dazu Enigms eigene Erkennung.",
     indicatorsWord: "Indikatoren",
     privacyCards: [
       ["Auf Ihrem Computer", "Kopie und Analyse finden dort statt."],
@@ -220,10 +220,10 @@ export const howCopy: Record<Language, HowCopy> = {
     checks: [
       "Nachrichten, iMessage und Anhängen sowie den enthaltenen Links.",
       "Browserverlauf und -daten.",
-      "Apps, Prozessen und ihren Berechtigungen.",
-      "Konfigurationsprofilen, Zertifikaten und Systemintegrität.",
+      "Apps und ihren Signaturen, Prozessen und Berechtigungen.",
+      "Konfigurationsprofilen, Zertifikaten, Systemintegrität und Sicherheitsupdates.",
       "Domains und Verbindungen, auch über privates DNS oder Proxy.",
-      "iPhone-Protokollen: App-Abstürze, Ausschaltvorgänge und laufende Prozesse.",
+      "iPhone-Protokollen: App-Abstürze, Ausschaltvorgänge, laufende Prozesse und Systemprotokoll.",
     ],
     compatTitle: "Kompatibilität",
     compat: [
@@ -242,7 +242,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Sappiamo dove cercarlo. Dal tuo computer, senza che i tuoi dati lo lascino",
     familiesTitle: "Cosa cerchiamo",
     familiesSub:
-      "Indicatori di Amnesty International, MVT, Echap, ESET ed Emerging Threats, verificati e firmati da Enigm, più il rilevamento proprio di Enigm.",
+      "Indicatori di Amnesty International, MVT, Echap, ESET, Volexity, Cisco Talos ed Emerging Threats, verificati e firmati da Enigm, più il rilevamento proprio di Enigm.",
     indicatorsWord: "indicatori",
     privacyCards: [
       ["Sul tuo computer", "Copia e analisi avvengono lì."],
@@ -272,10 +272,10 @@ export const howCopy: Record<Language, HowCopy> = {
     checks: [
       "Messaggi, iMessage e allegati, e i link che contengono.",
       "Cronologia e dati di navigazione.",
-      "App, processi e i permessi che usano.",
-      "Profili di configurazione, certificati e integrità del sistema.",
+      "App e chi le ha firmate, processi e i permessi che usano.",
+      "Profili di configurazione, certificati, integrità del sistema e aggiornamenti di sicurezza.",
       "Domini e connessioni, anche tramite DNS privato o proxy.",
-      "Log dell’iPhone: arresti delle app, spegnimenti e processi in esecuzione.",
+      "Log dell’iPhone: arresti delle app, spegnimenti, processi in esecuzione e registro di sistema.",
     ],
     compatTitle: "Compatibilità",
     compat: [
@@ -294,7 +294,7 @@ export const howCopy: Record<Language, HowCopy> = {
       "Sabemos onde procurá-lo. A partir do seu computador, sem que os seus dados saiam dele",
     familiesTitle: "O que procuramos",
     familiesSub:
-      "Indicadores da Amnistia Internacional, MVT, Echap, ESET e Emerging Threats, verificados e assinados pela Enigm, e deteção própria da Enigm.",
+      "Indicadores da Amnistia Internacional, MVT, Echap, ESET, Volexity, Cisco Talos e Emerging Threats, verificados e assinados pela Enigm, e deteção própria da Enigm.",
     indicatorsWord: "indicadores",
     privacyCards: [
       ["No seu computador", "A cópia e a análise acontecem nele."],
@@ -324,10 +324,10 @@ export const howCopy: Record<Language, HowCopy> = {
     checks: [
       "Mensagens, iMessage e anexos, e as ligações que contêm.",
       "Histórico e dados de navegação.",
-      "Apps, processos e as permissões que usam.",
-      "Perfis de configuração, certificados e integridade do sistema.",
+      "Apps e quem as assinou, processos e as permissões que usam.",
+      "Perfis de configuração, certificados, integridade do sistema e atualizações de segurança.",
       "Domínios e ligações, também por DNS privado ou proxy.",
-      "Registos do iPhone: falhas de apps, encerramentos e processos em execução.",
+      "Registos do iPhone: falhas de apps, encerramentos, processos em execução e registo do sistema.",
     ],
     compatTitle: "Compatibilidade",
     compat: [

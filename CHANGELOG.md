@@ -19,6 +19,9 @@
   to someone else today.
 - Findings about the same app or process are shown together in the report
   and the PDF, led by the strongest.
+- Counts in the report agree in every language when there is only one
+  ("1 app sent data", not "1 apps"), and the PDF cards no longer carry a
+  number before their tags.
 - The report says whether the phone is behind on the security updates Apple
   or Google have published, and how many vulnerabilities attackers exploit
   were fixed since (CISA's Known Exploited Vulnerabilities). It is a point to

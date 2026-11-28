@@ -16,6 +16,32 @@
     "process_name": 83,
     "sha256": 4022
   },
+  "families": [
+    [
+      "Stalkerware",
+      5762
+    ],
+    [
+      "Pegasus",
+      1566
+    ],
+    [
+      "Predator",
+      584
+    ],
+    [
+      "Donot Team",
+      257
+    ],
+    [
+      "BadBazaar",
+      221
+    ],
+    [
+      "Coruna",
+      214
+    ]
+  ],
   "officialApps": [
     "org.thoughtcrime.securesms"
   ],

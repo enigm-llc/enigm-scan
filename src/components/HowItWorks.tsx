@@ -26,21 +26,12 @@ import { faq } from "../shared/i18n/faq";
 import { siteCopy } from "../shared/i18n/site";
 import { productCopy } from "../shared/i18n/product";
 import { dictionaries, type Language } from "../shared/i18n/i18n";
+import { families, rules } from "../../intelligence/release.json";
 
-/**
- * Spyware families with the most signed indicators in the bundled rule set
- * (counted from bundle-v2.json, version 2026112601). Update with the rules.
- * "Stalkerware" groups the 174 commercial monitoring apps tracked by Echap.
- */
-const FAMILIES: Array<[string, number]> = [
-  ["Stalkerware", 5436],
-  ["Pegasus", 1566],
-  ["Predator", 583],
-  ["Donot Team", 257],
-  ["Coruna", 215],
-  ["Wintego Helios", 174],
-];
-const TOTAL = 11669;
+/** Indicators in the signed bundle and the families with the most of them,
+ *  written to release.json each time the bundle is built. */
+const FAMILIES = families as Array<[string, number]>;
+const TOTAL = rules;
 const STEP_ICONS = [Download, Usb, FileCheck2];
 const CHECK_ICONS = [MessageSquare, Globe, Cpu, FileBadge, Network, FileClock];
 const PRIVACY_ICONS = [Laptop, UserX, ImageOff, Code];
