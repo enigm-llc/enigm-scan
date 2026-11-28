@@ -11,9 +11,9 @@ from ios_fixture import encrypted_fixture, PASSWORD, PAYLOAD, FILE_ID
 from engine_tree import drop_python_framework, install
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "2026.10.12"
+VERSION = "2026.11.23"
 if importlib.metadata.version("mvt") != VERSION:
-    raise SystemExit("Install exactly mvt==2026.10.12 before packaging")
+    raise SystemExit("Install exactly mvt==2026.11.23 before packaging")
 work = ROOT / ".local-tools" / "mvt-build"
 work.mkdir(parents=True, exist_ok=True)
 env = {**os.environ, "MVT_CONFIG_FOLDER": str(work / "config"), "MVT_NETWORK_ACCESS_ALLOWED": "false"}

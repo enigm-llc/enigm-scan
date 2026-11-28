@@ -47,7 +47,9 @@ bytestruct==0.2.0 \
 certifi==2026.11.20 \
     --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f \
     --hash=sha256:af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e
-    # via requests
+    # via
+    #   mvt
+    #   requests
 cffi==2.1.1 ; platform_python_implementation != 'PyPy' \
     --hash=sha256:046bfc24911b37851ee1b51aab8bffe713d89c68c6a057b09484ce9fd5f69b4e \
     --hash=sha256:06c72bb76605a4b0cd0aad6930b69d4baf7dd5d806cfc409b824191099700e66 \
@@ -448,9 +450,9 @@ mdurl==0.1.2 \
     --hash=sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8 \
     --hash=sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba
     # via markdown-it-py
-mvt==2026.10.12 \
-    --hash=sha256:50c3cbc0b92a3ede549f1430f2829572245b3ee3151e2d0c2acb3871182cccd9 \
-    --hash=sha256:ad2edba51d8bf0ee588fbe636715bfdc910146d0a39fc82ba71eafe2dc2a2838
+mvt==2026.11.23 \
+    --hash=sha256:d1faf64f390f61267e565679ac39f1d75788768e4252126c8ce8e22a62adfde5 \
+    --hash=sha256:d30e8af1747b88b1cca69d19b7d284a826df3b6100c08aadd0909912fa49c064
     # via -r scripts/engines/engines.in
 nskeyedunarchiver==1.5.2 \
     --hash=sha256:0e52044d137e01e15ab2b18a8f76ed14b2c3555da61190f4679e52892a37cfa0 \
@@ -1062,7 +1064,9 @@ tzdata==2026.3 \
 urllib3==2.8.0 \
     --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 \
     --hash=sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63
-    # via requests
+    # via
+    #   mvt
+    #   requests
 wcwidth==0.9.5 \
     --hash=sha256:020031ef4b8d11c8f3247103b9fb9ea5adea7474ed2bb0a3beeb1633c6ab00e6 \
     --hash=sha256:0e83dbb5d10874d3ace494358b6aa3b21b552359b1a553f3a37fef25705876f3 \

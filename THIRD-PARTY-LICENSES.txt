@@ -9,7 +9,7 @@ resources/engines/notices folder, with an inventory in
 resources/engines/python-sbom.json.
 
 
-Mobile Verification Toolkit (MVT) 2026.10.12
+Mobile Verification Toolkit (MVT) 2026.11.23
 ========================================================================
 License: MVT License 1.1 (MPL 2.0 with an acceptable-use condition: devices
 may only be analysed with the consent of their owner).
