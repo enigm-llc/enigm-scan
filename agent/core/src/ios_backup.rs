@@ -299,6 +299,9 @@ fn unattributed_name(row: &DataUsage) -> Option<&str> {
         .and_then(|n| n.split('/').next())
         .map(str::trim)
         .filter(|n| !n.is_empty() && !n.starts_with("MANIPULATED") && !n.starts_with("MISSING"))
+        // iOS 26 writes an identifier where earlier versions wrote the name
+        // (`1FB47783-…/com.apple.camera`): it names no program.
+        .filter(|n| !crate::ios_diagnostics::is_uuid(n))
 }
 /// Programs iOS attributes to no service, by name, with when they used the
 /// network and how much.
@@ -710,7 +713,9 @@ mod tests {
                 {"proc_name": "IMTransferAgent/com.apple.datausage.messages", "bundle_id": "com.apple.datausage.messages", "first_isodate": "2026-11-20 10:00:00.000000", "isodate": "2026-11-20 10:05:00.000000", "wwan_in": 1000.0},
                 {"proc_name": "mDNSResponder", "bundle_id": null, "first_isodate": "2026-11-20 10:00:00.000000", "isodate": "2026-11-20 10:05:00.000000", "wifi_in": 10.0},
                 {"proc_name": "WhatsApp", "bundle_id": "net.whatsapp.WhatsApp", "first_isodate": "2026-11-20 10:00:00.000000", "isodate": "2026-11-21 10:05:00.000000"},
-                {"proc_name": "MANIPULATED [process record deleted]", "bundle_id": null}
+                {"proc_name": "MANIPULATED [process record deleted]", "bundle_id": null},
+            {"proc_name": "1FB47783-A2FE-47D9-B256-DF50EF44BBA4/com.apple.camera", "bundle_id": "com.apple.camera"},
+            {"proc_name": "2AC58894-B3EF-48E0-C367-E061F055CCB5", "bundle_id": null, "first_isodate": "2026-11-20 10:01:30.000000", "isodate": "2026-11-20 10:01:40.000000"}
             ]),
         );
         json(

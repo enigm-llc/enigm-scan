@@ -256,6 +256,9 @@ fn kernel(pid: &str, path: &str) -> bool {
 fn kernel_path(path: &str) -> bool {
     path.strip_prefix("/kernel/").is_some_and(uuid)
 }
+pub(crate) fn is_uuid(id: &str) -> bool {
+    uuid(id)
+}
 fn uuid(id: &str) -> bool {
     id.len() == 36
         && id.char_indices().all(|(i, c)| {
