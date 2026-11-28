@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "An Android phone whose security patch is more than a year old: one review point.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.heuristic.security_update | Security patch 2025-05-05"
+  ],
+  "allow": []
+}

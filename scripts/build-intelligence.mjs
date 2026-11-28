@@ -362,7 +362,7 @@ if (!unique.length) throw new Error("No supported indicators");
 // Schema 3: every indicator kind. Schema 2: the same release without the
 // kinds apps before schema 3 reject, for those apps and other readers of
 // intelligence-v2.json.
-const payload = (schemaVersion, rules, officialApps) =>
+const payload = (schemaVersion, rules, extra = {}) =>
   Buffer.from(
     JSON.stringify({
       schemaVersion,
@@ -370,7 +370,7 @@ const payload = (schemaVersion, rules, officialApps) =>
       issuedAt: now,
       expiresAt: expiry,
       rules,
-      ...(officialApps ? { officialApps } : {}),
+      ...extra,
     }),
   );
 // Schema 3 also lists the apps whose developers publish their signing
@@ -396,12 +396,27 @@ const officialApps = JSON.parse(
     checked: app.checked,
   };
 });
+// Schema 3 also says whether a phone is behind on security updates, from
+// intelligence/platform-updates.json (scripts/intel/platform-updates.mjs).
+const platform = JSON.parse(
+  readFileSync("intelligence/platform-updates.json", "utf8"),
+);
+if ((now - Date.parse(platform.checked) / 1000) / 86400 > 31)
+  throw new Error(
+    "intelligence/platform-updates.json is more than a month old: run scripts/intel/platform-updates.mjs",
+  );
+const platformUpdates = {
+  checked: platform.checked,
+  ios: platform.ios,
+  android: platform.android,
+  exploited: platform.exploited,
+};
 const payloads = {
   v2: payload(
     2,
     unique.filter((r) => !SCHEMA3_KINDS.has(r.kind)),
   ),
-  v3: payload(3, unique, officialApps),
+  v3: payload(3, unique, { officialApps, platformUpdates }),
 };
 const byKind = Object.fromEntries(
   [...new Set(unique.map((r) => r.kind))]
@@ -414,6 +429,11 @@ const summary = {
   rulesSchema2: unique.filter((r) => !SCHEMA3_KINDS.has(r.kind)).length,
   rulesByKind: byKind,
   officialApps: officialApps.map((a) => a.appId),
+  platformUpdates: {
+    checked: platform.checked,
+    sources: platform.sources,
+    kevVersion: platform.kevVersion,
+  },
   omittedUnsupportedPatterns: omitted,
   omittedSharedInfrastructure: omittedShared,
   popularDomains: popular,

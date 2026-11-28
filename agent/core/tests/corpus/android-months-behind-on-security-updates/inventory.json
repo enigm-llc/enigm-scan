@@ -1,0 +1,29 @@
+{
+  "packages": [
+    {
+      "id": "com.whatsapp",
+      "path": "/data/app/~~a1==/com.whatsapp-b2==/base.apk",
+      "installer": "com.android.vending",
+      "system": false,
+      "granted": []
+    }
+  ],
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "launchable": [
+    "com.whatsapp"
+  ],
+  "properties": {
+    "ro.build.version.security_patch": "2025-05-05",
+    "ro.build.tags": "release-keys",
+    "ro.boot.verifiedbootstate": "green"
+  }
+}

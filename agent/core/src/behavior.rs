@@ -475,6 +475,8 @@ pub const INTEGRITY_PROPERTIES: &[&str] = &[
     "ro.boot.flash.locked",
     "ro.boot.vbmeta.device_state",
     "ro.build.version.release",
+    // Compared with Google's latest bulletin (platform.rs).
+    "ro.build.version.security_patch",
 ];
 /// `getprop` output (`[key]: [value]`), restricted to integrity properties.
 pub fn parse_properties(text: &str) -> BTreeMap<String, String> {

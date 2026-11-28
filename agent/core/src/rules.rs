@@ -183,6 +183,56 @@ pub struct Bundle {
     /// Schema 3: apps whose developers publish their signing certificates.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub official_apps: Vec<OfficialApp>,
+    /// Schema 3: security releases and exploited vulnerabilities of phone
+    /// systems, to say whether a phone is behind on updates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platform_updates: Option<PlatformUpdates>,
+}
+/// What Apple, Google and CISA publish about phone security updates, as of
+/// `checked` (YYYY-MM-DD). See scripts/intel/platform-updates.mjs.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PlatformUpdates {
+    pub checked: String,
+    pub ios: Vec<IosRelease>,
+    pub android: AndroidBulletin,
+    pub exploited: Exploited,
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct IosRelease {
+    pub version: String,
+    pub date: String,
+    /// Whether Apple lists security fixes for this release.
+    pub security: bool,
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AndroidBulletin {
+    /// The newest security patch level Google has published.
+    pub latest_patch: String,
+}
+/// Vulnerabilities of iPhones and Android phones that CISA lists as
+/// exploited, with the day each was added to its list.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Exploited {
+    pub ios: Vec<ExploitedCve>,
+    pub android: Vec<ExploitedCve>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExploitedCve {
+    pub cve: String,
+    pub added: String,
+}
+/// A YYYY-MM-DD date, compared as text.
+pub fn is_date(value: &str) -> bool {
+    value.len() == 10
+        && value.bytes().enumerate().all(|(i, b)| match i {
+            4 | 7 => b == b'-',
+            _ => b.is_ascii_digit(),
+        })
 }
 /// An app and the certificates its developer publishes as the ones that sign
 /// it. A copy of the app signed with any other certificate was rebuilt by
@@ -323,7 +373,40 @@ impl VerifiedRules {
                 return Err("rules_official_apps_invalid".into());
             }
         }
+        if let Some(updates) = &bundle.platform_updates {
+            let version_ok = |v: &str| {
+                !v.is_empty()
+                    && v.len() <= 16
+                    && v.split('.').count() <= 4
+                    && v.split('.')
+                        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+            };
+            let cve_ok = |c: &ExploitedCve| {
+                is_date(&c.added)
+                    && c.cve.len() <= 20
+                    && c.cve.starts_with("CVE-")
+                    && c.cve[4..].bytes().all(|b| b.is_ascii_digit() || b == b'-')
+            };
+            if bundle.schema_version < 3
+                || !is_date(&updates.checked)
+                || !is_date(&updates.android.latest_patch)
+                || updates.ios.len() > 2000
+                || updates.exploited.ios.len() + updates.exploited.android.len() > 10000
+                || !updates
+                    .ios
+                    .iter()
+                    .all(|r| version_ok(&r.version) && is_date(&r.date))
+                || !updates.exploited.ios.iter().all(cve_ok)
+                || !updates.exploited.android.iter().all(cve_ok)
+            {
+                return Err("rules_platform_updates_invalid".into());
+            }
+        }
         Ok(Self { bundle, index })
+    }
+    /// Security releases and exploited vulnerabilities of phone systems.
+    pub fn platform_updates(&self) -> Option<&PlatformUpdates> {
+        self.bundle.platform_updates.as_ref()
     }
     /// The official signing certificates of `app_id`, when its developer
     /// publishes them.
@@ -478,6 +561,7 @@ pub(crate) mod tests {
             issued_at: now - 1,
             expires_at: now + 100,
             official_apps: vec![],
+            platform_updates: None,
             rules: vec![Rule {
                 id: "fixture.domain".into(),
                 kind: Kind::Domain,
@@ -632,6 +716,7 @@ pub(crate) mod tests {
             expires_at: now + 100,
             rules,
             official_apps: vec![],
+            platform_updates: None,
         })
         .unwrap();
         let signature = key.sign(&payload);

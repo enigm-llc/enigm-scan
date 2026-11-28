@@ -1,0 +1,11 @@
+{
+  "device": "ios",
+  "about": "An iPhone on iOS 26.0.1 when Apple has published newer security updates for iOS 26: one review point with the version to install.",
+  "inputs": [
+    "mvt/backup_info.json"
+  ],
+  "expect": [
+    "enigm.heuristic.security_update | iOS 26.0.1 is installed"
+  ],
+  "allow": []
+}

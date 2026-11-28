@@ -1,0 +1,9 @@
+{
+  "device": "android",
+  "about": "An Android phone with a current security patch (written far ahead so the case still holds when Google's bulletin list is refreshed): no finding.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [],
+  "allow": []
+}

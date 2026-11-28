@@ -1,0 +1,9 @@
+{
+  "device": "ios",
+  "about": "An iPhone on the newest release of its iOS version (written as 26.99 so the case still holds when Apple's list is refreshed): no finding.",
+  "inputs": [
+    "mvt/backup_info.json"
+  ],
+  "expect": [],
+  "allow": []
+}

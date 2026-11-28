@@ -87,6 +87,9 @@ fn run(case: &Path, rules: &VerifiedRules) -> Report {
     if case.join("mvt").is_dir() {
         extractions::analyze(&case.join("mvt"), &mut report);
         extractions::file_names(&case.join("mvt"), rules, &mut report);
+        if device == "ios" {
+            enigm_scan_core::platform::ios(&case.join("mvt"), rules, &mut report);
+        }
     }
     report
 }

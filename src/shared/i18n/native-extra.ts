@@ -18,6 +18,72 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^A phone without current security updates is easier to attack\. This is not a sign of spyware\.$/,
+    t(
+      "Un móvil sin las actualizaciones de seguridad al día es más fácil de atacar. No es una señal de spyware.",
+      "A phone without current security updates is easier to attack. This is not a sign of spyware.",
+      "Un téléphone sans mises à jour de sécurité récentes est plus facile à attaquer. Ce n’est pas un signe de logiciel espion.",
+      "Ein Telefon ohne aktuelle Sicherheitsupdates ist leichter angreifbar. Das ist kein Zeichen für Spyware.",
+      "Un telefono senza aggiornamenti di sicurezza recenti è più facile da attaccare. Non è un segno di spyware.",
+      "Um telemóvel sem as atualizações de segurança em dia é mais fácil de atacar. Não é um sinal de spyware.",
+    ),
+  ],
+  [
+    /^A phone without current security updates is easier to attack; mercenary spyware uses exactly such vulnerabilities\. This is not a sign of spyware\. Manufacturers publish Google's fixes with some delay\.$/,
+    t(
+      "Un móvil sin las actualizaciones de seguridad al día es más fácil de atacar; el spyware mercenario usa precisamente esas vulnerabilidades. No es una señal de spyware. Los fabricantes publican las correcciones de Google con cierto retraso.",
+      "A phone without current security updates is easier to attack; mercenary spyware uses exactly such vulnerabilities. This is not a sign of spyware. Manufacturers publish Google's fixes with some delay.",
+      "Un téléphone sans mises à jour de sécurité récentes est plus facile à attaquer ; les logiciels espions mercenaires exploitent justement ces vulnérabilités. Ce n’est pas un signe de logiciel espion. Les fabricants publient les correctifs de Google avec un certain retard.",
+      "Ein Telefon ohne aktuelle Sicherheitsupdates ist leichter angreifbar; Söldner-Spyware nutzt genau solche Schwachstellen. Das ist kein Zeichen für Spyware. Die Hersteller veröffentlichen Googles Korrekturen mit etwas Verzögerung.",
+      "Un telefono senza aggiornamenti di sicurezza recenti è più facile da attaccare; lo spyware mercenario sfrutta proprio queste vulnerabilità. Non è un segno di spyware. I produttori pubblicano le correzioni di Google con un certo ritardo.",
+      "Um telemóvel sem as atualizações de segurança em dia é mais fácil de atacar; o spyware mercenário usa precisamente essas vulnerabilidades. Não é um sinal de spyware. Os fabricantes publicam as correções da Google com algum atraso.",
+    ),
+  ],
+  [
+    /^A phone without current security updates is easier to attack; mercenary spyware uses exactly such vulnerabilities\. This is not a sign of spyware\.$/,
+    t(
+      "Un móvil sin las actualizaciones de seguridad al día es más fácil de atacar; el spyware mercenario usa precisamente esas vulnerabilidades. No es una señal de spyware.",
+      "A phone without current security updates is easier to attack; mercenary spyware uses exactly such vulnerabilities. This is not a sign of spyware.",
+      "Un téléphone sans mises à jour de sécurité récentes est plus facile à attaquer ; les logiciels espions mercenaires exploitent justement ces vulnérabilités. Ce n’est pas un signe de logiciel espion.",
+      "Ein Telefon ohne aktuelle Sicherheitsupdates ist leichter angreifbar; Söldner-Spyware nutzt genau solche Schwachstellen. Das ist kein Zeichen für Spyware.",
+      "Un telefono senza aggiornamenti di sicurezza recenti è più facile da attaccare; lo spyware mercenario sfrutta proprio queste vulnerabilità. Non è un segno di spyware.",
+      "Um telemóvel sem as atualizações de segurança em dia é mais fácil de atacar; o spyware mercenário usa precisamente essas vulnerabilidades. Não é um sinal de spyware.",
+    ),
+  ],
+  [
+    /^Update iOS in Settings, General, Software Update\. If this iPhone cannot update any more, consider replacing it\.$/,
+    t(
+      "Actualiza iOS en Ajustes > General > Actualización de software. Si este iPhone ya no puede actualizarse, plantéate cambiarlo.",
+      "Update iOS in Settings, General, Software Update. If this iPhone cannot update any more, consider replacing it.",
+      "Mettez à jour iOS dans Réglages > Général > Mise à jour logicielle. Si cet iPhone ne peut plus être mis à jour, envisagez de le remplacer.",
+      "Aktualisieren Sie iOS unter Einstellungen > Allgemein > Softwareupdate. Wenn sich dieses iPhone nicht mehr aktualisieren lässt, sollten Sie es ersetzen.",
+      "Aggiorna iOS in Impostazioni > Generali > Aggiornamento software. Se questo iPhone non può più essere aggiornato, valuta di sostituirlo.",
+      "Atualize o iOS em Definições > Geral > Atualização de software. Se este iPhone já não puder ser atualizado, pondere substituí-lo.",
+    ),
+  ],
+  [
+    /^Update to iOS (\S+) in Settings, General, Software Update\.$/,
+    t(
+      "Actualiza a iOS {0} en Ajustes > General > Actualización de software.",
+      "Update to iOS {0} in Settings, General, Software Update.",
+      "Passez à iOS {0} dans Réglages > Général > Mise à jour logicielle.",
+      "Aktualisieren Sie auf iOS {0} unter Einstellungen > Allgemein > Softwareupdate.",
+      "Aggiorna a iOS {0} in Impostazioni > Generali > Aggiornamento software.",
+      "Atualize para o iOS {0} em Definições > Geral > Atualização de software.",
+    ),
+  ],
+  [
+    /^Install the pending updates in Settings, System, Software update\. If the manufacturer no longer publishes any, consider replacing the phone\.$/,
+    t(
+      "Instala las actualizaciones pendientes en Ajustes > Sistema > Actualización de software. Si el fabricante ya no publica ninguna, plantéate cambiar de móvil.",
+      "Install the pending updates in Settings, System, Software update. If the manufacturer no longer publishes any, consider replacing the phone.",
+      "Installez les mises à jour en attente dans Paramètres > Système > Mise à jour logicielle. Si le fabricant n’en publie plus, envisagez de changer de téléphone.",
+      "Installieren Sie die ausstehenden Updates unter Einstellungen > System > Softwareupdate. Wenn der Hersteller keine mehr veröffentlicht, sollten Sie das Telefon ersetzen.",
+      "Installa gli aggiornamenti in sospeso in Impostazioni > Sistema > Aggiornamento software. Se il produttore non ne pubblica più, valuta di cambiare telefono.",
+      "Instale as atualizações pendentes em Definições > Sistema > Atualização de software. Se o fabricante já não publicar nenhuma, pondere trocar de telemóvel.",
+    ),
+  ],
+  [
     /^Check when this was seen\. If it is recent and you do not recognise it, have the phone reviewed by an expert; an old visit to an address that has since changed hands is not a sign of infection\.$/,
     t(
       "Mira cuándo se vio. Si es reciente y no lo reconoces, pide a un experto que revise el móvil; una visita antigua a una dirección que desde entonces ha cambiado de manos no es señal de infección.",
@@ -1261,6 +1327,61 @@ const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];
  *  Applied before FRAGMENTS, which then translate the phrases around them. */
 export const PATTERNS: Array<[RegExp, T]> = [
   [
+    /^iOS (\S+) is installed; Apple's latest security update for it is iOS (\S+) \((\S+)\), and (\d+) exploited vulnerabilities have been fixed since$/,
+    t(
+      "Está instalado iOS $1; la última actualización de seguridad de Apple para él es iOS $2 ($3), y desde entonces se han corregido $4 vulnerabilidades explotadas",
+      "iOS $1 is installed; Apple's latest security update for it is iOS $2 ($3), and $4 exploited vulnerabilities have been fixed since",
+      "iOS $1 est installé ; la dernière mise à jour de sécurité d’Apple pour cette version est iOS $2 ($3), et $4 vulnérabilités exploitées ont été corrigées depuis",
+      "iOS $1 ist installiert; Apples neuestes Sicherheitsupdate dafür ist iOS $2 ($3), und seitdem wurden $4 ausgenutzte Schwachstellen behoben",
+      "È installato iOS $1; l’ultimo aggiornamento di sicurezza di Apple è iOS $2 ($3), e da allora sono state corrette $4 vulnerabilità sfruttate",
+      "Está instalado o iOS $1; a última atualização de segurança da Apple para ele é o iOS $2 ($3), e desde então foram corrigidas $4 vulnerabilidades exploradas",
+    ),
+  ],
+  [
+    /^iOS (\S+) is installed; Apple's latest security update for it is iOS (\S+) \((\S+)\)$/,
+    t(
+      "Está instalado iOS $1; la última actualización de seguridad de Apple para él es iOS $2 ($3)",
+      "iOS $1 is installed; Apple's latest security update for it is iOS $2 ($3)",
+      "iOS $1 est installé ; la dernière mise à jour de sécurité d’Apple pour cette version est iOS $2 ($3)",
+      "iOS $1 ist installiert; Apples neuestes Sicherheitsupdate dafür ist iOS $2 ($3)",
+      "È installato iOS $1; l’ultimo aggiornamento di sicurezza di Apple è iOS $2 ($3)",
+      "Está instalado o iOS $1; a última atualização de segurança da Apple para ele é o iOS $2 ($3)",
+    ),
+  ],
+  [
+    /^iOS (\S+) no longer receives security updates from Apple$/,
+    t(
+      "iOS $1 ya no recibe actualizaciones de seguridad de Apple",
+      "iOS $1 no longer receives security updates from Apple",
+      "iOS $1 ne reçoit plus de mises à jour de sécurité d’Apple",
+      "iOS $1 erhält keine Sicherheitsupdates von Apple mehr",
+      "iOS $1 non riceve più aggiornamenti di sicurezza da Apple",
+      "O iOS $1 já não recebe atualizações de segurança da Apple",
+    ),
+  ],
+  [
+    /^Security patch (\S+), (\d+) days older than Google's latest bulletin \((\S+)\), and (\d+) exploited vulnerabilities have been fixed since$/,
+    t(
+      "Parche de seguridad $1, $2 días más antiguo que el último boletín de Google ($3), y desde entonces se han corregido $4 vulnerabilidades explotadas",
+      "Security patch $1, $2 days older than Google's latest bulletin ($3), and $4 exploited vulnerabilities have been fixed since",
+      "Correctif de sécurité $1, $2 jours plus ancien que le dernier bulletin de Google ($3), et $4 vulnérabilités exploitées ont été corrigées depuis",
+      "Sicherheitspatch $1, $2 Tage älter als Googles neuestes Bulletin ($3), und seitdem wurden $4 ausgenutzte Schwachstellen behoben",
+      "Patch di sicurezza $1, $2 giorni più vecchio dell’ultimo bollettino di Google ($3), e da allora sono state corrette $4 vulnerabilità sfruttate",
+      "Patch de segurança $1, $2 dias mais antigo do que o último boletim da Google ($3), e desde então foram corrigidas $4 vulnerabilidades exploradas",
+    ),
+  ],
+  [
+    /^Security patch (\S+), (\d+) days older than Google's latest bulletin \((\S+)\)$/,
+    t(
+      "Parche de seguridad $1, $2 días más antiguo que el último boletín de Google ($3)",
+      "Security patch $1, $2 days older than Google's latest bulletin ($3)",
+      "Correctif de sécurité $1, $2 jours plus ancien que le dernier bulletin de Google ($3)",
+      "Sicherheitspatch $1, $2 Tage älter als Googles neuestes Bulletin ($3)",
+      "Patch di sicurezza $1, $2 giorni più vecchio dell’ultimo bollettino di Google ($3)",
+      "Patch de segurança $1, $2 dias mais antigo do que o último boletim da Google ($3)",
+    ),
+  ],
+  [
     /^Apple warning about state-sponsored attack received on (.+)$/,
     t(
       "Aviso de Apple de un ataque dirigido recibido el $1",
@@ -1474,6 +1595,87 @@ export function translateFragments(value: string, language: Language) {
 type Detail = [RegExp, T];
 /** Check details of the new engines; {n} are the captured numbers. */
 export const EXTRA_DETAILS: Record<string, Detail[]> = {
+  ios_security_update: [
+    [
+      /^iOS (\S+) is installed, older than every security release Apple lists \(checked (\S+)\)\.$/,
+      t(
+        "Está instalado iOS {0}, más antiguo que todas las versiones de seguridad que publica Apple (comprobado el {1}).",
+        "iOS {0} is installed, older than every security release Apple lists (checked {1}).",
+        "iOS {0} est installé, plus ancien que toutes les versions de sécurité publiées par Apple (vérifié le {1}).",
+        "iOS {0} ist installiert, älter als alle Sicherheitsversionen, die Apple veröffentlicht (geprüft am {1}).",
+        "È installato iOS {0}, più vecchio di tutte le versioni di sicurezza pubblicate da Apple (verificato il {1}).",
+        "Está instalado o iOS {0}, mais antigo do que todas as versões de segurança publicadas pela Apple (verificado a {1}).",
+      ),
+    ],
+    [
+      /^iOS (\S+) is installed: Apple's latest security release for this iOS version is iOS (\S+) \((\S+); checked (\S+)\)\.$/,
+      t(
+        "Está instalado iOS {0}: la última versión de seguridad de Apple para esta versión de iOS es iOS {1} ({2}; comprobado el {3}).",
+        "iOS {0} is installed: Apple's latest security release for this iOS version is iOS {1} ({2}; checked {3}).",
+        "iOS {0} est installé : la dernière version de sécurité d’Apple pour cette version d’iOS est iOS {1} ({2} ; vérifié le {3}).",
+        "iOS {0} ist installiert: Apples neueste Sicherheitsversion für diese iOS-Version ist iOS {1} ({2}; geprüft am {3}).",
+        "È installato iOS {0}: l’ultima versione di sicurezza di Apple per questa versione di iOS è iOS {1} ({2}; verificato il {3}).",
+        "Está instalado o iOS {0}: a última versão de segurança da Apple para esta versão do iOS é o iOS {1} ({2}; verificado a {3}).",
+      ),
+    ],
+    [
+      /^iOS (\S+) is installed\. Apple has published newer security updates: the latest for this iOS version is iOS (\S+) \((\S+)\)\. Since iOS \S+ came out, CISA has listed (\d+) vulnerabilities of Apple's iPhone software that attackers exploit\. Checked (\S+)\.$/,
+      t(
+        "Está instalado iOS {0}. Apple ha publicado actualizaciones de seguridad más recientes: la última para esta versión de iOS es iOS {1} ({2}). Desde que salió iOS {0}, CISA ha registrado {3} vulnerabilidades del software del iPhone que los atacantes explotan. Comprobado el {4}.",
+        "iOS {0} is installed. Apple has published newer security updates: the latest for this iOS version is iOS {1} ({2}). Since iOS {0} came out, CISA has listed {3} vulnerabilities of Apple's iPhone software that attackers exploit. Checked {4}.",
+        "iOS {0} est installé. Apple a publié des mises à jour de sécurité plus récentes : la dernière pour cette version d’iOS est iOS {1} ({2}). Depuis la sortie d’iOS {0}, la CISA a répertorié {3} vulnérabilités du logiciel de l’iPhone exploitées par des attaquants. Vérifié le {4}.",
+        "iOS {0} ist installiert. Apple hat neuere Sicherheitsupdates veröffentlicht: das neueste für diese iOS-Version ist iOS {1} ({2}). Seit iOS {0} erschienen ist, hat die CISA {3} von Angreifern ausgenutzte Schwachstellen der iPhone-Software erfasst. Geprüft am {4}.",
+        "È installato iOS {0}. Apple ha pubblicato aggiornamenti di sicurezza più recenti: l’ultimo per questa versione di iOS è iOS {1} ({2}). Da quando è uscito iOS {0}, la CISA ha registrato {3} vulnerabilità del software dell’iPhone sfruttate da attaccanti. Verificato il {4}.",
+        "Está instalado o iOS {0}. A Apple publicou atualizações de segurança mais recentes: a última para esta versão do iOS é o iOS {1} ({2}). Desde que saiu o iOS {0}, a CISA registou {3} vulnerabilidades do software do iPhone exploradas por atacantes. Verificado a {4}.",
+      ),
+    ],
+    [
+      /^iOS (\S+) is installed\. Apple has published newer security updates: the latest for this iOS version is iOS (\S+) \((\S+)\)\. Checked (\S+)\.$/,
+      t(
+        "Está instalado iOS {0}. Apple ha publicado actualizaciones de seguridad más recientes: la última para esta versión de iOS es iOS {1} ({2}). Comprobado el {3}.",
+        "iOS {0} is installed. Apple has published newer security updates: the latest for this iOS version is iOS {1} ({2}). Checked {3}.",
+        "iOS {0} est installé. Apple a publié des mises à jour de sécurité plus récentes : la dernière pour cette version d’iOS est iOS {1} ({2}). Vérifié le {3}.",
+        "iOS {0} ist installiert. Apple hat neuere Sicherheitsupdates veröffentlicht: das neueste für diese iOS-Version ist iOS {1} ({2}). Geprüft am {3}.",
+        "È installato iOS {0}. Apple ha pubblicato aggiornamenti di sicurezza più recenti: l’ultimo per questa versione di iOS è iOS {1} ({2}). Verificato il {3}.",
+        "Está instalado o iOS {0}. A Apple publicou atualizações de segurança mais recentes: a última para esta versão do iOS é o iOS {1} ({2}). Verificado a {3}.",
+      ),
+    ],
+  ],
+  android_security_update: [
+    [
+      /^Security patch (\S+): up to date or within (\d+) days of Google's latest bulletin \((\S+); checked (\S+)\)\.$/,
+      t(
+        "Parche de seguridad {0}: al día o con menos de {1} días de retraso respecto al último boletín de Google ({2}; comprobado el {3}).",
+        "Security patch {0}: up to date or within {1} days of Google's latest bulletin ({2}; checked {3}).",
+        "Correctif de sécurité {0} : à jour ou à moins de {1} jours du dernier bulletin de Google ({2} ; vérifié le {3}).",
+        "Sicherheitspatch {0}: aktuell oder weniger als {1} Tage hinter Googles neuestem Bulletin ({2}; geprüft am {3}).",
+        "Patch di sicurezza {0}: aggiornato o con meno di {1} giorni di ritardo rispetto all’ultimo bollettino di Google ({2}; verificato il {3}).",
+        "Patch de segurança {0}: atualizado ou com menos de {1} dias de atraso face ao último boletim da Google ({2}; verificado a {3}).",
+      ),
+    ],
+    [
+      /^Security patch (\S+), (\d+) days older than Google's latest bulletin \((\S+)\)\. Since then CISA has listed (\d+) vulnerabilities of Android phones that attackers exploit\. Checked (\S+)\.$/,
+      t(
+        "Parche de seguridad {0}, {1} días más antiguo que el último boletín de Google ({2}). Desde entonces CISA ha registrado {3} vulnerabilidades de móviles Android que los atacantes explotan. Comprobado el {4}.",
+        "Security patch {0}, {1} days older than Google's latest bulletin ({2}). Since then CISA has listed {3} vulnerabilities of Android phones that attackers exploit. Checked {4}.",
+        "Correctif de sécurité {0}, {1} jours plus ancien que le dernier bulletin de Google ({2}). Depuis, la CISA a répertorié {3} vulnérabilités de téléphones Android exploitées par des attaquants. Vérifié le {4}.",
+        "Sicherheitspatch {0}, {1} Tage älter als Googles neuestes Bulletin ({2}). Seitdem hat die CISA {3} von Angreifern ausgenutzte Schwachstellen von Android-Telefonen erfasst. Geprüft am {4}.",
+        "Patch di sicurezza {0}, {1} giorni più vecchio dell’ultimo bollettino di Google ({2}). Da allora la CISA ha registrato {3} vulnerabilità dei telefoni Android sfruttate da attaccanti. Verificato il {4}.",
+        "Patch de segurança {0}, {1} dias mais antigo do que o último boletim da Google ({2}). Desde então a CISA registou {3} vulnerabilidades de telemóveis Android exploradas por atacantes. Verificado a {4}.",
+      ),
+    ],
+    [
+      /^Security patch (\S+), (\d+) days older than Google's latest bulletin \((\S+)\)\. Checked (\S+)\.$/,
+      t(
+        "Parche de seguridad {0}, {1} días más antiguo que el último boletín de Google ({2}). Comprobado el {3}.",
+        "Security patch {0}, {1} days older than Google's latest bulletin ({2}). Checked {3}.",
+        "Correctif de sécurité {0}, {1} jours plus ancien que le dernier bulletin de Google ({2}). Vérifié le {3}.",
+        "Sicherheitspatch {0}, {1} Tage älter als Googles neuestes Bulletin ({2}). Geprüft am {3}.",
+        "Patch di sicurezza {0}, {1} giorni più vecchio dell’ultimo bollettino di Google ({2}). Verificato il {3}.",
+        "Patch de segurança {0}, {1} dias mais antigo do que o último boletim da Google ({2}). Verificado a {3}.",
+      ),
+    ],
+  ],
   network_observation: [
     [
       /^Observed for (\d+) seconds \(at least 120, longer while the copy ran\)/,

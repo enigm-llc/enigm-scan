@@ -339,3 +339,45 @@ it("translates the signing-certificate check and the rebuilt-app finding", () =>
     ),
   ).toMatch(/^Signaturzertifikat von com\.example\.notes/);
 });
+
+it("translates the security update check and its review point", () => {
+  expect(checkName("ios_security_update", "es")).toBe(
+    "Actualizaciones de seguridad",
+  );
+  expect(
+    checkDetail(
+      "ios_security_update",
+      "iOS 26.0.1 is installed. Apple has published newer security updates: the latest for this iOS version is iOS 26.7.3 (2026-11-09). Since iOS 26.0.1 came out, CISA has listed 12 vulnerabilities of Apple's iPhone software that attackers exploit. Checked 2026-11-28.",
+      "es",
+    ),
+  ).toMatch(
+    /^Está instalado iOS 26\.0\.1\..*iOS 26\.7\.3.*12 vulnerabilidades/,
+  );
+  expect(
+    checkDetail(
+      "android_security_update",
+      "Security patch 2026-01-05, 304 days older than Google's latest bulletin (2026-11-05). Checked 2026-11-28.",
+      "de",
+    ),
+  ).toMatch(/^Sicherheitspatch 2026-01-05, 304 Tage/);
+  expect(
+    evidenceText(
+      "iOS 26.0.1 is installed; Apple's latest security update for it is iOS 26.7.3 (2026-11-09), and 3 exploited vulnerabilities have been fixed since",
+      "fr",
+    ),
+  ).toMatch(/^iOS 26\.0\.1 est installé.*3 vulnérabilités exploitées/);
+  expect(
+    nativeText(
+      "Update to iOS 26.7.3 in Settings, General, Software Update.",
+      "es",
+    ),
+  ).toBe(
+    "Actualiza a iOS 26.7.3 en Ajustes > General > Actualización de software.",
+  );
+  expect(
+    nativeText(
+      "A phone without current security updates is easier to attack; mercenary spyware uses exactly such vulnerabilities. This is not a sign of spyware. Manufacturers publish Google's fixes with some delay.",
+      "es",
+    ),
+  ).toMatch(/cierto retraso\.$/);
+});

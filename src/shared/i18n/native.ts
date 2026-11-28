@@ -83,6 +83,22 @@ const NAMES: Record<string, T> = {
     "App installate",
     "Apps instaladas",
   ),
+  ios_security_update: t(
+    "Actualizaciones de seguridad",
+    "Security updates",
+    "Mises à jour de sécurité",
+    "Sicherheitsupdates",
+    "Aggiornamenti di sicurezza",
+    "Atualizações de segurança",
+  ),
+  android_security_update: t(
+    "Actualizaciones de seguridad",
+    "Security updates",
+    "Mises à jour de sécurité",
+    "Sicherheitsupdates",
+    "Aggiornamenti di sicurezza",
+    "Atualizações de segurança",
+  ),
   android_app_certificates: t(
     "Certificados de las apps",
     "App certificates",

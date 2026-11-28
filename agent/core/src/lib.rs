@@ -156,6 +156,7 @@ pub mod ios_diagnostics;
 pub mod links;
 pub mod model;
 pub mod network;
+pub mod platform;
 pub mod rules;
 pub mod scan;
 

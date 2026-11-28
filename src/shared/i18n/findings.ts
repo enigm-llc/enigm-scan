@@ -130,6 +130,14 @@ const labels: Record<string, Record<Language, string>> = {
     it: "Impostazione di sistema usata da spyware",
     pt: "Definição do sistema usada por spyware",
   },
+  outdated_system: {
+    es: "Sistema sin las últimas actualizaciones de seguridad",
+    en: "System without the latest security updates",
+    fr: "Système sans les dernières mises à jour de sécurité",
+    de: "System ohne die neuesten Sicherheitsupdates",
+    it: "Sistema senza gli ultimi aggiornamenti di sicurezza",
+    pt: "Sistema sem as últimas atualizações de segurança",
+  },
   android_repackaged_app: {
     es: "App modificada por otra persona",
     en: "App rebuilt by someone else",
@@ -381,6 +389,7 @@ const kindOf: Record<string, keyof typeof kinds> = {
   known_monitoring_app: "app",
   android_spyware_behavior: "app",
   android_repackaged_app: "app",
+  outdated_system: "system",
   known_appcertsha1_indicator: "app",
   known_androidproperty_indicator: "system",
   android_surveillance_capabilities: "app",

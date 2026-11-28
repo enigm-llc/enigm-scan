@@ -639,6 +639,14 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
     report.network_connections = report
         .network_connections
         .saturating_add(inventory.remote_addresses.len() as u64);
+    crate::platform::android(
+        inventory
+            .properties
+            .get("ro.build.version.security_patch")
+            .map(String::as_str),
+        rules,
+        report,
+    );
     // Apps that act like spyware get their own finding with the evidence.
     let described = crate::behavior::analyze(inventory, report);
     background_upload(inventory, &described, report);
