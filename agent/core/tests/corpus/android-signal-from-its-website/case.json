@@ -1,11 +1,9 @@
 {
   "device": "android",
-  "about": "Signal installed from the APK on signal.org: signed with exactly the two certificates Signal publishes (checked against Signal 8.37.3).",
+  "about": "Signal installed from the APK on signal.org: signed with exactly the two certificates Signal publishes (checked against Signal 8.37.3, and on a real phone). Signed by Signal, it is not listed among apps installed from outside a store.",
   "inputs": [
     "inventory.json"
   ],
   "expect": [],
-  "allow": [
-    "enigm.heuristic.sideloaded"
-  ]
+  "allow": []
 }

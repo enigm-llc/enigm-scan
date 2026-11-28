@@ -7,7 +7,9 @@
   pre-installed apps are not read). Stalkerware renamed to look harmless is
   recognised by its certificate (the 486 certificates Echap publishes are
   now used), and a copy of an app whose developer publishes its certificates
-  (Signal, to begin with) signed by someone else is reported as rebuilt.
+  (Signal, to begin with) signed by someone else is reported as rebuilt;
+  one signed by its developer is no longer listed among apps installed from
+  outside a store.
 - iPhone: with the deep check, the system log of the sysdiagnose is read too.
   It keeps days of entries, each naming the program that wrote it, and makes
   up for the shutdown log iOS 26 rewrites at every restart. Only which

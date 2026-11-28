@@ -466,6 +466,17 @@ fn background_upload(inventory: &Inventory, described: &BTreeSet<String>, report
         },
     );
 }
+/// An app signed only with the certificates its developer publishes: the
+/// developer's own build, wherever it was downloaded from.
+fn official_copy(package: &Package, rules: &VerifiedRules) -> bool {
+    rules.official_app(&package.id).is_some_and(|official| {
+        !package.cert_sha256.is_empty()
+            && package
+                .cert_sha256
+                .iter()
+                .all(|c| official.cert_sha256.contains(c))
+    })
+}
 /// A copy of an app whose developer publishes its signing certificates,
 /// signed with another one: someone rebuilt it, as spyware disguised as a
 /// messaging app is (BadBazaar in Signal and Telegram look-alikes).
@@ -669,7 +680,8 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
     background_upload(inventory, &described, report);
     // Review points: never presented as infections.
     // Only apps installed from an APK file: other stores (F-Droid, work
-    // profiles…) and updates of pre-installed apps are not review points.
+    // profiles…), updates of pre-installed apps and apps signed by the
+    // developer who publishes their certificates are not review points.
     // Apps with a finding of their own are not listed again here.
     let reported: BTreeSet<String> = report
         .findings
@@ -689,6 +701,8 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
                 && !described.contains(&p.id)
                 && !reported.contains(&p.id)
                 && !inventory.enigm_app(&p.id)
+                // Signal from signal.org, signed by Signal: nothing to review.
+                && !official_copy(p, rules)
         })
         .map(|p| p.id.as_str())
         .collect();
