@@ -8,7 +8,7 @@ import {
   Timer,
   RotateCcw,
 } from "lucide-react";
-import { toast } from "../desktop/toast";
+import { dismissErrors, toast } from "../desktop/toast";
 import { flowCopy } from "../shared/i18n/flow";
 import type { ScanReport } from "../core/report";
 import { loadPdf, preloadPdf } from "../core/pdf-loader";
@@ -86,7 +86,10 @@ export function Report({
   const [error, setError] = useState(false),
     [exporting, setExporting] = useState(false);
   useEffect(preloadPdf, []);
+  // Errors belong to this screen: they do not follow the person elsewhere.
+  useEffect(() => dismissErrors, []);
   async function exportPdf() {
+    dismissErrors();
     setError(false);
     setExporting(true);
     try {

@@ -120,6 +120,8 @@ export function Scanner({
     timedOut: boolean;
   } | null>(null);
   const detectionCopy = deviceErrorCopy[language];
+  // Errors belong to this screen: they do not follow the person elsewhere.
+  useEffect(() => dismissErrors, []);
   const [encrypted, setEncrypted] = useState(false),
     [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false),
@@ -1156,7 +1158,13 @@ export function Scanner({
             )}
             {capError && (
               <Notice message={a.capError}>
-                <button className="quiet-action" onClick={refresh}>
+                <button
+                  className="quiet-action"
+                  onClick={() => {
+                    dismissErrors();
+                    void refresh();
+                  }}
+                >
                   {c.retry}
                 </button>
               </Notice>

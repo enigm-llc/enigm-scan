@@ -600,3 +600,23 @@ it("shows USB debugging not allowed within three minutes like a refused Trust", 
   expect(screen.getByRole("button", { name: "Find my phone" })).toBeTruthy();
   vi.useRealTimers();
 });
+it("takes its errors away when the person leaves the screen", async () => {
+  const implementation = vi.mocked(native).getMockImplementation()!;
+  vi.mocked(native).mockImplementation(async (command, args) => {
+    if (command === "list_devices") throw new Error("adb_server_failed");
+    return implementation(command, args);
+  });
+  render(<Toaster closeLabel="Close" />);
+  const scanner = render(
+    <Scanner language="en" t={dictionaries.en} onReport={vi.fn()} />,
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: a.consent }));
+  const find = screen.getByRole("button", {
+    name: "Find my phone",
+  }) as HTMLButtonElement;
+  await waitFor(() => expect(find.disabled).toBe(false));
+  fireEvent.click(find);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  scanner.unmount();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
