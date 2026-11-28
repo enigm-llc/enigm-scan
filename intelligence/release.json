@@ -1,19 +1,22 @@
 {
-  "version": 2026112601,
-  "rules": 11669,
+  "version": 2026112801,
+  "rules": 12458,
+  "rulesSchema2": 11969,
   "rulesByKind": {
+    "android_property": 3,
+    "app_cert_sha1": 486,
     "app_cert_sha256": 11,
     "app_id": 685,
     "configuration_profile_id": 1,
-    "domain": 6883,
+    "domain": 6924,
     "email": 65,
     "file_name": 15,
     "file_path": 49,
-    "ip": 84,
+    "ip": 114,
     "process_name": 83,
-    "sha256": 3793
+    "sha256": 4022
   },
-  "omittedUnsupportedPatterns": 501,
+  "omittedUnsupportedPatterns": 10,
   "omittedSharedInfrastructure": [
     "2026-05-26_btmob_btmob.stix2: ip 104.21.64.137",
     "2026-05-26_btmob_btmob.stix2: ip 142.251.183.138",
@@ -32,9 +35,9 @@
       "sparrow.wondershare.com"
     ]
   },
-  "duplicatesMerged": 1010,
-  "issuedAt": 1795771010,
-  "expiresAt": 1803547010,
+  "duplicatesMerged": 1322,
+  "issuedAt": 1795876729,
+  "expiresAt": 1803652729,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -123,8 +126,17 @@
     {
       "url": "https://rules.emergingthreats.net/open/suricata-7.0/rules/emerging-mobile_malware.rules",
       "sha256": "b00c5c113880c56536be708bf918a46d44f213c6a6bf8f185a1eef998c6bb0b7"
+    },
+    {
+      "url": "https://github.com/volexity/threat-intel/tree/683296427d8c7f08938ce6c587f618c938cf4c54",
+      "sha256": "8207b95cde447f4c6193ef156b9bc49beb7b95204b59f7364653f3a1297c00cc"
+    },
+    {
+      "url": "https://github.com/Cisco-Talos/IOCs/tree/7af43c40d309542a8b3e9f14cb8d55e6aa5f9985",
+      "sha256": "12a9780ad0a2d72880f31fa06e0f2b5d4528de6413d470a1521ab5a7884abc04"
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "ee4c840ae584ea926e74827388511d5b9b362685522469661add0df21cd1125e"
+  "payloadSha256": "18a3ac3b408a711ef9b5491f98f1c759028e49d301e2fc7e84db1a53b7bf09bc",
+  "payloadV3Sha256": "5beb11f342a23bb5e949adcfef3c0e646af4dadaa8938d40e92aaa2c76e6d8f4"
 }
