@@ -1,5 +1,5 @@
 {
-  "version": 2026112801,
+  "version": 2026112802,
   "rules": 12458,
   "rulesSchema2": 11969,
   "rulesByKind": {
@@ -16,6 +16,9 @@
     "process_name": 83,
     "sha256": 4022
   },
+  "officialApps": [
+    "org.thoughtcrime.securesms"
+  ],
   "omittedUnsupportedPatterns": 10,
   "omittedSharedInfrastructure": [
     "2026-05-26_btmob_btmob.stix2: ip 104.21.64.137",
@@ -36,8 +39,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1795876729,
-  "expiresAt": 1803652729,
+  "issuedAt": 1795877594,
+  "expiresAt": 1803653594,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -137,6 +140,6 @@
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "18a3ac3b408a711ef9b5491f98f1c759028e49d301e2fc7e84db1a53b7bf09bc",
-  "payloadV3Sha256": "5beb11f342a23bb5e949adcfef3c0e646af4dadaa8938d40e92aaa2c76e6d8f4"
+  "payloadSha256": "da95836468257f85331eecae4bb475c4b5d2910677abf7d649c2ebf848029e07",
+  "payloadV3Sha256": "cc7a0c584b483d3653c11cb9f5a846384f18b4bc9ba79ab925e0b2ab7e685864"
 }
