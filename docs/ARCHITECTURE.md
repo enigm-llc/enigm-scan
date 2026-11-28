@@ -106,8 +106,14 @@ only the network its job needs:
 On Linux this is Landlock (files, TCP ports, abstract sockets and signals)
 and a seccomp filter on socket creation, connection and io_uring, set up
 before the fork so the child only makes system calls between fork and exec.
-Where the kernel lacks them, engines run as before and the report's "Engine
-isolation" check says so. macOS and Windows do not confine engines yet.
+On macOS each engine starts through `sandbox-exec` with a profile written for
+its policy; programs it starts stay in the same sandbox. Where the system
+lacks them, engines run as before and the report's "Engine isolation" check
+says so. Windows does not confine engines yet.
+
+The portable package's self-check (`--portable-self-check`, run by CI on each
+platform) starts every engine once under its policy with a command that reads
+nothing from a phone, so a policy that stops an engine fails the build.
 
 The app holds a lock inside each temporary folder it creates (the browser
 profile of its window, the scan folder, the adb home). If the app is killed,
