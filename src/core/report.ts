@@ -23,6 +23,9 @@ const findingSchema = z.strictObject({
   ruleVersion: text,
   limitations: z.array(text).min(1).max(30),
   recommendation: text,
+  // What the finding is about (`app com.x`, `process /path`); absent in
+  // reports of older versions.
+  subject: text.optional(),
 });
 export const reportSchema = z
   .strictObject({

@@ -441,6 +441,7 @@ fn background_upload(inventory: &Inventory, described: &BTreeSet<String>, report
         if flagged > 10 || report.findings.len() >= 500 {
             continue;
         }
+        let from = report.findings.len();
         report.findings.push(heuristic(
             "background_upload",
             "android_background_upload",
@@ -449,6 +450,7 @@ fn background_upload(inventory: &Inventory, described: &BTreeSet<String>, report
             "Review point: spyware sends what it collects in the background, but backups and sync do too. The phone counts this since its usage statistics were last reset.",
             "If you do not recognise this app or why it sends so much, uninstall it and ask an expert to review the phone.",
         ));
+        crate::model::about(report, from, &format!("app {id}"));
     }
     report.check(
         "android_background_upload",
@@ -499,6 +501,7 @@ fn repackaged(package: &Package, rules: &VerifiedRules, report: &mut Report) {
         timestamp: None,
         rule: "enigm.behavior.android_repackaged_app".into(),
         rule_version: "1".into(),
+        subject: None,
         limitations: vec![format!(
             "{} publishes the certificates that sign its app ({}, checked {}). A copy signed with another certificate was rebuilt by someone else; it may be a modified client the person installed knowingly, or spyware disguised as the app.",
             official.name, official.source, official.checked
@@ -528,6 +531,7 @@ fn heuristic(
         timestamp: None,
         rule: format!("enigm.heuristic.{id}"),
         rule_version: "1".into(),
+        subject: None,
         limitations: vec![limitation.into()],
         recommendation: recommendation.into(),
     }
@@ -539,6 +543,7 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
     let mut matches = Matches::new(rules);
     let mut hashed = 0;
     for package in inventory.packages.iter().take(MAX_PACKAGES) {
+        let from = report.findings.len();
         matches.inspect(
             report,
             Kind::AppId,
@@ -573,6 +578,7 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
             matches.inspect(report, Kind::AppCertSha1, cert, &artifact, None);
         }
         repackaged(package, rules, report);
+        crate::model::about(report, from, &format!("app {}", package.id));
     }
     for address in inventory.remote_addresses.iter().take(MAX_CONNECTIONS) {
         matches.inspect(report, Kind::Ip, address, "open network connection", None);

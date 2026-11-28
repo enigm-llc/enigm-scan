@@ -101,6 +101,7 @@ impl<'a> Matches<'a> {
             timestamp,
             rule: rule.id.clone(),
             rule_version: self.rules.version().to_string(),
+            subject: None,
             limitations,
             recommendation: recommendation.into(),
         });

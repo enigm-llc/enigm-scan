@@ -398,11 +398,13 @@ pub fn analyze(dir: &Path, rules: &VerifiedRules, report: &mut Report) {
                     .unwrap_or_default()
             );
             let name = entry.path.rsplit('/').next().unwrap_or("");
+            let from = report.findings.len();
             matches.inspect(report, Kind::FilePath, &entry.path, &artifact, when.clone());
             if !sealed(&entry.path) {
                 matches.inspect(report, Kind::ProcessName, name, &artifact, when.clone());
                 matches.inspect(report, Kind::FileName, name, &artifact, when.clone());
             }
+            crate::model::about(report, from, &format!("process {}", entry.path));
             if location(&entry.path) != Location::Expected {
                 places
                     .entry(entry.path.clone())
@@ -619,6 +621,8 @@ pub fn analyze(dir: &Path, rules: &VerifiedRules, report: &mut Report) {
                 "Ask an expert to review the process if you cannot identify it.",
             ),
         };
+        let mut item = item;
+        item.subject = Some(bounded(&format!("process {path}"), 300));
         report.findings.push(item);
     }
     // A jailbreak turns off the protections that keep spyware out, and
@@ -737,6 +741,7 @@ fn finding(
         timestamp,
         rule: rule.into(),
         rule_version: "1".into(),
+        subject: None,
         limitations: vec![limitation.into()],
         recommendation: recommendation.into(),
     }

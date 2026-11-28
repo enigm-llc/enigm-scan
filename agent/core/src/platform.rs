@@ -47,6 +47,7 @@ fn review(category: &str, evidence: &str, limitation: &str, recommendation: &str
         timestamp: None,
         rule: "enigm.heuristic.security_update".into(),
         rule_version: "1".into(),
+        subject: Some("system".into()),
         limitations: vec![limitation.into()],
         recommendation: recommendation.into(),
     }

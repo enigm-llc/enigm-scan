@@ -5286,6 +5286,16 @@ p.error[role="alert"],
   color: var(--text);
   overflow-wrap: anywhere;
 }
+.report .finding-related {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.report .finding-related strong {
+  font-weight: 600;
+}
 .report .finding dd.mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12.5px;

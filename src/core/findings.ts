@@ -29,3 +29,46 @@ export function splitFindings(findings: Finding[]) {
     reviews: findings.filter(isReviewPoint),
   };
 }
+
+const ORDER = ["critical", "high", "medium", "low", "informational"];
+export type FindingGroup = { lead: Finding; related: Finding[] };
+/**
+ * Findings about the same app or process (`subject`) shown as one: the most
+ * severe leads and the rest are listed with it. A review point about an app
+ * that also has a detection is shown with that detection.
+ */
+export function groupFindings(findings: Finding[]) {
+  const { detections, reviews } = splitFindings(findings);
+  const group = (list: Finding[]) => {
+    const groups: Finding[][] = [];
+    const bySubject = new Map<string, Finding[]>();
+    for (const f of list) {
+      const same = f.subject ? bySubject.get(f.subject) : undefined;
+      if (same) same.push(f);
+      else {
+        const items = [f];
+        groups.push(items);
+        if (f.subject) bySubject.set(f.subject, items);
+      }
+    }
+    return { groups, bySubject };
+  };
+  const found = group(detections);
+  const rest = reviews.filter((f) => {
+    const same = f.subject ? found.bySubject.get(f.subject) : undefined;
+    if (same) same.push(f);
+    return !same;
+  });
+  const lead = (items: Finding[]): FindingGroup => {
+    const sorted = [...items].sort(
+      (a, b) =>
+        Number(isReviewPoint(a)) - Number(isReviewPoint(b)) ||
+        ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity),
+    );
+    return { lead: sorted[0], related: sorted.slice(1) };
+  };
+  return {
+    detections: found.groups.map(lead),
+    reviews: group(rest).groups.map(lead),
+  };
+}

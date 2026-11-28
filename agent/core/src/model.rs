@@ -37,12 +37,26 @@ pub struct Finding {
     pub rule_version: String,
     pub limitations: Vec<String>,
     pub recommendation: String,
+    /// The app, process or address the finding is about (`app com.x`,
+    /// `process /path`), so that findings about the same one are shown
+    /// together. Absent in reports of older versions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Engine {
     pub name: String,
     pub version: String,
+}
+/// Marks the findings added since `from` as being about `subject`, unless
+/// they already name one.
+pub fn about(report: &mut Report, from: usize, subject: &str) {
+    for finding in report.findings.iter_mut().skip(from) {
+        if finding.subject.is_none() {
+            finding.subject = Some(bounded(subject, 300));
+        }
+    }
 }
 pub fn timestamp() -> String {
     time::OffsetDateTime::now_utc()

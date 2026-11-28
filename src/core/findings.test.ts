@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isReviewPoint, splitFindings } from "./findings";
+import { groupFindings, isReviewPoint, splitFindings } from "./findings";
 import { findingLabel } from "../shared/i18n/findings";
 
 const finding = (rule: string, category: string) => ({
@@ -99,4 +99,51 @@ test("new categories have readable names in every language", () => {
   expect(findingLabel("android_spyware_behavior", "es")).toBe(
     "App con comportamiento de spyware",
   );
+});
+
+test("findings about the same app are shown together, led by the strongest", () => {
+  const about = (
+    rule: string,
+    category: string,
+    subject: string | undefined,
+    severity: "low" | "medium" | "high" = "medium",
+  ) => ({
+    ...finding(rule, category),
+    id: `${rule}.${category}`,
+    subject,
+    severity,
+  });
+  const { detections, reviews } = groupFindings([
+    about(
+      "enigm.heuristic.background_upload",
+      "android_background_upload",
+      "app com.spy",
+      "low",
+    ),
+    about("mvt.aa", "known_appid_indicator", "app com.spy", "medium"),
+    about(
+      "enigm.behavior.android_spyware_profile",
+      "android_spyware_behavior",
+      "app com.spy",
+      "high",
+    ),
+    about("enigm.heuristic.sideloaded", "android_sideloaded_apps", undefined),
+    about(
+      "enigm.heuristic.background_upload",
+      "android_background_upload",
+      "app com.other",
+      "low",
+    ),
+  ]);
+  expect(detections).toHaveLength(1);
+  expect(detections[0].lead.category).toBe("android_spyware_behavior");
+  expect(detections[0].related.map((f) => f.category)).toEqual([
+    "known_appid_indicator",
+    "android_background_upload",
+  ]);
+  // Review points of other apps, and those without a subject, stay apart.
+  expect(reviews.map((g) => g.lead.category)).toEqual([
+    "android_sideloaded_apps",
+    "android_background_upload",
+  ]);
 });

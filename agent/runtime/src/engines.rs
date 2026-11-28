@@ -743,6 +743,7 @@ fn parse_alerts_with_rules(
                 timestamp,
                 rule: "apple.threat_notification".into(),
                 rule_version: format!("{version}; bundle {bundle}"),
+                subject: None,
                 limitations: vec!["Apple sends this notification when it detects an attack by mercenary spyware against the phone. Apple does not say how it found it or whether the attack succeeded.".into()],
                 recommendation: "Follow the steps in Apple's message, turn on Lockdown Mode and ask for expert help right away. Do not reset the phone before an expert has seen it.".into(),
             });
@@ -773,6 +774,13 @@ fn parse_alerts_with_rules(
                 "Check whether you recognise this app or setting. If you do not, review it with an expert.",
             ),
         };
+        // Alerts about an app name its package: grouped with the app's other findings.
+        let subject = a
+            .event
+            .get("package_name")
+            .and_then(|v| v.as_str())
+            .filter(|p| !p.is_empty() && p.len() <= 255 && p.contains('.'))
+            .map(|p| format!("app {p}"));
         findings.push(Finding {
             id: format!("mvt.{hash}"),
             category: if historical {
@@ -787,6 +795,7 @@ fn parse_alerts_with_rules(
             timestamp,
             rule,
             rule_version: format!("{version}; bundle {bundle}"),
+            subject,
             limitations: vec![limitation.into()],
             recommendation: recommendation.into(),
         });

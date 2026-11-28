@@ -6,7 +6,7 @@ import { reportFont, fontRanges } from "./report-font";
 import { reportCopy } from "../shared/i18n/report";
 import { productCopy } from "../shared/i18n/product";
 import { findingLabel } from "../shared/i18n/findings";
-import { splitFindings } from "./findings";
+import { groupFindings, splitFindings } from "./findings";
 import { actionsFor } from "./actions";
 import { actionCopy, actionsLead, actionsTitle } from "../shared/i18n/actions";
 import {
@@ -359,6 +359,7 @@ export async function buildPdf(
     f: ScanReport["findings"][number],
     i: number,
     review: boolean,
+    related: ScanReport["findings"] = [],
   ) => {
     const fields: Array<[string, string]> = [
       [t.recommendation, nativeText(f.recommendation, language)],
@@ -372,6 +373,19 @@ export async function buildPdf(
         t.limitations,
         f.limitations.map((value) => nativeText(value, language)).join(" "),
       ],
+      ...(related.length
+        ? [
+            [
+              r.related,
+              related
+                .map(
+                  (x) =>
+                    `${findingLabel(x.category, language)}: ${evidenceText(x.evidence, language)}`,
+                )
+                .join(" · "),
+            ] as [string, string],
+          ]
+        : []),
     ];
     const titleRows = lines(findingLabel(f.category, language), 11.5, CW - 40);
     const blocks = fields.map(
@@ -415,12 +429,13 @@ export async function buildPdf(
     pdf.line(M, at + 2, M + CW, at + 2);
     y = at + 16;
   };
-  detections.forEach((f, i) => card(f, i, false));
-  if (reviews.length) {
+  const groups = groupFindings(report.findings);
+  groups.detections.forEach((g, i) => card(g.lead, i, false, g.related));
+  if (groups.reviews.length) {
     ensure(90);
     y += 10;
     heading(r.reviewTitle);
-    reviews.forEach((f, i) => card(f, i, true));
+    groups.reviews.forEach((g, i) => card(g.lead, i, true, g.related));
   }
 
   // ---- Checks performed ----

@@ -799,6 +799,7 @@ fn finding(
         timestamp: None,
         rule: rule.into(),
         rule_version: "1".into(),
+        subject: None,
         limitations,
         recommendation: recommendation.into(),
     }
@@ -911,6 +912,8 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) -> BTreeSet<String> {
             )
         };
         reported.insert(package.id.clone());
+        let mut item = item;
+        item.subject = Some(format!("app {}", package.id));
         report.findings.push(item);
     }
     integrity(inventory, report);

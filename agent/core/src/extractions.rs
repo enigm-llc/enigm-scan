@@ -390,6 +390,7 @@ pub(crate) fn finding(
         timestamp,
         rule: rule.into(),
         rule_version: "1".into(),
+        subject: None,
         limitations: vec![limitation.into()],
         recommendation: recommendation.into(),
     }

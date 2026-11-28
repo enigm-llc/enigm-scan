@@ -17,7 +17,7 @@ import { productCopy } from "../shared/i18n/product";
 import { reportCopy } from "../shared/i18n/report";
 import { PhoneStage } from "./PhoneStage";
 import { findingKind, findingLabel } from "../shared/i18n/findings";
-import { splitFindings } from "../core/findings";
+import { groupFindings, splitFindings } from "../core/findings";
 import { evidenceText, nativeText } from "../shared/i18n/native";
 import { DeviceIcon } from "./Brand";
 import { Notice } from "./Notice";
@@ -108,10 +108,12 @@ export function Report({
   ).filter(([, n]) => n > 0);
   const total = detections.length;
   const verdict = total ? c.review : !enough ? c.insufficient : c.noSignals;
+  const groups = groupFindings(report.findings);
   const renderFinding = (
     f: ScanReport["findings"][number],
     i: number,
     review: boolean,
+    related: ScanReport["findings"] = [],
   ) => (
     <details
       className={review ? "finding is-review" : `finding sev-${f.severity}`}
@@ -131,6 +133,9 @@ export function Report({
             <span className="tag">
               {t.confidence}: {t[f.confidence]}
             </span>
+            {related.length > 0 && (
+              <span className="tag">+{related.length}</span>
+            )}
           </p>
           <h3>{findingLabel(f.category, language)}</h3>
           <p className="finding-preview">
@@ -154,6 +159,21 @@ export function Report({
           <>
             <dt>{r.eventDate}</dt>
             <dd>{formatDate(f.timestamp, language)}</dd>
+          </>
+        )}
+        {related.length > 0 && (
+          <>
+            <dt>{r.related}</dt>
+            <dd>
+              <ul className="finding-related">
+                {related.map((x) => (
+                  <li key={x.id}>
+                    <strong>{findingLabel(x.category, language)}</strong>{" "}
+                    {evidenceText(x.evidence, language)}
+                  </li>
+                ))}
+              </ul>
+            </dd>
           </>
         )}
       </dl>
@@ -361,15 +381,19 @@ export function Report({
           <p className="report-lead">{r.noFindingsLead}</p>
         ) : (
           <div className="finding-list">
-            {detections.map((f, i) => renderFinding(f, i, false))}
+            {groups.detections.map((g, i) =>
+              renderFinding(g.lead, i, false, g.related),
+            )}
           </div>
         )}
       </section>
-      {reviews.length > 0 && (
+      {groups.reviews.length > 0 && (
         <section className="report-findings" aria-labelledby="review-title">
           <h2 id="review-title">{r.reviewTitle}</h2>
           <div className="finding-list">
-            {reviews.map((f, i) => renderFinding(f, i, true))}
+            {groups.reviews.map((g, i) =>
+              renderFinding(g.lead, i, true, g.related),
+            )}
           </div>
         </section>
       )}

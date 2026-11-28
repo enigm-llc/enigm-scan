@@ -70,6 +70,7 @@ mod tests {
             timestamp: timestamp.map(str::to_owned),
             rule: "mvt.synthetic".into(),
             rule_version: "1".into(),
+            subject: None,
             source: "https://example.invalid".into(),
             severity: "medium".into(),
             confidence: "medium".into(),
