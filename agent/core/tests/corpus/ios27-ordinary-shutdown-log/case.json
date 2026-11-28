@@ -1,0 +1,10 @@
+{
+  "device": "ios",
+  "about": "Two reboot records of a real iPhone on iOS 27.0 (24A437), with made-up times: system daemons and the kernel, each path followed by its binary's UUID.",
+  "inputs": [
+    "diagnostics/shutdown.log",
+    "diagnostics/status.json"
+  ],
+  "expect": [],
+  "allow": []
+}

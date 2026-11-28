@@ -153,6 +153,25 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status["sysdiagnose"]["status"], "completed")
         self.assertEqual(status["sysdiagnose"]["archive"], "sysdiagnose_2026.11.24_new.tar.gz")
 
+    def test_reads_the_numbered_shutdown_logs_of_ios_27(self):
+        import io, tarfile
+        current = b"remaining client pid: 1 (/usr/libexec/x/45B145AB-CACC-36DD-B04B-3A1CDE8FEA1A)\nSIGTERM: [1795700854]"
+        older = b"remaining client pid: 2 (/private/var/db/x/bh)\nSIGTERM: [1790000000]\n"
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+            for name, data in (("s/system_logs.logarchive/Extra/shutdown.0.log", current),
+                               ("s/system_logs.logarchive/Extra/shutdown.1.log", older),
+                               ("s/system_logs.logarchive/Extra/shutdown.log.bak", b"ignored")):
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        with tempfile.TemporaryDirectory() as work:
+            archive = Path(work) / "a.tar.gz"
+            archive.write_bytes(buffer.getvalue())
+            found, _ = adapter.extract_shutdown_log(archive, Path(work) / "shutdown.log")
+            self.assertTrue(found)
+            self.assertEqual((Path(work) / "shutdown.log").read_bytes(), current + b"\n" + older)
+
     async def test_absent_or_still_generating_sysdiagnose_is_reported_not_invented(self):
         status, kept, shutdown = await self.collect({"a.ips": (b"{}", 1)})
         self.assertEqual(status["sysdiagnose"], {"status": "absent"})

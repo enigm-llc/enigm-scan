@@ -1,0 +1,13 @@
+{
+  "device": "ios",
+  "about": "The Pegasus process name of the iOS 15-18 case in iOS 27's format, where a UUID follows every path: it must still match.",
+  "inputs": [
+    "diagnostics/shutdown.log",
+    "diagnostics/status.json"
+  ],
+  "expect": [
+    "mvt. | Pegasus",
+    "enigm.behavior.ios_process_unusual_location"
+  ],
+  "allow": []
+}

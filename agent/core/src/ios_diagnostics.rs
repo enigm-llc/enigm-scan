@@ -53,12 +53,11 @@ pub fn parse_shutdown_log(text: &str) -> (Vec<ShutdownEntry>, usize) {
             {
                 let pid = rest[..open].trim();
                 let path = rest[open + 1..close].trim();
-                if path.starts_with('/')
-                    && path.len() <= 1024
-                    && !kernel(pid, path)
-                    && !pending.iter().any(|p| p == path)
-                {
-                    pending.push(path.to_string());
+                if path.starts_with('/') && path.len() <= 1024 && !kernel(pid, path) {
+                    let path = without_image_uuid(path);
+                    if !pending.iter().any(|p| p == path) {
+                        pending.push(path.to_string());
+                    }
                 }
             }
         } else if let Some(rest) = line.strip_prefix("SIGTERM:") {
@@ -230,16 +229,25 @@ fn kernel(pid: &str, path: &str) -> bool {
     pid == "0" && kernel_path(path)
 }
 fn kernel_path(path: &str) -> bool {
-    path.strip_prefix("/kernel/").is_some_and(|id| {
-        id.len() == 36
-            && id.char_indices().all(|(i, c)| {
-                if [8, 13, 18, 23].contains(&i) {
-                    c == '-'
-                } else {
-                    c.is_ascii_hexdigit()
-                }
-            })
-    })
+    path.strip_prefix("/kernel/").is_some_and(uuid)
+}
+fn uuid(id: &str) -> bool {
+    id.len() == 36
+        && id.char_indices().all(|(i, c)| {
+            if [8, 13, 18, 23].contains(&i) {
+                c == '-'
+            } else {
+                c.is_ascii_hexdigit()
+            }
+        })
+}
+/// iOS 27 follows each executable's path with the UUID of its binary
+/// (`/usr/libexec/remoted/45B145AB-…`): the program is the path before it.
+fn without_image_uuid(path: &str) -> &str {
+    match path.rsplit_once('/') {
+        Some((executable, id)) if executable.len() > 1 && uuid(id) => executable,
+        _ => path,
+    }
 }
 pub fn location(path: &str) -> Location {
     if path.contains("/../") || path.contains("/./") {
@@ -476,7 +484,7 @@ pub fn analyze(
         }
     }
     // The system log: every executable that wrote to it over the days it
-    // keeps, which shutdown.log alone no longer covers since iOS 26.
+    // keeps, which shutdown.log alone does not cover on iOS 26.
     let archive = dir.join("logarchive");
     if status.unified_log.status == "completed" || status.unified_log.status == "truncated" {
         let summary = crate::unified::processes(&archive, cancel);
@@ -882,6 +890,30 @@ SIGTERM: [1732600000]
         assert_eq!(reboots, 1);
     }
     #[test]
+    fn reads_the_paths_of_ios_27_without_the_binary_uuid() {
+        // iOS 27.0 (24A437): each path ends with its binary's UUID.
+        let (entries, reboots) = parse_shutdown_log(
+            "\t\tremaining client pid: 57 (/usr/libexec/remoted/45B145AB-CACC-36DD-B04B-3A1CDE8FEA1A)
+\t\tremaining client pid: 0 (/kernel/99771081-F0A2-3AA5-A97F-3A3FCEE987C3)
+\t\tremaining client pid: 812 (/private/var/db/com.apple.xpc.roleaccountd.staging/bh/7B9471E8-FF94-39C9-85A7-5AC1EBE8DD9A)
+\t\tremaining client pid: 9 (/usr/libexec/45B145AB-CACC-36DD-B04B-3A1CDE8FEA1A.d)
+SIGTERM: [1795700854] All buffers flushed
+",
+        );
+        assert_eq!(reboots, 1);
+        let paths: Vec<&str> = entries.iter().map(|e| e.path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                "/usr/libexec/remoted",
+                "/private/var/db/com.apple.xpc.roleaccountd.staging/bh",
+                "/usr/libexec/45B145AB-CACC-36DD-B04B-3A1CDE8FEA1A.d",
+            ]
+        );
+        assert_eq!(entries[0].at, Some(1795700854));
+        assert_ne!(location(&entries[1].path), Location::Expected);
+    }
+    #[test]
     fn parses_shutdown_log_reboots_and_crash_reports() {
         let (entries, reboots) = parse_shutdown_log(SHUTDOWN);
         assert_eq!(reboots, 3);
@@ -1186,13 +1218,10 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
         // Process 0 with the kernel's UUID is the kernel: left out.
         assert_eq!(
             paths,
-            [
-                "/usr/libexec/backboardd",
-                "/kernel/C3774576-A524-30FC-A09E-5E55CB6475F1",
-                "/kernel/not-a-uuid"
-            ]
+            ["/usr/libexec/backboardd", "/kernel", "/kernel/not-a-uuid"]
         );
-        // Anything else posing as it is still reported.
+        // Anything else posing as it is still reported (the UUID that
+        // follows every path since iOS 27 is not part of the program).
         assert_eq!(location(paths[1]), Location::Unrecognised);
         assert_eq!(location(paths[2]), Location::Unrecognised);
     }

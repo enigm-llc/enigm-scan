@@ -1,5 +1,5 @@
 //! The programs that ran on an iPhone, read from the system log of its
-//! sysdiagnose (`system_logs.logarchive`). Since iOS 26 the shutdown log is
+//! sysdiagnose (`system_logs.logarchive`). On iOS 26 the shutdown log is
 //! rewritten at every restart; the system log still keeps days of entries,
 //! each naming the executable that wrote it. Only the executable, how many
 //! entries it wrote and when are kept: never the messages.

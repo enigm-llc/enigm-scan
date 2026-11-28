@@ -499,8 +499,13 @@ def logarchive_path(name):
     return parts if ok and len(parts) <= 6 and parts[0] != "Extra" else None
 
 
+# iOS 27 names the shutdown log `shutdown.0.log`, with older ones numbered
+# after it; earlier versions write `shutdown.log`.
+SHUTDOWN_LOG_NAME = re.compile(r"/Extra/shutdown(\.\d{1,3})?\.log$")
+
+
 def extract_shutdown_log(archive, destination, processes=None, logarchive=None):
-    """Read only `shutdown.log` from a sysdiagnose archive, streaming, and,
+    """Read only the shutdown log from a sysdiagnose archive, streaming, and,
     when `processes` is given, the list of processes that were running when it
     was created (`ps.txt` at the top of the archive). When `logarchive` is
     given, the system log (`system_logs.logarchive`) is copied there too, for
@@ -510,15 +515,21 @@ def extract_shutdown_log(archive, destination, processes=None, logarchive=None):
     copied of the system log."""
     import tarfile
     found = False
+    kept = 0
     copied = {"status": "absent", "files": 0, "bytes": 0}
     with tarfile.open(archive, "r|gz") as tar:
         for member in tar:
             if not member.isfile():
                 continue
             name = member.name.replace("\\", "/")
-            if not found and name.endswith("/Extra/shutdown.log") and member.size <= SHUTDOWN_LOG_MAX_BYTES:
+            if SHUTDOWN_LOG_NAME.search(name) and kept < SHUTDOWN_LOG_MAX_BYTES:
+                # Every numbered log is kept, one after the other, within the
+                # limit: each reboot record ends its own block of processes.
                 source = tar.extractfile(member)
-                destination.write_bytes(source.read(SHUTDOWN_LOG_MAX_BYTES + 1)[:SHUTDOWN_LOG_MAX_BYTES])
+                data = source.read(SHUTDOWN_LOG_MAX_BYTES - kept)
+                with open(destination, "ab") as out:
+                    out.write(data if data.endswith(b"\n") or not data else data + b"\n")
+                kept += len(data) + 1
                 found = True
             elif processes is not None and not processes.exists() and name.count("/") == 1 \
                     and name.endswith("/ps.txt") and member.size <= PROCESS_LIST_MAX_BYTES:
@@ -537,8 +548,6 @@ def extract_shutdown_log(archive, destination, processes=None, logarchive=None):
                 copied["bytes"] += member.size
                 if copied["status"] == "absent":
                     copied["status"] = "completed"
-            elif logarchive is None and found and (processes is None or processes.exists()):
-                break
     return found, copied
 
 

@@ -13,6 +13,10 @@
   up for the shutdown log iOS 26 rewrites at every restart. Only which
   programs ran, from where and when is read, never the messages, and the log
   is deleted once read.
+- iPhone on iOS 27: the shutdown log, now named `shutdown.0.log` and with the
+  UUID of each program's binary after its path, is read again. Before, the
+  deep check found no shutdown log on iOS 27, and process names could not
+  have matched the indicators.
 - Severity follows the kind of evidence: file hashes, signing certificates
   and app identifiers are high. A spyware domain or address published years
   ago is now a point to review with its date, not a detection: it may belong

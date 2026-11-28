@@ -1,0 +1,53 @@
+After 1.04s, these clients are still here:
+		remaining client pid: 348 (/usr/libexec/diskarbitrationd/C26D20A7-B804-3174-B140-73254CFF051D)
+		remaining client pid: 347 (/System/Library/CoreServices/coreservicesd/1BC061AF-6617-384D-B809-6F6F2794C407)
+		remaining client pid: 291 (/System/Library/PrivateFrameworks/CloudSubscriptionFeatures.framework/featureaccessd/6BDE7D22-D813-3A41-B1B1-1AB13DBEC506)
+		remaining client pid: 265 (/System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd/4C708147-411B-31C7-AD92-634BB0B62460)
+		remaining client pid: 223 (/System/Library/PrivateFrameworks/GenerativeExperiencesRuntime.framework/generativeexperiencesd/6DDD8CD7-21FD-382E-8A67-7752A3904B7D)
+		remaining client pid: 144 (/System/Library/PrivateFrameworks/VoiceShortcuts.framework/Support/siriactionsd/DF7EB152-67C9-3042-8280-9129A261DCA2)
+		remaining client pid: 129 (/usr/libexec/powerexperienced/FD1B851E-E5C2-3720-B693-DDFE12EA5F65)
+		remaining client pid: 168 (/System/Library/PrivateFrameworks/AuthKit.framework/akd/7B9471E8-FF94-39C9-85A7-5AC1EBE8DD9A)
+		remaining client pid: 48 (/usr/libexec/configd/93C57D6A-7237-39F9-96A5-54E5545E0E01)
+		remaining client pid: 105 (/System/Library/Frameworks/CoreTelephony.framework/Support/CommCenter/C46AA514-F61C-33EC-9BC9-4390DFC385E3)
+		remaining client pid: 57 (/usr/libexec/remoted/45B145AB-CACC-36DD-B04B-3A1CDE8FEA1A)
+		remaining client pid: 0 (/kernel/99771081-F0A2-3AA5-A97F-3A3FCEE987C3)
+After 1.54s, these clients are still here:
+		remaining client pid: 348 (/usr/libexec/diskarbitrationd/C26D20A7-B804-3174-B140-73254CFF051D)
+		remaining client pid: 347 (/System/Library/CoreServices/coreservicesd/1BC061AF-6617-384D-B809-6F6F2794C407)
+		remaining client pid: 291 (/System/Library/PrivateFrameworks/CloudSubscriptionFeatures.framework/featureaccessd/6BDE7D22-D813-3A41-B1B1-1AB13DBEC506)
+		remaining client pid: 265 (/System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd/4C708147-411B-31C7-AD92-634BB0B62460)
+		remaining client pid: 223 (/System/Library/PrivateFrameworks/GenerativeExperiencesRuntime.framework/generativeexperiencesd/6DDD8CD7-21FD-382E-8A67-7752A3904B7D)
+		remaining client pid: 144 (/System/Library/PrivateFrameworks/VoiceShortcuts.framework/Support/siriactionsd/DF7EB152-67C9-3042-8280-9129A261DCA2)
+		remaining client pid: 129 (/usr/libexec/powerexperienced/FD1B851E-E5C2-3720-B693-DDFE12EA5F65)
+		remaining client pid: 168 (/System/Library/PrivateFrameworks/AuthKit.framework/akd/7B9471E8-FF94-39C9-85A7-5AC1EBE8DD9A)
+		remaining client pid: 48 (/usr/libexec/configd/93C57D6A-7237-39F9-96A5-54E5545E0E01)
+		remaining client pid: 105 (/System/Library/Frameworks/CoreTelephony.framework/Support/CommCenter/C46AA514-F61C-33EC-9BC9-4390DFC385E3)
+		remaining client pid: 57 (/usr/libexec/remoted/45B145AB-CACC-36DD-B04B-3A1CDE8FEA1A)
+		remaining client pid: 0 (/kernel/99771081-F0A2-3AA5-A97F-3A3FCEE987C3)
+After 2.04s, these clients are still here:
+		remaining client pid: 348 (/usr/libexec/diskarbitrationd/C26D20A7-B804-3174-B140-73254CFF051D)
+		remaining client pid: 347 (/System/Library/CoreServices/coreservicesd/1BC061AF-6617-384D-B809-6F6F2794C407)
+		remaining client pid: 291 (/System/Library/PrivateFrameworks/CloudSubscriptionFeatures.framework/featureaccessd/6BDE7D22-D813-3A41-B1B1-1AB13DBEC506)
+		remaining client pid: 265 (/System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd/4C708147-411B-31C7-AD92-634BB0B62460)
+		remaining client pid: 223 (/System/Library/PrivateFrameworks/GenerativeExperiencesRuntime.framework/generativeexperiencesd/6DDD8CD7-21FD-382E-8A67-7752A3904B7D)
+		remaining client pid: 144 (/System/Library/PrivateFrameworks/VoiceShortcuts.framework/Support/siriactionsd/DF7EB152-67C9-3042-8280-9129A261DCA2)
+		remaining client pid: 129 (/usr/libexec/powerexperienced/FD1B851E-E5C2-3720-B693-DDFE12EA5F65)
+		remaining client pid: 168 (/System/Library/PrivateFrameworks/AuthKit.framework/akd/7B9471E8-FF94-39C9-85A7-5AC1EBE8DD9A)
+		remaining client pid: 48 (/usr/libexec/configd/93C57D6A-7237-39F9-96A5-54E5545E0E01)
+		remaining client pid: 105 (/System/Library/Frameworks/CoreTelephony.framework/Support/CommCenter/C46AA514-F61C-33EC-9BC9-4390DFC385E3)
+		remaining client pid: 57 (/usr/libexec/remoted/45B145AB-CACC-36DD-B04B-3A1CDE8FEA1A)
+		remaining client pid: 0 (/kernel/99771081-F0A2-3AA5-A97F-3A3FCEE987C3)
+2.04s elapsed, cancelling firehose server.
+After 2.05s, these clients are still here:
+		remaining client pid: 0 (/kernel/99771081-F0A2-3AA5-A97F-3A3FCEE987C3)
+SIGTERM: [1794000000] All buffers flushed
+After 0.91s, these clients are still here:
+		remaining client pid: 242 (/System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd/4C708147-411B-31C7-AD92-634BB0B62460)
+		remaining client pid: 129 (/usr/libexec/powerexperienced/FD1B851E-E5C2-3720-B693-DDFE12EA5F65)
+		remaining client pid: 48 (/usr/libexec/configd/93C57D6A-7237-39F9-96A5-54E5545E0E01)
+		remaining client pid: 104 (/System/Library/Frameworks/CoreTelephony.framework/Support/CommCenter/C46AA514-F61C-33EC-9BC9-4390DFC385E3)
+		remaining client pid: 0 (/kernel/99771081-F0A2-3AA5-A97F-3A3FCEE987C3)
+0.91s elapsed, cancelling firehose server.
+After 0.92s, these clients are still here:
+		remaining client pid: 0 (/kernel/99771081-F0A2-3AA5-A97F-3A3FCEE987C3)
+SIGTERM: [1794100000] All buffers flushed

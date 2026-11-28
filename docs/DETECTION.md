@@ -84,9 +84,10 @@ proof of an infection, and no figure is a probability of infection.
   or months after an attack. Behaviour checks narrow the gap; they do not
   close it.
 - **What the phone does not keep.** A backup does not hold everything on an
-  iPhone, and an encrypted backup holds more than an unencrypted one. Since
-  iOS 26 the shutdown log is rewritten at every restart; the system log of
-  the deep check covers the days it keeps. Without root, an Android phone
+  iPhone, and an encrypted backup holds more than an unencrypted one. On
+  iOS 26 the shutdown log is rewritten at every restart (iOS 27 keeps
+  earlier restarts again, in `shutdown.0.log`); the system log of the deep
+  check covers the days it keeps. Without root, an Android phone
   shares only what `adb` and its bug report expose.
 - **A quiet phone.** The network check sees only the traffic of the minutes
   it watches.
@@ -100,17 +101,19 @@ prove that a phone is not being spied on, and the report says so.
 analyses the app runs, with the signed indicators the app ships
 (`agent/core/tests/corpus.rs`):
 
-- phones with known spyware, which must give the detections they list
-  (a Pegasus process in the shutdown log, a Predator domain, a stalkerware
-  app, stalkerware renamed but signed with its known certificate, a
-  BadBazaar look-alike installed from an APK file, Signal rebuilt by someone
-  else, a NoviSpy sample, a file Coruna drops, a connection to a spyware
-  server, a hidden app combining spyware powers);
+- phones with known spyware, which must give the detections they list (a
+  Pegasus process in the shutdown log, in the format of iOS 15 to 18 and in
+  that of iOS 27, a Predator domain, a stalkerware app, stalkerware renamed
+  but signed with its known certificate, a BadBazaar look-alike installed
+  from an APK file, Signal rebuilt by someone else, a NoviSpy sample, a file
+  Coruna drops, a connection to a spyware server, a hidden app combining
+  spyware powers);
 - ordinary phones, which must give no finding beyond the ones they list (the
-  kernel's line in the shutdown log, the companies' own domains, manufacturer
-  apps on Samsung and Xiaomi phones, Signal installed from its website, a
-  security app's block list, a Pegasus domain published in 2018 as a review
-  point, phones up to date and behind on security updates).
+  kernel's line in the shutdown log, two restarts recorded by a real iPhone
+  on iOS 27, the companies' own domains, manufacturer apps on Samsung and
+  Xiaomi phones, Signal installed from its website, a security app's block
+  list, a Pegasus domain published in 2018 as a review point, phones up to
+  date and behind on security updates).
 
 Every false alarm we correct becomes a case, so it cannot come back. The
 corpus is synthetic: it shows that the analysis handles these situations, not

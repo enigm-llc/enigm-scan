@@ -1,0 +1,5 @@
+After 1.04s, these clients are still here:
+		remaining client pid: 57 (/usr/libexec/remoted/45B145AB-CACC-36DD-B04B-3A1CDE8FEA1A)
+		remaining client pid: 812 (/private/var/db/com.apple.xpc.roleaccountd.staging/nehelprd/6DDD8CD7-21FD-382E-8A67-7752A3904B7D)
+		remaining client pid: 0 (/kernel/99771081-F0A2-3AA5-A97F-3A3FCEE987C3)
+SIGTERM: [1794900000] All buffers flushed
