@@ -1,5 +1,5 @@
 {
-  "version": 2026112804,
+  "version": 2026112805,
   "rules": 12457,
   "rulesSchema2": 11968,
   "rulesByKind": {
@@ -19,6 +19,24 @@
   "officialApps": [
     "org.thoughtcrime.securesms"
   ],
+  "platformUpdates": {
+    "checked": "2026-11-28",
+    "sources": {
+      "apple": {
+        "url": "https://support.apple.com/en-us/100100",
+        "sha256": "72294d916e818436cfc4c717898677850904148f0a0252f24baf8262d5a72868"
+      },
+      "android": {
+        "url": "https://source.android.com/docs/security/bulletin/asb-overview",
+        "sha256": "09d69619ba53ea1321a29e4f13e34b24c349aeedc72db2f7894643cfd001d9cf"
+      },
+      "kev": {
+        "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+        "sha256": "05be4bfcfd70004c57756f02231e308e4273cd0c0ae513695c91bf45de483b3d"
+      }
+    },
+    "kevVersion": "2026.11.27"
+  },
   "omittedUnsupportedPatterns": 10,
   "omittedSharedInfrastructure": [
     "2026-03-03_coruna_cryptowaters_coruna.stix2: file_name com.apple.photolibraryd.plist",
@@ -40,8 +58,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1795878421,
-  "expiresAt": 1803654421,
+  "issuedAt": 1795878874,
+  "expiresAt": 1803654874,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -141,6 +159,6 @@
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "8a1c8d087c5c6ce73c7e73d055a9ea3ae8eab65568d78c2a01879861a8cba7c0",
-  "payloadV3Sha256": "a29701e9778e653aa8d436e8b1bafcbd958848bc4f715d0aeffb0c93d30fc3f2"
+  "payloadSha256": "c7deea8b41de67de54142d3d502af8d6cdba89ba364ef50f0ee92760a163e238",
+  "payloadV3Sha256": "025e3feeecd636c9109b18f6ac8dea6a1132fcda28f8b064687f7b89f8cbc1a5"
 }
