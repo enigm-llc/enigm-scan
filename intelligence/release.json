@@ -1,7 +1,7 @@
 {
-  "version": 2026112803,
-  "rules": 12458,
-  "rulesSchema2": 11969,
+  "version": 2026112804,
+  "rules": 12457,
+  "rulesSchema2": 11968,
   "rulesByKind": {
     "android_property": 3,
     "app_cert_sha1": 486,
@@ -10,7 +10,7 @@
     "configuration_profile_id": 1,
     "domain": 6924,
     "email": 65,
-    "file_name": 15,
+    "file_name": 14,
     "file_path": 49,
     "ip": 114,
     "process_name": 83,
@@ -21,6 +21,7 @@
   ],
   "omittedUnsupportedPatterns": 10,
   "omittedSharedInfrastructure": [
+    "2026-03-03_coruna_cryptowaters_coruna.stix2: file_name com.apple.photolibraryd.plist",
     "2026-05-26_btmob_btmob.stix2: ip 104.21.64.137",
     "2026-05-26_btmob_btmob.stix2: ip 142.251.183.138",
     "2026-05-26_btmob_btmob.stix2: ip 74.125.132.95",
@@ -39,8 +40,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1795878228,
-  "expiresAt": 1803654228,
+  "issuedAt": 1795878421,
+  "expiresAt": 1803654421,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -140,6 +141,6 @@
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "07f06d3f28e5643d71730dc60e53b212e411e965f836e648cda0a4d09485f0e9",
-  "payloadV3Sha256": "310418721e302b94c7fb156527ea0175482d8a5497717d8747ab188c6ca72d4f"
+  "payloadSha256": "8a1c8d087c5c6ce73c7e73d055a9ea3ae8eab65568d78c2a01879861a8cba7c0",
+  "payloadV3Sha256": "a29701e9778e653aa8d436e8b1bafcbd958848bc4f715d0aeffb0c93d30fc3f2"
 }
