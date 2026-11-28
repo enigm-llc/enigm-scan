@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from "react";
+import { clock } from "../shared/clock";
 import {
   FolderOpen,
   KeyRound,
@@ -229,10 +230,7 @@ export function ScanProgress({
   // A labelled waiting time (never presented as progress).
   const waitText = (left: number) => {
     const seconds = Math.max(0, Math.ceil(left));
-    return a.waitLeft.replace(
-      "{t}",
-      `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`,
-    );
+    return a.waitLeft.replace("{t}", clock(seconds));
   };
   const percent =
     status.phase === "acquiring" && sample?.percent !== undefined
