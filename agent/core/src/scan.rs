@@ -82,10 +82,14 @@ impl<'a> Matches<'a> {
         if let Some(family) = rule.family() {
             evidence.push_str(&format!(" — {family}"));
         }
+        let evidence_class = rule.evidence(self.rules.issued_at());
         let (category, severity, recommendation) = if monitoring {
             ("known_monitoring_app".to_string(), "low", "If you did not install this app or agree to be monitored, someone may be following your location or messages: seek help from a support organisation before removing it.")
+        } else if evidence_class == crate::rules::Evidence::Historical {
+            // Old infrastructure: shown as a point to review with its date.
+            (format!("historical_{:?}_indicator", rule.kind).to_lowercase(), "low", "Check when this was seen. If it is recent and you do not recognise it, have the phone reviewed by an expert; an old visit to an address that has since changed hands is not a sign of infection.")
         } else {
-            (format!("known_{:?}_indicator", rule.kind).to_lowercase(), "medium", "Preserve the report and consult a qualified incident responder before modifying the device.")
+            (format!("known_{:?}_indicator", rule.kind).to_lowercase(), evidence_class.severity(), "Preserve the report and consult a qualified incident responder before modifying the device.")
         };
         report.findings.push(Finding {
             id,

@@ -4,7 +4,8 @@ type Finding = ScanReport["findings"][number];
 
 /**
  * Review points are heuristics: settings, links or apps worth checking that
- * match no signed spyware or stalkerware indicator, and known monitoring apps
+ * match no signed spyware or stalkerware indicator, domains and addresses of
+ * spyware published years ago (`historical_*`), and known monitoring apps
  * (watchware: parental control, location sharing) that are often installed
  * knowingly. The rest are detections: signed indicator matches and
  * behavioural detections (`enigm.behavior.*`, an app combining concealment
@@ -13,6 +14,8 @@ type Finding = ScanReport["findings"][number];
  */
 export function isReviewPoint(finding: Finding) {
   return (
+    // An indicator published years ago (its domain may have changed hands).
+    finding.category.startsWith("historical_") ||
     finding.rule.startsWith("mvt.heuristic.") ||
     finding.rule.startsWith("enigm.heuristic.") ||
     finding.rule.startsWith("watchware.") ||

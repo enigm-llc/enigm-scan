@@ -692,18 +692,27 @@ fn parse_alerts_with_rules(
                 "file_names" => Kind::FileName,
                 "file_paths" => Kind::FilePath,
                 "app_ids" => Kind::AppId,
+                // MVT keeps SHA-1 and SHA-256 certificates in one list.
+                "app_cert_hashes" if value.len() == 40 => Kind::AppCertSha1,
                 "app_cert_hashes" => Kind::AppCertSha256,
                 "ios_profile_ids" => Kind::ConfigurationProfileId,
+                "android_property_names" => Kind::AndroidProperty,
                 _ => return None,
             };
-            rules
-                .matches(kind, value)
-                .first()
-                .map(|rule| (rule.id.clone(), rule.family().map(str::to_owned)))
+            rules.matches(kind, value).first().map(|rule| {
+                (
+                    rule.id.clone(),
+                    rule.family().map(str::to_owned),
+                    rule.confidence(rules.issued_at()),
+                    rule.evidence(rules.issued_at()),
+                )
+            })
         });
-        let (matched_rule, family) = match matched_rule {
-            Some((rule, family)) => (Some(rule), family),
-            None => (None, None),
+        let (matched_rule, family, rule_confidence, evidence_class) = match matched_rule {
+            Some((rule, family, confidence, class)) => {
+                (Some(rule), family, confidence, Some(class))
+            }
+            None => (None, None, "low", None),
         };
         // The finding ID stays derived from MVT's own alert text.
         let evidence = match &family {
@@ -738,10 +747,18 @@ fn parse_alerts_with_rules(
         // Only an alert tied to a signed indicator is a detection. MVT's
         // heuristics (unusual settings, sideloaded or rooting apps…) are
         // review points under `mvt.heuristic.*` with low confidence.
+        let historical = evidence_class == Some(enigm_scan_core::rules::Evidence::Historical);
         let (rule, confidence, limitation, recommendation) = match matched_rule {
+            // Old infrastructure: a point to review with its date.
+            Some(rule) if historical => (
+                rule,
+                rule_confidence,
+                "MVT alert matching a domain or address published years ago: it may belong to someone else today. A match in old messages or history still points to that time.",
+                "Check when this was seen. If it is recent and you do not recognise it, have the phone reviewed by an expert; an old visit to an address that has since changed hands is not a sign of infection.",
+            ),
             Some(rule) => (
                 rule,
-                "medium",
+                rule_confidence,
                 "MVT alert matching a signed indicator, reproduced with its original severity. A match does not independently confirm infection; missing or timezone-ambiguous event timestamps are omitted.",
                 "Preserve the evidence and obtain expert review before taking destructive action.",
             ),
@@ -754,10 +771,14 @@ fn parse_alerts_with_rules(
         };
         findings.push(Finding {
             id: format!("mvt.{hash}"),
-            category: bounded(&format!("MVT {}", a.module), 200),
+            category: if historical {
+                "historical_indicator".into()
+            } else {
+                bounded(&format!("MVT {}", a.module), 200)
+            },
             source: "https://github.com/mvt-project/mvt".into(),
             evidence,
-            severity,
+            severity: if historical { "low".into() } else { severity },
             confidence: confidence.into(),
             timestamp,
             rule,
@@ -886,6 +907,47 @@ mod tests {
         assert_eq!(f[0].confidence, "low");
         assert!(f[0].rule.starts_with("mvt.heuristic."));
         assert!(f[0].timestamp.is_some())
+    }
+    #[test]
+    fn mvt_matches_of_old_domains_are_review_points_and_exact_traces_stay_high() {
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
+        let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
+        let release: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
+        let rules =
+            VerifiedRules::verify(bytes, key, release["issuedAt"].as_i64().unwrap(), 1).unwrap();
+        // Amnesty published this Pegasus domain in 2018.
+        let old = rules.matches(Kind::Domain, "blcheck.utensils.pro")[0]
+            .value
+            .clone();
+        let hash = rules
+            .rules()
+            .iter()
+            .find(|r| r.kind == Kind::Sha256 && !r.watchware())
+            .unwrap()
+            .value
+            .clone();
+        let alert = serde_json::json!([
+            {"level":"HIGH","module":"safari_history","message":"m1","event":{},
+             "matched_indicator":{"type":"domains","value":old}},
+            {"level":"HIGH","module":"files","message":"m2","event":{},
+             "matched_indicator":{"type":"files_sha256","value":hash}}
+        ]);
+        let findings = parse_alerts_with_rules(
+            &serde_json::to_vec(&alert).unwrap(),
+            "2026.10.12",
+            rules.version(),
+            Some(&rules),
+            None,
+            &mut Routine::default(),
+        )
+        .unwrap();
+        assert_eq!(findings[0].category, "historical_indicator");
+        assert_eq!(findings[0].severity, "low");
+        assert_eq!(findings[0].confidence, "low");
+        assert_eq!(findings[1].category, "MVT files");
+        assert_eq!(findings[1].severity, "high");
+        assert_eq!(findings[1].confidence, "high");
     }
     #[test]
     fn only_verified_indicator_identity_can_link_forensic_and_network_findings() {

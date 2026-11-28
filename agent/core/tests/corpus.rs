@@ -14,7 +14,8 @@
 //! of the case, so a file missing from a checkout fails instead of making the
 //! case pass with nothing to analyse), `expect` (findings
 //! that must appear) and `allow` (findings that may appear). Each entry is
-//! `rule prefix` or `rule prefix | text in the evidence`. Any finding not
+//! `rule prefix` or `rule prefix | text in the evidence`, or `category:` and
+//! a category prefix instead of the rule prefix. Any finding not
 //! matched by `expect` or `allow` fails the case.
 use enigm_scan_core::{
     android, extractions, ios_diagnostics, model::Report, rules::VerifiedRules, scan,
@@ -53,7 +54,12 @@ impl Pattern {
         }
     }
     fn matches(&self, finding: &enigm_scan_core::model::Finding) -> bool {
-        finding.rule.starts_with(&self.rule)
+        // `category:<prefix>` matches the finding's category instead of its rule.
+        let subject = match self.rule.strip_prefix("category:") {
+            Some(category) => finding.category.starts_with(category),
+            None => finding.rule.starts_with(&self.rule),
+        };
+        subject
             && self
                 .evidence
                 .as_ref()

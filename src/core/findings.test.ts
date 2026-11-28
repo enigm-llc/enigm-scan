@@ -58,9 +58,33 @@ test("behavioural spyware detections count as detections, monitoring apps and li
   expect(isReviewPoint(finding("watchware.x", "MVT packages"))).toBe(true);
 });
 
+test("spyware domains and addresses published years ago are review points, recent ones and exact traces detections", () => {
+  const rule = "mvt.0027bdf5-8824-4221-95b1-4f0609944b13";
+  expect(isReviewPoint(finding(rule, "historical_domain_indicator"))).toBe(
+    true,
+  );
+  expect(isReviewPoint(finding(rule, "historical_indicator"))).toBe(true);
+  expect(isReviewPoint(finding(rule, "known_domain_indicator"))).toBe(false);
+  expect(isReviewPoint(finding(rule, "known_sha256_indicator"))).toBe(false);
+  expect(
+    isReviewPoint(
+      finding(
+        "enigm.behavior.android_repackaged_app",
+        "android_repackaged_app",
+      ),
+    ),
+  ).toBe(false);
+});
+
 test("new categories have readable names in every language", () => {
   for (const category of [
     "known_monitoring_app",
+    "historical_domain_indicator",
+    "historical_ip_indicator",
+    "historical_indicator",
+    "android_repackaged_app",
+    "known_appcertsha1_indicator",
+    "known_androidproperty_indicator",
     "android_spyware_behavior",
     "android_surveillance_capabilities",
     "android_system_integrity",

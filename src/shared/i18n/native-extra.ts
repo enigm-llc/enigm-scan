@@ -18,6 +18,28 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^Check when this was seen\. If it is recent and you do not recognise it, have the phone reviewed by an expert; an old visit to an address that has since changed hands is not a sign of infection\.$/,
+    t(
+      "Mira cuándo se vio. Si es reciente y no lo reconoces, pide a un experto que revise el móvil; una visita antigua a una dirección que desde entonces ha cambiado de manos no es señal de infección.",
+      "Check when this was seen. If it is recent and you do not recognise it, have the phone reviewed by an expert; an old visit to an address that has since changed hands is not a sign of infection.",
+      "Regardez quand cela a été vu. Si c’est récent et que vous ne le reconnaissez pas, faites examiner le téléphone par un expert ; une ancienne visite d’une adresse qui a depuis changé de mains n’est pas un signe d’infection.",
+      "Prüfen Sie, wann das gesehen wurde. Ist es neu und erkennen Sie es nicht, lassen Sie das Telefon von einer Fachperson prüfen; ein alter Besuch einer Adresse, die seither den Besitzer gewechselt hat, ist kein Zeichen einer Infektion.",
+      "Controlla quando è stato visto. Se è recente e non lo riconosci, fai esaminare il telefono da un esperto; una vecchia visita a un indirizzo che da allora ha cambiato proprietario non è un segno di infezione.",
+      "Veja quando foi visto. Se for recente e não o reconhecer, peça a um especialista que reveja o telemóvel; uma visita antiga a um endereço que entretanto mudou de mãos não é sinal de infeção.",
+    ),
+  ],
+  [
+    /^MVT alert matching a domain or address published years ago: it may belong to someone else today\. A match in old messages or history still points to that time\.$/,
+    t(
+      "Alerta de MVT sobre un dominio o una dirección publicados hace años: hoy puede pertenecer a otra persona. Una coincidencia en mensajes o historial antiguos sigue apuntando a aquella época.",
+      "MVT alert about a domain or address published years ago: it may belong to someone else today. A match in old messages or history still points to that time.",
+      "Alerte MVT sur un domaine ou une adresse publiés il y a des années : ils peuvent appartenir à quelqu’un d’autre aujourd’hui. Une correspondance dans d’anciens messages ou un ancien historique renvoie toujours à cette époque.",
+      "MVT-Warnung zu einer vor Jahren veröffentlichten Domain oder Adresse: Sie kann heute jemand anderem gehören. Ein Treffer in alten Nachrichten oder im alten Verlauf verweist weiterhin auf diese Zeit.",
+      "Avviso di MVT su un dominio o un indirizzo pubblicati anni fa: oggi può appartenere a qualcun altro. Una corrispondenza in messaggi o cronologia vecchi rimanda comunque a quel periodo.",
+      "Alerta do MVT sobre um domínio ou endereço publicados há anos: hoje pode pertencer a outra pessoa. Uma correspondência em mensagens ou histórico antigos continua a apontar para essa época.",
+    ),
+  ],
+  [
     /^(.+) publishes the certificates that sign its app \((\S+), checked (\S+)\)\. A copy signed with another certificate was rebuilt by someone else; it may be a modified client the person installed knowingly, or spyware disguised as the app\.$/,
     t(
       "{0} publica los certificados que firman su app ({1}, comprobado el {2}). Una copia firmada con otro certificado la ha recompilado otra persona: puede ser un cliente modificado instalado a sabiendas o spyware disfrazado de esa app.",

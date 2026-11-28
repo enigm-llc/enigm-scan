@@ -121,6 +121,22 @@ impl Rule {
             },
         }
     }
+    /// What a match with this rule shows about the phone today.
+    pub fn evidence(&self, at: i64) -> Evidence {
+        match self.kind {
+            Kind::Sha256
+            | Kind::AppCertSha256
+            | Kind::AppCertSha1
+            | Kind::AppId
+            | Kind::ConfigurationProfileId
+            | Kind::FilePath => Evidence::Specific,
+            Kind::ProcessName | Kind::FileName | Kind::Email | Kind::AndroidProperty => {
+                Evidence::Named
+            }
+            Kind::Domain | Kind::Ip if self.confidence(at) == "low" => Evidence::Historical,
+            Kind::Domain | Kind::Ip => Evidence::Network,
+        }
+    }
     /// Threat family recorded by the compiler after the publication date
     /// (`2026-10-20, mSpy (stalkerware)`), when the source names one.
     pub fn family(&self) -> Option<&str> {
@@ -128,6 +144,32 @@ impl Rule {
             .split_once(", ")
             .map(|(_, family)| family)
             .filter(|f| !f.is_empty())
+    }
+}
+/// Classes of evidence an indicator match gives, strongest first. A class
+/// sets the severity and whether the match is a detection or a review point;
+/// it is not a probability of infection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Evidence {
+    /// A file hash, signing certificate, app or profile identifier or file
+    /// path published for spyware: exact traces that do not change hands.
+    Specific,
+    /// A process, file name, email address or system property name: specific
+    /// to the spyware but also a name another program could use.
+    Named,
+    /// A domain or address of recent published infrastructure.
+    Network,
+    /// A domain or address published long ago: it may belong to someone else
+    /// today. A review point with its date, not a detection.
+    Historical,
+}
+impl Evidence {
+    pub fn severity(self) -> &'static str {
+        match self {
+            Evidence::Specific => "high",
+            Evidence::Named | Evidence::Network => "medium",
+            Evidence::Historical => "low",
+        }
     }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]

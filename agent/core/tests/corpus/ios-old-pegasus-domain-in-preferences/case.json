@@ -1,0 +1,13 @@
+{
+  "device": "ios",
+  "about": "A Pegasus domain Amnesty published in 2018 is a point to review with its date, not a detection. Its parent domain, published again in Amnesty's 2021 investigation, is five years old and still a detection until it passes five years.",
+  "inputs": [
+    "evidence/Library/Preferences/com.example.news.plist"
+  ],
+  "expect": [
+    "category:historical_domain_indicator | Pegasus"
+  ],
+  "allow": [
+    "category:known_domain_indicator | subdomain of utensils.pro"
+  ]
+}
