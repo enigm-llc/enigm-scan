@@ -266,12 +266,14 @@ for (const source of sources) {
     if (obj.valid_until)
       expiry = Math.min(expiry, Math.floor(Date.parse(obj.valid_until) / 1000));
     // Some sources stamp every indicator with the day the file was
-    // generated (`"undated": true` in manifest.json): that is not when the
-    // indicator was published, and it would make old domains look recent.
-    const date =
-      !source.undated && /^\d{4}-\d{2}-\d{2}/.test(obj.created ?? "")
-        ? obj.created.slice(0, 10)
-        : "date unavailable";
+    // generated, which is not when it was published and would make old
+    // domains look recent. manifest.json then gives the investigation's own
+    // date (`"published"`) or, when there is none, `"undated": true`.
+    let date = "date unavailable";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(source.published ?? ""))
+      date = source.published;
+    else if (!source.undated && /^\d{4}-\d{2}-\d{2}/.test(obj.created ?? ""))
+      date = obj.created.slice(0, 10);
     rules.push({
       id,
       kind,

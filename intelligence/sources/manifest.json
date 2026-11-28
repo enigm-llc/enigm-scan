@@ -87,7 +87,8 @@
     "file": "amnesty_2021-07-18_nso_pegasus.stix2",
     "url": "https://raw.githubusercontent.com/AmnestyTech/investigations/3d8f248a0d015f183724ae7d096a5c46a8bb5fc7/2021-07-18_nso/pegasus.stix2",
     "commit": "3d8f248a0d015f183724ae7d096a5c46a8bb5fc7",
-    "sha256": "df1bcaa78abc7b85781b1ebc2daa3cc225371e2024d9ef96e84f80f927256586"
+    "sha256": "df1bcaa78abc7b85781b1ebc2daa3cc225371e2024d9ef96e84f80f927256586",
+    "published": "2021-07-18"
   },
   {
     "file": "echap_stalkerware.stix2",

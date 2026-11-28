@@ -34,10 +34,12 @@ listed with its SHA-256 in `sources/manifest.json`:
   converted by `scripts/intel/emerging-threats.mjs`, which keeps only spyware
   families, whole domains and rules under ET's BSD licence.
 
-Echap's files carry the day they were generated rather than the day each
-indicator was published (`"undated": true` in `sources/manifest.json`), so
-their date is recorded as unavailable and their domains are not treated as
-recent.
+Two sources stamp every indicator with the day their file was generated
+rather than the day it was published, which would make old domains look
+recent. `sources/manifest.json` corrects them: Amnesty's 2021 Pegasus
+indicators take the date of the investigation, 18 July 2021
+(`"published"`; a few added in later updates may be newer), and Echap's,
+which carry no publication dates, are recorded as undated (`"undated"`).
 
 Each source keeps its license and attribution next to it (see
 [THIRD-PARTY-LICENSES.txt](../THIRD-PARTY-LICENSES.txt)).
