@@ -493,9 +493,8 @@ pub fn android_inventory(
         .collect();
     let mut hashed = 0;
     for chunk in paths.chunks(40) {
-        let quoted: Vec<String> = chunk.iter().map(|p| format!("'{p}'")).collect();
-        // `; true`: an unreadable APK must not discard the hashes that were produced.
-        let command = format!("sha256sum {} 2>/dev/null; true", quoted.join(" "));
+        let chunk: Vec<&str> = chunk.iter().map(String::as_str).collect();
+        let command = android::hash_command(&chunk);
         if let Some(text) = shell(&command, 300) {
             hashed += android::apply_hashes(&mut inventory.packages, &text);
         }

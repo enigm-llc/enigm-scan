@@ -1155,6 +1155,17 @@ export const FRAGMENTS: Array<[string, T]> = [
     ),
   ],
   [
+    "recorded the screen while not on screen",
+    t(
+      "grabó la pantalla sin estar en primer plano",
+      "recorded the screen while not on screen",
+      "a enregistré l’écran hors écran",
+      "zeichnete im Hintergrund den Bildschirm auf",
+      "ha registrato lo schermo fuori dallo schermo",
+      "gravou o ecrã sem estar no ecrã",
+    ),
+  ],
+  [
     "used the camera while not on screen",
     t(
       "usó la cámara sin estar en pantalla",

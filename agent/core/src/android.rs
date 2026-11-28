@@ -42,6 +42,9 @@ pub struct Package {
     pub cert_sha256: Vec<String>,
     #[serde(default)]
     pub cert_sha1: Vec<String>,
+    /// SHA-256 of the app's other APKs (split APKs), when it has any.
+    #[serde(default)]
+    pub split_sha256: Vec<String>,
 }
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -284,12 +287,43 @@ pub fn apply_hashes(packages: &mut [Package], text: &str) -> usize {
         if hash.len() != 64 || !hash.bytes().all(|c| c.is_ascii_hexdigit()) {
             continue;
         }
-        for package in packages.iter_mut().filter(|p| p.path == path) {
-            package.sha256 = Some(hash.to_ascii_lowercase());
-            applied += 1;
+        let hash = hash.to_ascii_lowercase();
+        for package in packages.iter_mut() {
+            if package.path == path {
+                package.sha256 = Some(hash.clone());
+                applied += 1;
+            } else if split_of(&package.path, path) && !package.split_sha256.contains(&hash) {
+                // An app delivered in several APKs (split APKs) keeps the
+                // other parts next to base.apk, in the same folder.
+                package.split_sha256.push(hash.clone());
+            }
         }
     }
     applied
+}
+/// `part` is another APK in the folder of `base`: a split of the same app.
+fn split_of(base: &str, part: &str) -> bool {
+    match (base.rsplit_once('/'), part.rsplit_once('/')) {
+        (Some((dir, _)), Some((part_dir, name))) => {
+            dir == part_dir && name.ends_with(".apk") && base != part
+        }
+        _ => false,
+    }
+}
+/// The shell command that hashes every APK of these apps: base.apk by its
+/// exact path (so it is hashed even where the folder cannot be listed) and
+/// the split APKs Android stores next to it as `split_*.apk`. Paths come
+/// from `pm` and pass `hashable`.
+pub fn hash_command(paths: &[&str]) -> String {
+    let globs: Vec<String> = paths
+        .iter()
+        .filter_map(|p| {
+            p.rsplit_once('/')
+                .map(|(dir, _)| format!("'{p}' '{dir}'/split_*.apk"))
+        })
+        .collect();
+    // `; true`: an unreadable APK must not discard the hashes that were produced.
+    format!("sha256sum {} 2>/dev/null; true", globs.join(" "))
 }
 fn public(ip: IpAddr) -> bool {
     match ip {
@@ -519,6 +553,15 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
                 Kind::Sha256,
                 hash,
                 &format!("APK of {}", package.id),
+                None,
+            );
+        }
+        for hash in &package.split_sha256 {
+            matches.inspect(
+                report,
+                Kind::Sha256,
+                hash,
+                &format!("APK of {} (split part)", package.id),
                 None,
             );
         }
@@ -861,6 +904,29 @@ UID tag stats:\n\
         );
         assert_eq!(n, 1);
         assert_eq!(p[0].sha256.as_deref(), Some(&*"ab".repeat(32)));
+    }
+    #[test]
+    fn hashes_every_apk_of_an_app_and_keeps_split_parts_apart() {
+        let mut p = parse_packages(
+            "package:/data/app/~~a==/com.a-b==/base.apk=com.a  installer=null uid:1\n\
+             package:/data/app/~~c==/com.c-d==/base.apk=com.c  installer=null uid:2\n",
+        );
+        assert_eq!(
+            hash_command(&[&p[0].path]),
+            "sha256sum '/data/app/~~a==/com.a-b==/base.apk' '/data/app/~~a==/com.a-b=='/split_*.apk 2>/dev/null; true"
+        );
+        let n = apply_hashes(
+            &mut p,
+            &format!(
+                "{}  /data/app/~~a==/com.a-b==/base.apk\n{}  /data/app/~~a==/com.a-b==/split_config.arm64_v8a.apk\n{}  /data/app/~~c==/com.c-d==/base.apk\n",
+                "aa".repeat(32),
+                "bb".repeat(32),
+                "cc".repeat(32)
+            ),
+        );
+        assert_eq!(n, 2);
+        assert_eq!(p[0].split_sha256, vec!["bb".repeat(32)]);
+        assert!(p[1].split_sha256.is_empty());
     }
     #[test]
     fn parses_public_remote_addresses_from_proc_net() {

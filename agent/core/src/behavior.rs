@@ -52,8 +52,17 @@ pub const SENSITIVE_PERMISSIONS: &[(&str, &str)] = &[
     ("READ_CONTACTS", "contacts"),
 ];
 /// Operations queried with `dumpsys appops --op`: microphone, camera and
-/// location, the three things stalkerware follows while out of sight.
-pub const WATCHED_OPS: &[&str] = &["RECORD_AUDIO", "CAMERA", "FINE_LOCATION", "COARSE_LOCATION"];
+/// location, the three things stalkerware follows while out of sight, the
+/// screen being recorded, and drawing over other apps (how spyware shows fake
+/// screens or hides what it does).
+pub const WATCHED_OPS: &[&str] = &[
+    "RECORD_AUDIO",
+    "CAMERA",
+    "FINE_LOCATION",
+    "COARSE_LOCATION",
+    "PROJECT_MEDIA",
+    "SYSTEM_ALERT_WINDOW",
+];
 /// Window in which an access counts as recent.
 const RECENT: u64 = 14 * 86400;
 
@@ -632,23 +641,42 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
             .state
             .as_deref()
             .is_some_and(|s| !["top", "pers"].contains(&s));
+        // Drawing over other apps is shown on screen by definition: a recent
+        // use is a capability, not out-of-sight use. Ordinary chat bubbles
+        // and screen dimmers use it too, so it only adds to other signs.
+        if op.op == "SYSTEM_ALERT_WINDOW" {
+            if op.seconds_ago <= RECENT {
+                p.capabilities.insert("drawing over other apps");
+            }
+            continue;
+        }
         if off_screen && op.seconds_ago <= RECENT {
             let what = match op.op.as_str() {
                 "CAMERA" => "the camera",
                 "RECORD_AUDIO" => "the microphone",
+                "PROJECT_MEDIA" => "screen recording",
                 _ => "location",
             };
             let seconds = latest.entry(what).or_insert(op.seconds_ago);
             *seconds = (*seconds).min(op.seconds_ago);
         }
     }
-    p.background_recording =
-        latest.contains_key("the microphone") || latest.contains_key("the camera");
+    p.background_recording = latest.contains_key("the microphone")
+        || latest.contains_key("the camera")
+        || latest.contains_key("screen recording");
     p.background_location = latest.contains_key("location");
-    for what in ["the microphone", "the camera", "location"] {
+    for what in [
+        "the microphone",
+        "the camera",
+        "screen recording",
+        "location",
+    ] {
         if let Some(seconds) = latest.get(what) {
-            p.background_use
-                .push(format!("used {what} while not on screen {}", ago(*seconds)));
+            p.background_use.push(if what == "screen recording" {
+                format!("recorded the screen while not on screen {}", ago(*seconds))
+            } else {
+                format!("used {what} while not on screen {}", ago(*seconds))
+            });
         }
     }
     p
@@ -1105,6 +1133,42 @@ mod tests {
         }
     }
 
+    #[test]
+    fn recording_the_screen_out_of_sight_weighs_and_overlays_only_add_to_other_signs() {
+        let op = |package: &str, op: &str, state: &str| AppOp {
+            package: package.into(),
+            op: op.into(),
+            seconds_ago: 3600,
+            state: Some(state.into()),
+        };
+        // Hidden, from an APK, recording the screen while not on screen.
+        let mut inv = inventory(vec![package(
+            "com.system.sync.helper",
+            None,
+            &["RECORD_AUDIO"],
+        )]);
+        inv.app_ops = vec![op("com.system.sync.helper", "PROJECT_MEDIA", "fgsvc")];
+        let mut report = Report::new("android", 1);
+        analyze(&inv, &mut report);
+        assert_eq!(
+            report.findings[0].rule,
+            "enigm.behavior.android_spyware_profile"
+        );
+        assert!(report.findings[0]
+            .evidence
+            .contains("recorded the screen while not on screen 1 h ago"));
+        // A chat app from the store drawing bubbles over other apps: nothing.
+        let mut inv = inventory(vec![package(
+            "com.example.chat",
+            Some("com.android.vending"),
+            &["RECORD_AUDIO", "CAMERA"],
+        )]);
+        inv.launchable = Some(vec!["com.example.chat".into()]);
+        inv.app_ops = vec![op("com.example.chat", "SYSTEM_ALERT_WINDOW", "top")];
+        let mut report = Report::new("android", 1);
+        analyze(&inv, &mut report);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
     #[test]
     fn hidden_sideloaded_app_with_special_access_is_spyware_behaviour() {
         let mut inv = inventory(vec![
