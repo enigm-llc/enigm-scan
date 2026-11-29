@@ -1400,6 +1400,28 @@ function apply(rule: Rule, match: RegExpMatchArray, language: Language) {
   return fmt(rule[1][language], values);
 }
 
+/** An MVT module's coverage (`Extraction: …; indicator matching: …`), and
+ *  why it was skipped when the copy held nothing for it to read. */
+function mvtCoverage(id: string, detail: string, language: Language) {
+  const match = /^Extraction: (\w+); indicator matching: (\w+)\./.exec(detail);
+  if (match) {
+    const state = (s: string) => STATE[s]?.[language] ?? s;
+    return (
+      fmt(
+        t(
+          "Extracción: {0}. Comparación con indicadores: {1}.",
+          "Extraction: {0}. Indicator matching: {1}.",
+          "Extraction : {0}. Comparaison aux indicateurs : {1}.",
+          "Extraktion: {0}. Indikatorabgleich: {1}.",
+          "Estrazione: {0}. Confronto con gli indicatori: {1}.",
+          "Extração: {0}. Comparação com indicadores: {1}.",
+        )[language],
+        [state(match[1]), state(match[2])],
+      ) + (match[1] === "skipped" ? skippedBecause(id, language) : "")
+    );
+  }
+  return null;
+}
 export function checkDetail(id: string, detail: string, language: Language) {
   if (id === "android_network_settings") {
     const parts = DNS.map((rule) => {
@@ -1409,25 +1431,8 @@ export function checkDetail(id: string, detail: string, language: Language) {
     return parts.length ? parts.join(" ") : detail;
   }
   if (id.startsWith("mvt_") && !NAMES[id]) {
-    const match = /^Extraction: (\w+); indicator matching: (\w+)\./.exec(
-      detail,
-    );
-    if (match) {
-      const state = (s: string) => STATE[s]?.[language] ?? s;
-      return (
-        fmt(
-          t(
-            "Extracción: {0}. Comparación con indicadores: {1}.",
-            "Extraction: {0}. Indicator matching: {1}.",
-            "Extraction : {0}. Comparaison aux indicateurs : {1}.",
-            "Extraktion: {0}. Indikatorabgleich: {1}.",
-            "Estrazione: {0}. Confronto con gli indicatori: {1}.",
-            "Extração: {0}. Comparação com indicadores: {1}.",
-          )[language],
-          [state(match[1]), state(match[2])],
-        ) + (match[1] === "skipped" ? skippedBecause(id, language) : "")
-      );
-    }
+    const coverage = mvtCoverage(id, detail, language);
+    if (coverage) return coverage;
   }
   for (const rule of DETAILS[id] ?? []) {
     const match = rule[0].exec(detail);
