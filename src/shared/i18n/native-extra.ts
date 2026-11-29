@@ -3181,13 +3181,14 @@ let compiled: Array<[RegExp, T]> | null = null;
 function fragmentPatterns() {
   if (compiled) return compiled;
   const wordy = /[\p{L}\p{N}]/u;
-  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escape = (text: string) =>
+    text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  const before = String.raw`(?<![\p{L}\p{N}._/-])`;
+  const after = String.raw`(?![\p{L}\p{N}_/-]|\.[\p{L}\p{N}])`;
   compiled = FRAGMENTS.map(([english, tr]) => {
-    const before = wordy.test(english[0]) ? "(?<![\\p{L}\\p{N}._/-])" : "";
-    const after = wordy.test(english[english.length - 1])
-      ? "(?![\\p{L}\\p{N}_/-]|\\.[\\p{L}\\p{N}])"
-      : "";
-    return [new RegExp(before + escape(english) + after, "gu"), tr];
+    const head = wordy.test(english.at(0) ?? "") ? before : "";
+    const tail = wordy.test(english.at(-1) ?? "") ? after : "";
+    return [new RegExp(head + escape(english) + tail, "gu"), tr];
   });
   return compiled;
 }

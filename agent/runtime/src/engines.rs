@@ -756,8 +756,7 @@ fn parse_alerts_with_rules(
     let mut findings: Vec<Finding> = Vec::new();
     // One finding per signed indicator and value, however many of MVT's
     // modules saw it (Safari's history and its site data name one visit).
-    let mut seen: std::collections::HashMap<String, (usize, String, usize)> =
-        std::collections::HashMap::new();
+    let mut seen = Repeats::default();
     for a in alerts {
         let severity = a.level.to_lowercase();
         if !["informational", "low", "medium", "high", "critical"].contains(&severity.as_str())
@@ -894,22 +893,15 @@ fn parse_alerts_with_rules(
             .and_then(|v| v.as_str())
             .filter(|p| !p.is_empty() && p.len() <= 255 && p.contains('.'))
             .map(|p| format!("app {p}"));
-        let value = a
-            .matched_indicator
-            .get("value")
-            .and_then(|v| v.as_str())
-            .unwrap_or_default();
-        // Only sightings judged alike are joined: a website visit kept by the
-        // browser never hides the same domain among the phone's connections.
-        let group =
-            (!value.is_empty()).then(|| format!("{rule}\0{value}\0{visited}\0{historical}"));
-        if let Some((index, base, more)) = group.as_ref().and_then(|g| seen.get_mut(g)) {
-            *more += 1;
-            findings[*index].evidence = bounded(&format!("{base}; seen {more} more time(s)"), 1800);
+        if seen.merge(
+            &mut findings,
+            &rule,
+            &a.matched_indicator,
+            visited,
+            historical,
+            &evidence,
+        ) {
             continue;
-        }
-        if let Some(group) = group {
-            seen.insert(group, (findings.len(), evidence.clone(), 0));
         }
         findings.push(Finding {
             id: format!("mvt.{hash}"),
@@ -937,6 +929,42 @@ fn parse_alerts_with_rules(
         });
     }
     Ok(findings)
+}
+/// The finding already made for each signed indicator and value, so that
+/// the same value seen by several of MVT's modules is one finding. Only
+/// sightings judged alike are joined: a website visit kept by the browser
+/// never hides the same domain among the phone's connections.
+#[derive(Default)]
+struct Repeats(std::collections::HashMap<String, (usize, String, usize)>);
+impl Repeats {
+    /// Adds a sighting to the finding it repeats and returns true, or
+    /// records it as new (it is pushed next) and returns false.
+    fn merge(
+        &mut self,
+        findings: &mut [Finding],
+        rule: &str,
+        indicator: &serde_json::Value,
+        visited: bool,
+        historical: bool,
+        evidence: &str,
+    ) -> bool {
+        let value = indicator
+            .get("value")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default();
+        if value.is_empty() {
+            return false;
+        }
+        let key = format!("{rule}\0{value}\0{visited}\0{historical}");
+        if let Some((index, base, more)) = self.0.get_mut(&key) {
+            *more += 1;
+            findings[*index].evidence = bounded(&format!("{base}; seen {more} more time(s)"), 1800);
+            return true;
+        }
+        self.0
+            .insert(key, (findings.len(), evidence.to_string(), 0));
+        false
+    }
 }
 /// A recent stalkerware or monitoring domain matched only in what a browser
 /// kept: a visit to the product's website.
