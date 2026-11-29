@@ -339,12 +339,12 @@ const labels: Record<string, Record<Language, string>> = {
     pt: "Programa com nome disfarçado de iOS",
   },
   ios_messages_cleared: {
-    es: "Mensajes borrados tras un ataque",
-    en: "Messages cleared after an attack",
-    fr: "Messages effacés après une attaque",
-    de: "Nach einem Angriff gelöschte Nachrichten",
-    it: "Messaggi cancellati dopo un attacco",
-    pt: "Mensagens apagadas após um ataque",
+    es: "Mensajes borrados como en un ataque",
+    en: "Messages cleared as in an attack",
+    fr: "Messages effacés comme lors d’une attaque",
+    de: "Nachrichten gelöscht wie bei einem Angriff",
+    it: "Messaggi cancellati come in un attacco",
+    pt: "Mensagens apagadas como num ataque",
   },
   ios_disguised_attachment: {
     es: "Adjunto disfrazado para un ataque",

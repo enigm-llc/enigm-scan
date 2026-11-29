@@ -349,6 +349,7 @@ fn disguised_programs(
             break;
         }
         let span = match (seen.first.and_then(rfc3339), seen.last.and_then(rfc3339)) {
+            (Some(a), Some(b)) if a == b => format!(" on {a}"),
             (Some(a), Some(b)) => format!(" from {a} to {b}"),
             _ => String::new(),
         };
@@ -795,7 +796,7 @@ mod tests {
         };
         assert_eq!(
             evidence("enigm.heuristic.ios_disguised_program"),
-            vec!["BackupAgent: a program that used the network from 2026-09-13T10:05:14Z to 2026-09-13T10:05:14Z, attributed by iOS to no service, is named like the iOS program BackupAgent2, and no iOS program has its name (1.0 MB)"]
+            vec!["BackupAgent: a program that used the network on 2026-09-13T10:05:14Z, attributed by iOS to no service, is named like the iOS program BackupAgent2, and no iOS program has its name (1.0 MB)"]
         );
         assert_eq!(
             evidence("enigm.heuristic.ios_messages_cleared"),

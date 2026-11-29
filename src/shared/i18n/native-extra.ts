@@ -2116,6 +2116,17 @@ export const PATTERNS: Array<[RegExp, T]> = [
     ),
   ],
   [
+    /: a program that used the network on (\S+), attributed by iOS to no service, is named like the iOS program (\S+), and no iOS program has its name \(([^)]+)\)/,
+    t(
+      ": un programa que usó la red el $1, sin servicio atribuido por iOS, se llama casi como el programa de iOS $2, y ningún programa de iOS tiene su nombre ($3)",
+      ": a program that used the network on $1, attributed by iOS to no service, is named like the iOS program $2, and no iOS program has its name ($3)",
+      " : un programme qui a utilisé le réseau le $1, attribué par iOS à aucun service, porte presque le nom du programme d’iOS $2, et aucun programme d’iOS n’a son nom ($3)",
+      ": ein Programm, das am $1 das Netz nutzte und das iOS keinem Dienst zuordnet, heißt fast wie das iOS-Programm $2, und kein iOS-Programm trägt seinen Namen ($3)",
+      ": un programma che ha usato la rete il $1, non attribuito da iOS a nessun servizio, si chiama quasi come il programma di iOS $2, e nessun programma di iOS ha il suo nome ($3)",
+      ": um programa que usou a rede em $1, sem serviço atribuído pelo iOS, tem quase o nome do programa do iOS $2, e nenhum programa do iOS tem o seu nome ($3)",
+    ),
+  ],
+  [
     /: a program that used the network from (\S+) to (\S+), attributed by iOS to no service, is named like the iOS program (\S+), and no iOS program has its name \(([^)]+)\)/,
     t(
       ": un programa que usó la red entre $1 y $2, sin servicio atribuido por iOS, se llama casi como el programa de iOS $3, y ningún programa de iOS tiene su nombre ($4)",

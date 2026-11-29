@@ -209,6 +209,7 @@ fn jar_signature(file: &mut File, cd_offset: u64, cd_size: u64) -> Option<Vec<Ve
 /// entries and sizes; an archive that cannot be read yields nothing.
 pub fn entry_heads(path: &Path, max_entries: usize, head: usize) -> Vec<(String, Vec<u8>)> {
     const MAX_ENTRY: u64 = 32 * 1024 * 1024;
+    const HEAD_INPUT: u64 = 64 * 1024;
     let mut out = Vec::new();
     let Ok(mut file) = File::open(path) else {
         return out;
@@ -262,19 +263,28 @@ pub fn entry_heads(path: &Path, max_entries: usize, head: usize) -> Vec<(String,
         if local + skip + compressed > size {
             continue;
         }
-        let Ok(data) = read_at(&mut file, local + skip, compressed) else {
+        // Only the start of each file is wanted: a stored file is read up to
+        // `head` bytes, a deflated one from a bounded prefix, inflated until
+        // `head` bytes come out. However large or repeated the entries are,
+        // each costs at most HEAD_INPUT bytes.
+        let wanted = match method {
+            0 => compressed.min(head as u64),
+            8 => compressed.min(HEAD_INPUT),
+            _ => continue,
+        };
+        let Ok(data) = read_at(&mut file, local + skip, wanted) else {
             continue;
         };
-        let bytes = match method {
-            0 => data,
-            8 => match miniz_oxide::inflate::decompress_to_vec_with_limit(
-                &data,
-                uncompressed as usize,
-            ) {
+        let bytes = if method == 0 {
+            data
+        } else {
+            match miniz_oxide::inflate::decompress_to_vec_with_limit(&data, head.max(1)) {
                 Ok(bytes) => bytes,
+                // More output than `head`, or a prefix cut mid-stream: what
+                // came out is the start of the file.
+                Err(e) if !e.output.is_empty() => e.output,
                 Err(_) => continue,
-            },
-            _ => continue,
+            }
         };
         out.push((name, bytes.into_iter().take(head).collect()));
     }
@@ -485,6 +495,71 @@ mod tests {
                 bad[at] = value;
                 let _ = signing_certificates(write(&bad).path());
             }
+        }
+    }
+
+    /// A ZIP archive of one entry, stored (0) or deflated (8), whose central
+    /// directory lists that entry `copies` times.
+    fn one_entry_zip(name: &str, data: &[u8], method: u16, copies: usize) -> Vec<u8> {
+        let body = if method == 8 {
+            miniz_oxide::deflate::compress_to_vec(data, 6)
+        } else {
+            data.to_vec()
+        };
+        let mut out = Vec::new();
+        out.extend_from_slice(&LOCAL.to_le_bytes());
+        out.extend_from_slice(&[20, 0, 0, 0]);
+        out.extend_from_slice(&method.to_le_bytes());
+        out.extend_from_slice(&[0; 8]);
+        out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(name.as_bytes());
+        out.extend_from_slice(&body);
+        let cd = out.len() as u32;
+        for _ in 0..copies {
+            out.extend_from_slice(&CENTRAL.to_le_bytes());
+            out.extend_from_slice(&[20, 0, 20, 0, 0, 0]);
+            out.extend_from_slice(&method.to_le_bytes());
+            out.extend_from_slice(&[0; 8]);
+            out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+            out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            out.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            out.extend_from_slice(&[0; 12]);
+            out.extend_from_slice(&0u32.to_le_bytes());
+            out.extend_from_slice(name.as_bytes());
+        }
+        let size = out.len() as u32 - cd;
+        out.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
+        out.extend_from_slice(&[0; 4]);
+        out.extend_from_slice(&(copies as u16).to_le_bytes());
+        out.extend_from_slice(&(copies as u16).to_le_bytes());
+        out.extend_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&cd.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out
+    }
+
+    #[test]
+    fn entry_heads_read_only_the_start_of_each_file() {
+        // 16 MB of zeros after a WebP header compress to a few kilobytes; the
+        // central directory lists the entry 200 times. Only the first bytes
+        // of each are inflated.
+        let mut webp = b"RIFF\x10\x00\x00\x00WEBPVP8L".to_vec();
+        webp.resize(16 * 1024 * 1024, 0);
+        for method in [0u16, 8] {
+            let zip = write(&one_entry_zip("strip@2x.png", &webp, method, 200));
+            let started = std::time::Instant::now();
+            let heads = entry_heads(zip.path(), 200, 12);
+            assert_eq!(heads.len(), 200, "method {method}");
+            assert!(heads
+                .iter()
+                .all(|(name, head)| name == "strip@2x.png" && head.as_slice() == &webp[..12]));
+            assert!(
+                started.elapsed() < std::time::Duration::from_secs(2),
+                "method {method}"
+            );
         }
     }
 }
