@@ -33,6 +33,10 @@
   these addresses (Microsoft's apps name Family Safety's sign-in service).
   The monitoring app is still found by its identifier, and its traffic by
   the network checks.
+- Reports: MVT's own messages (an app not from the App Store, a crash,
+  an accessibility service, a system partition mounted read-write and
+  others) are translated, and a translated phrase is never replaced inside
+  a name, path or identifier any more (com.apple.contacts stays as it is).
 - Reports: every sentence the engines write is translated, the
   recommendation for monitoring apps and the private DNS warning among
   them; a test now fails if one is not. MVT's checks have precise names

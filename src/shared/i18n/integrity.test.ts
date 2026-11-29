@@ -4,6 +4,14 @@ import { checkDetail, checkName, evidenceText, nativeText } from "./native";
 /** What the integrity rules write (agent/core ios_integrity.rs,
  *  android_processes.rs), as the detection corpus produces it. */
 const EVIDENCE = [
+  "Suspicious app not installed from the App Store or MDM: com.example | {} | indicator=null",
+  "Detected downgrade of package com.example.app from vers 20 to vers 10 | {} | indicator=null",
+  "Potentially suspicious crash in process 'surfaceflinger' running as UID '1000' in tombstone 'tombstone_03' at 2026-01-01T10:00:00Z | {} | indicator=null",
+  'Found accessibility service: "com.example/.Watch" (enabled and bound) | {} | indicator=null',
+  "Found process entry in ZPROCESS but not in ZLIVEUSAGE: bh at 2026-01-01 | {} | indicator=null",
+  "System partition /system is mounted as read-write (rw). This may indicate system modifications. | {} | indicator=null",
+  "Certificate authority installed: Example CA | {} | indicator=null",
+  "Suspicious iMessage attachment x.gif on 2026-01-01 | {} | indicator=null",
   "d7/d739edd2a2a8cecb4d8339bc5026f17b3e038b96: onboardingaggregator.family.microsoft.com (subdomain of family.microsoft.com) — MicrosoftFamilySafe (watchware); seen 3 more time(s)",
   "/private/var/db/com.apple.xpc.roleaccountd.staging/exec/16777222.111202533.xpc/com.apple.NRD.UpdateBrainService: a program ran where iOS stages Apple's own services, without Apple's system signature",
   'Configuration profile "Personal certificate" from Example Certification Authority (localhost.1A2B3C4D), installed 2026-04-15T06:20:02Z: installs a certificate, which can decrypt secure connections only if it is a certificate authority turned on in Certificate Trust Settings',
@@ -167,7 +175,7 @@ const DETAILS: Array<[string, string]> = [
 const LANGUAGES = ["es", "fr", "de", "it", "pt"] as const;
 /** Enigm's own words, which must not be left in English. */
 const ENGLISH =
-  /\b(which|was running|were running|ran as root|ran a program|ran with|loaded by|was loaded|started by|no longer|only a jailbreak|Review point|Behavioural|stack frame|pointer authentication|sign\(s\)|process\(es\)|checked|emptied|attachment|Wallet pass holds|named like|imitating|imitates|tampering|records|harmful apps|turned off|security apps|framework folders|temporary folder|USB debugging|crashed just|used the network|is missing)\b/;
+  /\b(which|was running|were running|ran as root|ran a program|ran with|loaded by|was loaded|started by|no longer|only a jailbreak|Review point|Behavioural|stack frame|pointer authentication|sign\(s\)|process\(es\)|checked|emptied|attachment|Wallet pass holds|named like|imitating|imitates|tampering|records|harmful apps|turned off|security apps|framework folders|temporary folder|USB debugging|crashed just|used the network|is missing|Suspicious app|Detected downgrade|suspicious crash|Found accessibility|mounted as read-write|Certificate authority installed|iMessage attachment|Found process entry)\b/;
 
 it("translates every text of the integrity rules in every language", () => {
   for (const language of LANGUAGES) {

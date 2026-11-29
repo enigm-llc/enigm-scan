@@ -2270,6 +2270,336 @@ const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];
  *  Applied before FRAGMENTS, which then translate the phrases around them. */
 export const PATTERNS: Array<[RegExp, T]> = [
   [
+    /^Suspicious app not installed from the App Store or MDM: /,
+    t(
+      "App sospechosa no instalada desde la App Store ni por gestión de dispositivos: ",
+      "Suspicious app not installed from the App Store or MDM: ",
+      "App suspecte non installée depuis l’App Store ni par une gestion des appareils : ",
+      "Verdächtige App, nicht aus dem App Store oder per Geräteverwaltung installiert: ",
+      "App sospetta non installata dall’App Store né tramite gestione dei dispositivi: ",
+      "App suspeita não instalada a partir da App Store nem por gestão de dispositivos: ",
+    ),
+  ],
+  [
+    /^Suspicious application identified without softwareVersionBundleId/,
+    t(
+      "App sospechosa identificada sin identificador de paquete",
+      "Suspicious app identified without a bundle identifier",
+      "App suspecte identifiée sans identifiant de paquet",
+      "Verdächtige App ohne Paketkennung erkannt",
+      "App sospetta identificata senza identificatore del pacchetto",
+      "App suspeita identificada sem identificador de pacote",
+    ),
+  ],
+  [
+    /^Malicious application (\S+) identified/,
+    t(
+      "App maliciosa $1 identificada",
+      "Malicious app $1 identified",
+      "Application malveillante $1 identifiée",
+      "Schädliche App $1 erkannt",
+      "App dannosa $1 identificata",
+      "App maliciosa $1 identificada",
+    ),
+  ],
+  [
+    /^Found accessibility service: ("[^"]+") \(enabled and bound\)/,
+    t(
+      "Servicio de accesibilidad encontrado: $1 (activado y en uso)",
+      "Accessibility service found: $1 (enabled and in use)",
+      "Service d’accessibilité trouvé : $1 (activé et utilisé)",
+      "Bedienungshilfe-Dienst gefunden: $1 (aktiviert und in Benutzung)",
+      "Servizio di accessibilità trovato: $1 (attivato e in uso)",
+      "Serviço de acessibilidade encontrado: $1 (ativado e em uso)",
+    ),
+  ],
+  [
+    /^Found accessibility service: ("[^"]+") \(enabled\)/,
+    t(
+      "Servicio de accesibilidad encontrado: $1 (activado)",
+      "Accessibility service found: $1 (enabled)",
+      "Service d’accessibilité trouvé : $1 (activé)",
+      "Bedienungshilfe-Dienst gefunden: $1 (aktiviert)",
+      "Servizio di accessibilità trovato: $1 (attivato)",
+      "Serviço de acessibilidade encontrado: $1 (ativado)",
+    ),
+  ],
+  [
+    /^Found accessibility service: ("[^"]+") \(installed, enabled state not stated\)/,
+    t(
+      "Servicio de accesibilidad encontrado: $1 (instalado, sin indicar si está activado)",
+      "Accessibility service found: $1 (installed, enabled state not stated)",
+      "Service d’accessibilité trouvé : $1 (installé, sans indiquer s’il est activé)",
+      "Bedienungshilfe-Dienst gefunden: $1 (installiert, ohne Angabe, ob aktiviert)",
+      "Servizio di accessibilità trovato: $1 (installato, senza indicare se è attivato)",
+      "Serviço de acessibilidade encontrado: $1 (instalado, sem indicar se está ativado)",
+    ),
+  ],
+  [
+    /^Found accessibility service: ("[^"]+") \(installed, not enabled\)/,
+    t(
+      "Servicio de accesibilidad encontrado: $1 (instalado, no activado)",
+      "Accessibility service found: $1 (installed, not enabled)",
+      "Service d’accessibilité trouvé : $1 (installé, non activé)",
+      "Bedienungshilfe-Dienst gefunden: $1 (installiert, nicht aktiviert)",
+      "Servizio di accessibilità trovato: $1 (installato, non attivato)",
+      "Serviço de acessibilidade encontrado: $1 (instalado, não ativado)",
+    ),
+  ],
+  [
+    /^The accessibility dump states (\d+) installed services?, but (\d+) were found/,
+    t(
+      "El sistema declara $1 servicios de accesibilidad instalados, pero se encontraron $2",
+      "The accessibility dump states $1 installed services, but $2 were found",
+      "Le système déclare $1 services d’accessibilité installés, mais $2 ont été trouvés",
+      "Das System meldet $1 installierte Bedienungshilfe-Dienste, gefunden wurden aber $2",
+      "Il sistema dichiara $1 servizi di accessibilità installati, ma ne sono stati trovati $2",
+      "O sistema declara $1 serviços de acessibilidade instalados, mas foram encontrados $2",
+    ),
+  ],
+  [
+    /^Certificate authority installed: /,
+    t(
+      "Autoridad de certificación instalada: ",
+      "Certificate authority installed: ",
+      "Autorité de certification installée : ",
+      "Zertifizierungsstelle installiert: ",
+      "Autorità di certificazione installata: ",
+      "Autoridade de certificação instalada: ",
+    ),
+  ],
+  [
+    /^Certificate validation failure detected: /,
+    t(
+      "Fallo de validación de certificado detectado: ",
+      "Certificate validation failure detected: ",
+      "Échec de validation de certificat détecté : ",
+      "Fehler bei der Zertifikatsprüfung erkannt: ",
+      "Errore di convalida del certificato rilevato: ",
+      "Falha de validação de certificado detetada: ",
+    ),
+  ],
+  [
+    /^Cryptographic self test failed/,
+    t(
+      "Falló la autocomprobación criptográfica",
+      "Cryptographic self test failed",
+      "L’autotest cryptographique a échoué",
+      "Kryptografischer Selbsttest fehlgeschlagen",
+      "Autotest crittografico non riuscito",
+      "O autoteste criptográfico falhou",
+    ),
+  ],
+  [
+    /^Device wipe failure detected/,
+    t(
+      "Fallo de borrado del dispositivo detectado",
+      "Device wipe failure detected",
+      "Échec d’effacement de l’appareil détecté",
+      "Fehler beim Löschen des Geräts erkannt",
+      "Errore di cancellazione del dispositivo rilevato",
+      "Falha ao apagar o dispositivo detetada",
+    ),
+  ],
+  [
+    /^Key integrity violation detected: /,
+    t(
+      "Violación de integridad de claves detectada: ",
+      "Key integrity violation detected: ",
+      "Violation de l’intégrité des clés détectée : ",
+      "Verletzung der Schlüsselintegrität erkannt: ",
+      "Violazione dell’integrità delle chiavi rilevata: ",
+      "Violação da integridade das chaves detetada: ",
+    ),
+  ],
+  [
+    /^Detected downgrade of package (\S+) from vers (\S+) to vers (\S+)/,
+    t(
+      "Se instaló una versión anterior del paquete $1: de la $2 a la $3",
+      "Detected downgrade of package $1 from version $2 to $3",
+      "Rétrogradation du paquet $1 détectée : de la version $2 à la $3",
+      "Herabstufung des Pakets $1 erkannt: von Version $2 auf $3",
+      "Rilevato il ritorno a una versione precedente del pacchetto $1: dalla $2 alla $3",
+      "Detetada a reversão do pacote $1: da versão $2 para a $3",
+    ),
+  ],
+  [
+    /^Detected uninstall of package (\S+)/,
+    t(
+      "Se desinstaló el paquete $1",
+      "Detected uninstall of package $1",
+      "Désinstallation du paquet $1 détectée",
+      "Deinstallation des Pakets $1 erkannt",
+      "Rilevata la disinstallazione del pacchetto $1",
+      "Detetada a desinstalação do pacote $1",
+    ),
+  ],
+  [
+    /^Found a known malicious domain in LocationD entry /,
+    t(
+      "Dominio malicioso conocido en una entrada de localización: ",
+      "Known malicious domain in a location entry: ",
+      "Domaine malveillant connu dans une entrée de localisation : ",
+      "Bekannte schädliche Domain in einem Standorteintrag: ",
+      "Dominio dannoso noto in una voce di localizzazione: ",
+      "Domínio malicioso conhecido numa entrada de localização: ",
+    ),
+  ],
+  [
+    /^Found a suspicious file path in LocationD entry /,
+    t(
+      "Ruta de archivo sospechosa en una entrada de localización: ",
+      "Suspicious file path in a location entry: ",
+      "Chemin de fichier suspect dans une entrée de localisation : ",
+      "Verdächtiger Dateipfad in einem Standorteintrag: ",
+      "Percorso di file sospetto in una voce di localizzazione: ",
+      "Caminho de ficheiro suspeito numa entrada de localização: ",
+    ),
+  ],
+  [
+    /^Found a suspicious process name in LocationD entry /,
+    t(
+      "Nombre de proceso sospechoso en una entrada de localización: ",
+      "Suspicious process name in a location entry: ",
+      "Nom de processus suspect dans une entrée de localisation : ",
+      "Verdächtiger Prozessname in einem Standorteintrag: ",
+      "Nome di processo sospetto in una voce di localizzazione: ",
+      "Nome de processo suspeito numa entrada de localização: ",
+    ),
+  ],
+  [
+    /^Found an ID Status Cache entry with suspicious patterns: /,
+    t(
+      "Entrada sospechosa en la caché de identidades de iMessage y FaceTime: ",
+      "Suspicious entry in the iMessage and FaceTime identity cache: ",
+      "Entrée suspecte dans le cache d’identités d’iMessage et FaceTime : ",
+      "Verdächtiger Eintrag im Identitätscache von iMessage und FaceTime: ",
+      "Voce sospetta nella cache delle identità di iMessage e FaceTime: ",
+      "Entrada suspeita na cache de identidades do iMessage e FaceTime: ",
+    ),
+  ],
+  [
+    /^Found HTTP redirect between suspicious domains: /,
+    t(
+      "Redirección entre dominios sospechosos: ",
+      "Redirect between suspicious domains: ",
+      "Redirection entre domaines suspects : ",
+      "Weiterleitung zwischen verdächtigen Domains: ",
+      "Reindirizzamento tra domini sospetti: ",
+      "Redirecionamento entre domínios suspeitos: ",
+    ),
+  ],
+  [
+    /^Redirect took less than a second! \((\d+) milliseconds\)/,
+    t(
+      "La redirección tardó menos de un segundo ($1 milisegundos)",
+      "The redirect took less than a second ($1 milliseconds)",
+      "La redirection a pris moins d’une seconde ($1 millisecondes)",
+      "Die Weiterleitung dauerte weniger als eine Sekunde ($1 Millisekunden)",
+      "Il reindirizzamento ha richiesto meno di un secondo ($1 millisecondi)",
+      "O redirecionamento demorou menos de um segundo ($1 milissegundos)",
+    ),
+  ],
+  [
+    /^Found manipulated process entry (\S+?)(?:\. Entry on (.+?))?(?= \||$)/,
+    t(
+      "Entrada de proceso manipulada: $1 $2",
+      "Manipulated process entry: $1 $2",
+      "Entrée de processus manipulée : $1 $2",
+      "Manipulierter Prozesseintrag: $1 $2",
+      "Voce di processo manipolata: $1 $2",
+      "Entrada de processo manipulada: $1 $2",
+    ),
+  ],
+  [
+    /^Found process entry in ZPROCESS but not in ZLIVEUSAGE: (.+?) at /,
+    t(
+      "Proceso en el registro de uso de datos sin uso real anotado: $1 el ",
+      "Process in the data-usage records without any recorded use: $1 on ",
+      "Processus dans les relevés de données sans utilisation enregistrée : $1 le ",
+      "Prozess in den Datennutzungseinträgen ohne erfasste Nutzung: $1 am ",
+      "Processo nei registri di utilizzo dei dati senza utilizzo registrato: $1 il ",
+      "Processo nos registos de utilização de dados sem utilização registada: $1 em ",
+    ),
+  ],
+  [
+    /^Potentially suspicious crash in process '([^']+)' running as UID '([^']+)' in tombstone '([^']+)' at (\S+)/,
+    t(
+      "Cierre inesperado posiblemente sospechoso del proceso «$1» (usuario $2, informe $3) el $4",
+      "Potentially suspicious crash of process '$1' (user $2, report $3) on $4",
+      "Plantage potentiellement suspect du processus « $1 » (utilisateur $2, rapport $3) le $4",
+      "Möglicherweise verdächtiger Absturz des Prozesses „$1“ (Nutzer $2, Bericht $3) am $4",
+      "Arresto potenzialmente sospetto del processo «$1» (utente $2, rapporto $3) il $4",
+      "Falha potencialmente suspeita do processo «$1» (utilizador $2, relatório $3) em $4",
+    ),
+  ],
+  [
+    /^Potential Quadream exploit event identified: /,
+    t(
+      "Posible evento del exploit de Quadream: ",
+      "Possible Quadream exploit event: ",
+      "Événement possible de l’exploit de Quadream : ",
+      "Mögliches Ereignis des Quadream-Exploits: ",
+      "Possibile evento dell’exploit di Quadream: ",
+      "Possível evento do exploit da Quadream: ",
+    ),
+  ],
+  [
+    /^Suspicious iMessage attachment (\S+) on /,
+    t(
+      "Adjunto de iMessage sospechoso $1 el ",
+      "Suspicious iMessage attachment $1 on ",
+      "Pièce jointe iMessage suspecte $1 le ",
+      "Verdächtiger iMessage-Anhang $1 am ",
+      "Allegato iMessage sospetto $1 il ",
+      "Anexo do iMessage suspeito $1 em ",
+    ),
+  ],
+  [
+    /^System partition (\S+) is mounted as read-write \(rw\)\. This may indicate system modifications\./,
+    t(
+      "La partición del sistema $1 está montada en lectura y escritura: puede indicar que el sistema se modificó.",
+      "System partition $1 is mounted read-write: the system may have been modified.",
+      "La partition système $1 est montée en lecture-écriture : le système a peut-être été modifié.",
+      "Die Systempartition $1 ist mit Schreibzugriff eingehängt: Das System wurde möglicherweise verändert.",
+      "La partizione di sistema $1 è montata in lettura e scrittura: il sistema potrebbe essere stato modificato.",
+      "A partição do sistema $1 está montada em leitura e escrita: o sistema pode ter sido modificado.",
+    ),
+  ],
+  [
+    /^Root detected \/system partition is mounted as read-write \(rw\)/,
+    t(
+      "Root detectado: la partición /system está montada en lectura y escritura",
+      "Root detected: the /system partition is mounted read-write",
+      "Root détecté : la partition /system est montée en lecture-écriture",
+      "Root erkannt: Die Partition /system ist mit Schreibzugriff eingehängt",
+      "Root rilevato: la partizione /system è montata in lettura e scrittura",
+      "Root detetado: a partição /system está montada em leitura e escrita",
+    ),
+  ],
+  [
+    /^Lockdown mode disabled/,
+    t(
+      "Modo de Aislamiento desactivado",
+      "Lockdown Mode off",
+      "Mode Isolement désactivé",
+      "Blockierungsmodus aus",
+      "Modalità di isolamento disattivata",
+      "Modo de Bloqueio desativado",
+    ),
+  ],
+  [
+    /^Lockdown mode enabled/,
+    t(
+      "Modo de Aislamiento activado",
+      "Lockdown Mode on",
+      "Mode Isolement activé",
+      "Blockierungsmodus an",
+      "Modalità di isolamento attivata",
+      "Modo de Bloqueio ativado",
+    ),
+  ],
+  [
     /^file in the iPhone backup: /,
     t(
       "archivo en la copia del iPhone: ",
@@ -2840,9 +3170,26 @@ export function translateFragments(value: string, language: Language) {
       );
     });
   if (language === "en") return out;
-  for (const [english, tr] of FRAGMENTS)
-    out = out.split(english).join(tr[language]);
+  for (const [pattern, tr] of fragmentPatterns())
+    out = out.replace(pattern, () => tr[language]);
   return out;
+}
+
+/** Each fragment as a pattern that matches it only as words: never inside a
+ *  name, path or identifier (`com.apple.contacts` keeps its `contacts`). */
+let compiled: Array<[RegExp, T]> | null = null;
+function fragmentPatterns() {
+  if (compiled) return compiled;
+  const wordy = /[\p{L}\p{N}]/u;
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  compiled = FRAGMENTS.map(([english, tr]) => {
+    const before = wordy.test(english[0]) ? "(?<![\\p{L}\\p{N}._/-])" : "";
+    const after = wordy.test(english[english.length - 1])
+      ? "(?![\\p{L}\\p{N}_/-]|\\.[\\p{L}\\p{N}])"
+      : "";
+    return [new RegExp(before + escape(english) + after, "gu"), tr];
+  });
+  return compiled;
 }
 
 type Detail = [RegExp, T];
