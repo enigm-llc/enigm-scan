@@ -380,7 +380,10 @@ fn analyze(
     let mut periodic: Vec<(String, u16, usize, i64)> = opened
         .iter()
         .filter(|((address, _), _)| {
-            !address_names.contains_key(address) && public(address) && !apple(address)
+            !address_names.contains_key(address)
+                && public(address)
+                && !apple(address)
+                && !named_by_design(address)
         })
         .filter_map(|((address, port), times)| {
             let pace = steady_interval(times)?;
@@ -578,6 +581,62 @@ fn apple(address: &IpAddr) -> bool {
             (s[0] == 0x2620 && s[1] == 0x0149) || (s[0] == 0x2403 && s[1] == 0x0300)
         }
     }
+}
+/// Services that connect by address on purpose, never looking up a name:
+/// Telegram's data centres (its published ranges) and the large public DNS
+/// services, which a phone set to encrypted DNS reaches by address.
+fn named_by_design(address: &IpAddr) -> bool {
+    let within = |net: &str| {
+        let (base, bits) = net.split_once('/').unwrap_or((net, "128"));
+        let (Ok(base), Ok(bits)) = (base.parse::<IpAddr>(), bits.parse::<u32>()) else {
+            return false;
+        };
+        match (address, base) {
+            (IpAddr::V4(a), IpAddr::V4(b)) => {
+                let mask = u32::MAX.checked_shl(32 - bits.min(32)).unwrap_or(0);
+                u32::from(*a) & mask == u32::from(b) & mask
+            }
+            (IpAddr::V6(a), IpAddr::V6(b)) => {
+                let mask = u128::MAX.checked_shl(128 - bits.min(128)).unwrap_or(0);
+                u128::from(*a) & mask == u128::from(b) & mask
+            }
+            _ => false,
+        }
+    };
+    [
+        // Telegram (core.telegram.org/resources/cidr.txt).
+        "91.108.4.0/22",
+        "91.108.8.0/22",
+        "91.108.12.0/22",
+        "91.108.16.0/22",
+        "91.108.20.0/22",
+        "91.108.56.0/22",
+        "91.105.192.0/23",
+        "95.161.64.0/20",
+        "149.154.160.0/20",
+        "185.76.151.0/24",
+        "2001:b28:f23d::/48",
+        "2001:b28:f23f::/48",
+        "2001:67c:4e8::/48",
+        "2001:b28:f23c::/48",
+        "2a0a:f280::/32",
+        // Public DNS services.
+        "1.1.1.1/32",
+        "1.0.0.1/32",
+        "8.8.8.8/32",
+        "8.8.4.4/32",
+        "9.9.9.9/32",
+        "149.112.112.112/32",
+        "208.67.222.222/32",
+        "208.67.220.220/32",
+        "2606:4700:4700::1111/128",
+        "2606:4700:4700::1001/128",
+        "2001:4860:4860::8888/128",
+        "2001:4860:4860::8844/128",
+        "2620:fe::fe/128",
+    ]
+    .iter()
+    .any(|net| within(net))
 }
 fn public(address: &IpAddr) -> bool {
     match address {
@@ -980,6 +1039,21 @@ mod tests {
         assert!(report.findings.iter().any(|f| f
             .evidence
             .starts_with("attributed DNS alias: indicator.invalid")));
+    }
+    #[test]
+    fn telegram_and_public_dns_connect_by_address_by_design() {
+        for known in [
+            "149.154.167.51",
+            "91.108.56.130",
+            "2001:b28:f23d:f001::a",
+            "1.1.1.1",
+            "8.8.8.8",
+        ] {
+            assert!(named_by_design(&known.parse().unwrap()), "{known}");
+        }
+        for other in ["149.154.176.1", "45.33.32.156", "2001:b28:f23e::1"] {
+            assert!(!named_by_design(&other.parse().unwrap()), "{other}");
+        }
     }
     #[test]
     fn connections_at_a_steady_pace_are_a_review_point() {

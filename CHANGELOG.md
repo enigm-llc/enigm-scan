@@ -56,6 +56,9 @@
 - iPhone: a finding in a file of the backup names the app and the file's
   path (AppDomain-com.example.app/Library/…) instead of the backup's hashed
   file name.
+- Network: Telegram, which connects to its data centres by address on
+  purpose, and the large public DNS services are no longer reported as
+  addresses contacted at a steady pace without a name.
 - iPhone: the network is observed for as long as the copy runs, up to two
   hours, instead of fifteen minutes at most: spyware reports to its servers
   at intervals, so a long copy now sees more of them.
