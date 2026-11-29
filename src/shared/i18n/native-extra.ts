@@ -2270,6 +2270,28 @@ const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];
  *  Applied before FRAGMENTS, which then translate the phrases around them. */
 export const PATTERNS: Array<[RegExp, T]> = [
   [
+    /^file in the iPhone backup: /,
+    t(
+      "archivo en la copia del iPhone: ",
+      "file in the iPhone backup: ",
+      "fichier dans la copie de l’iPhone : ",
+      "Datei in der Kopie des iPhone: ",
+      "file nella copia dell’iPhone: ",
+      "ficheiro na cópia do iPhone: ",
+    ),
+  ],
+  [
+    /^Private DNS uses (\S+): (.+)$/,
+    t(
+      "El DNS privado usa $1: $2",
+      "Private DNS uses $1: $2",
+      "Le DNS privé utilise $1 : $2",
+      "Das private DNS nutzt $1: $2",
+      "Il DNS privato usa $1: $2",
+      "O DNS privado usa $1: $2",
+    ),
+  ],
+  [
     /; seen (\d+) more time\(s\)$/,
     t(
       "; visto {1?1 vez más|$1 veces más}",

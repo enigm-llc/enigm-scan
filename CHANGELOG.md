@@ -39,8 +39,13 @@
   (Calls, Chrome website icons) and a skipped one says why: Apple keeps
   calls only in encrypted copies, a browser that is not installed has no
   history.
-- The same published indicator found in several files is one finding that
-  says how many more times it was seen, not one finding per file.
+- The same published indicator found in several files, or by several of
+  MVT's modules, is one finding that says how many more times it was seen,
+  not one finding per file or module. A website visit and the same domain
+  among the phone's connections stay apart.
+- iPhone: a finding in a file of the backup names the app and the file's
+  path (AppDomain-com.example.app/Library/…) instead of the backup's hashed
+  file name.
 - iPhone: the network is observed for as long as the copy runs, up to two
   hours, instead of fifteen minutes at most: spyware reports to its servers
   at intervals, so a long copy now sees more of them.

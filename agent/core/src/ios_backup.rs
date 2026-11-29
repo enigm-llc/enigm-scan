@@ -251,10 +251,47 @@ struct Usage {
     times: Vec<i64>,
 }
 
+/// An iPhone backup stores each file under the hash of its name
+/// (`d7/d739edd2…`). Findings that point at such a file are given the app's
+/// domain and the file's real path from the backup's index instead
+/// (`AppDomain-com.example.app/Library/…`), so the report says whose it is.
+fn name_backup_files(manifest: &[ManifestEntry], report: &mut Report) {
+    let names: BTreeMap<&str, String> = manifest
+        .iter()
+        .filter_map(|e| {
+            let id = e.file_id.as_deref()?;
+            let path = e.relative_path.as_deref()?;
+            Some((
+                id,
+                bounded(&format!("{}/{path}", e.domain.as_deref()?), 400),
+            ))
+        })
+        .collect();
+    if names.is_empty() {
+        return;
+    }
+    for finding in report.findings.iter_mut() {
+        let Some((place, rest)) = finding.evidence.split_once(": ") else {
+            continue;
+        };
+        let mut parts = place.rsplit('/');
+        let (Some(file), Some(folder)) = (parts.next(), parts.next()) else {
+            continue;
+        };
+        let hashed = file.len() == 40
+            && file.bytes().all(|b| b.is_ascii_hexdigit())
+            && folder.len() == 2
+            && file.starts_with(folder);
+        if let Some(name) = names.get(file).filter(|_| hashed) {
+            finding.evidence = format!("{name}: {rest}");
+        }
+    }
+}
 pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Report) {
     let programs = Programs::load(Some(diagnostics));
     let usage: Vec<DataUsage> = read(mvt, "datausage.json");
     let manifest: Vec<ManifestEntry> = read(mvt, "manifest.json");
+    name_backup_files(&manifest, report);
     let attachments: Vec<Attachment> = read(mvt, "sms_attachments.json");
     let unattributed = unattributed(&usage);
     let mut signs = disguised_programs(&unattributed, &programs, report);
@@ -595,6 +632,36 @@ fn disguise(file: &Path, name: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_finding_in_a_backup_file_names_its_app_and_path() {
+        let manifest = vec![ManifestEntry {
+            file_id: Some("d739edd2a2a8cecb4d8339bc5026f17b3e038b96".into()),
+            domain: Some("AppDomain-com.example.browser".into()),
+            relative_path: Some("Library/Caches/sites.json".into()),
+            flags: Some(1),
+            modified: None,
+        }];
+        let mut report = Report::new("ios", 1);
+        for evidence in [
+            "d7/d739edd2a2a8cecb4d8339bc5026f17b3e038b96: tracker.example (subdomain of example)",
+            "ios-backup/UDID/d7/d739edd2a2a8cecb4d8339bc5026f17b3e038b96: tracker.example",
+            "aa/d739edd2a2a8cecb4d8339bc5026f17b3e038b96: not a backup layout",
+        ] {
+            report
+                .findings
+                .push(finding("r", "c", "low", "low", evidence, None, "", ""));
+        }
+        name_backup_files(&manifest, &mut report);
+        assert_eq!(
+            report.findings[0].evidence,
+            "AppDomain-com.example.browser/Library/Caches/sites.json: tracker.example (subdomain of example)"
+        );
+        assert!(report.findings[1]
+            .evidence
+            .starts_with("AppDomain-com.example.browser/"));
+        assert!(report.findings[2].evidence.starts_with("aa/"));
+    }
 
     fn programs() -> Programs {
         Programs::load(None)

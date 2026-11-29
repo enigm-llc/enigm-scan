@@ -753,7 +753,11 @@ fn parse_alerts_with_rules(
     if alerts.len() > 10000 {
         return Err("mvt_output_limit".into());
     }
-    let mut findings = Vec::new();
+    let mut findings: Vec<Finding> = Vec::new();
+    // One finding per signed indicator and value, however many of MVT's
+    // modules saw it (Safari's history and its site data name one visit).
+    let mut seen: std::collections::HashMap<String, (usize, String, usize)> =
+        std::collections::HashMap::new();
     for a in alerts {
         let severity = a.level.to_lowercase();
         if !["informational", "low", "medium", "high", "critical"].contains(&severity.as_str())
@@ -890,6 +894,23 @@ fn parse_alerts_with_rules(
             .and_then(|v| v.as_str())
             .filter(|p| !p.is_empty() && p.len() <= 255 && p.contains('.'))
             .map(|p| format!("app {p}"));
+        let value = a
+            .matched_indicator
+            .get("value")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default();
+        // Only sightings judged alike are joined: a website visit kept by the
+        // browser never hides the same domain among the phone's connections.
+        let group =
+            (!value.is_empty()).then(|| format!("{rule}\0{value}\0{visited}\0{historical}"));
+        if let Some((index, base, more)) = group.as_ref().and_then(|g| seen.get_mut(g)) {
+            *more += 1;
+            findings[*index].evidence = bounded(&format!("{base}; seen {more} more time(s)"), 1800);
+            continue;
+        }
+        if let Some(group) = group {
+            seen.insert(group, (findings.len(), evidence.clone(), 0));
+        }
         findings.push(Finding {
             id: format!("mvt.{hash}"),
             category: if historical {
@@ -1057,6 +1078,46 @@ mod tests {
         assert!(f[0].rule.starts_with("mvt.heuristic."));
         assert!(f[0].timestamp.is_some())
     }
+    #[test]
+    fn one_indicator_seen_by_several_mvt_modules_is_one_finding() {
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
+        let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
+        let release: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
+        let rules =
+            VerifiedRules::verify(bytes, key, release["issuedAt"].as_i64().unwrap(), 1).unwrap();
+        let hash = rules
+            .rules()
+            .iter()
+            .find(|r| r.kind == Kind::Sha256 && !r.watchware())
+            .unwrap()
+            .value
+            .clone();
+        let alert = serde_json::json!([
+            {"level":"HIGH","module":"files","message":"m1","event":{"a":1},
+             "matched_indicator":{"type":"files_sha256","value":hash}},
+            {"level":"HIGH","module":"processes","message":"m2","event":{"b":2},
+             "matched_indicator":{"type":"files_sha256","value":hash}},
+            {"level":"HIGH","module":"manifest","message":"m3","event":{"c":3},
+             "matched_indicator":{"type":"files_sha256","value":hash}}
+        ]);
+        let findings = parse_alerts_with_rules(
+            &serde_json::to_vec(&alert).unwrap(),
+            "2026.11.23",
+            rules.version(),
+            Some(&rules),
+            None,
+            &mut Routine::default(),
+        )
+        .unwrap();
+        assert_eq!(findings.len(), 1);
+        assert!(
+            findings[0].evidence.ends_with("; seen 2 more time(s)"),
+            "{}",
+            findings[0].evidence
+        );
+    }
+
     #[test]
     fn a_visit_to_a_stalkerware_website_is_a_review_point_but_its_server_is_not() {
         let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
