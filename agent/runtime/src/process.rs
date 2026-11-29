@@ -253,6 +253,15 @@ fn run_inner(
     for (key, value) in &environment {
         cmd.env(key, value);
     }
+    // The engines are console programs started by a window-only app: without
+    // this flag Windows opens a console for each one, and Windows 11 hands
+    // that console to the Terminal, which fails to start it.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
