@@ -859,33 +859,8 @@ fn parse_alerts_with_rules(
         // stay detections, and so does any mercenary spyware domain, which in
         // the history is the trace of an exploit link.
         let visited = visited_product_site(evidence_class, &a.module, family.as_deref());
-        let (rule, confidence, limitation, recommendation) = match matched_rule {
-            Some(rule) if visited => (
-                rule,
-                "low",
-                "Review point: the browser kept a visit to the website of a stalkerware or monitoring product. Visiting a website installs nothing; it can also be someone researching such products.",
-                "If you did not visit this site, someone else with access to the phone may have. Check the apps installed and the accounts signed in, and ask a support organisation for help if you feel watched.",
-            ),
-            // Old infrastructure: a point to review with its date.
-            Some(rule) if historical => (
-                rule,
-                rule_confidence,
-                "MVT alert matching a domain or address published years ago: it may belong to someone else today. A match in old messages or history still points to that time.",
-                "Check when this was seen. If it is recent and you do not recognise it, have the phone reviewed by an expert; an old visit to an address that has since changed hands is not a sign of infection.",
-            ),
-            Some(rule) => (
-                rule,
-                rule_confidence,
-                "MVT alert matching a signed indicator, reproduced with its original severity. A match does not independently confirm infection; missing or timezone-ambiguous event timestamps are omitted.",
-                "Preserve the evidence and obtain expert review before taking destructive action.",
-            ),
-            None => (
-                format!("mvt.heuristic.{}", &hash[..24]),
-                "low",
-                "MVT heuristic without a known spyware or stalkerware indicator. It flags configurations or apps worth reviewing and is common on devices that are not infected.",
-                "Check whether you recognise this app or setting. If you do not, review it with an expert.",
-            ),
-        };
+        let (rule, confidence, limitation, recommendation) =
+            framing(matched_rule, visited, historical, rule_confidence, &hash);
         // Alerts about an app name its package: grouped with the app's other findings.
         let subject = a
             .event
@@ -929,6 +904,43 @@ fn parse_alerts_with_rules(
         });
     }
     Ok(findings)
+}
+/// How an alert reads: its rule, confidence, limitation and recommendation,
+/// from whether it matched a signed indicator and what kind of sighting it is.
+fn framing(
+    matched_rule: Option<String>,
+    visited: bool,
+    historical: bool,
+    rule_confidence: &'static str,
+    hash: &str,
+) -> (String, &'static str, &'static str, &'static str) {
+    match matched_rule {
+        Some(rule) if visited => (
+            rule,
+            "low",
+            "Review point: the browser kept a visit to the website of a stalkerware or monitoring product. Visiting a website installs nothing; it can also be someone researching such products.",
+            "If you did not visit this site, someone else with access to the phone may have. Check the apps installed and the accounts signed in, and ask a support organisation for help if you feel watched.",
+        ),
+        // Old infrastructure: a point to review with its date.
+        Some(rule) if historical => (
+            rule,
+            rule_confidence,
+            "MVT alert matching a domain or address published years ago: it may belong to someone else today. A match in old messages or history still points to that time.",
+            "Check when this was seen. If it is recent and you do not recognise it, have the phone reviewed by an expert; an old visit to an address that has since changed hands is not a sign of infection.",
+        ),
+        Some(rule) => (
+            rule,
+            rule_confidence,
+            "MVT alert matching a signed indicator, reproduced with its original severity. A match does not independently confirm infection; missing or timezone-ambiguous event timestamps are omitted.",
+            "Preserve the evidence and obtain expert review before taking destructive action.",
+        ),
+        None => (
+            format!("mvt.heuristic.{}", &hash[..24]),
+            "low",
+            "MVT heuristic without a known spyware or stalkerware indicator. It flags configurations or apps worth reviewing and is common on devices that are not infected.",
+            "Check whether you recognise this app or setting. If you do not, review it with an expert.",
+        ),
+    }
 }
 /// The finding already made for each signed indicator and value, so that
 /// the same value seen by several of MVT's modules is one finding. Only
