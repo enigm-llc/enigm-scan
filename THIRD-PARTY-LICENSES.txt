@@ -125,6 +125,11 @@ Source: https://rules.emergingthreats.net/open/
 Attribution and licence (BSD, sids 2000000-2799999):
 intelligence/sources/ET_OPEN_ATTRIBUTION.txt
 
+Indicators from public research articles
+========================================================================
+Attribution: intelligence/sources/RESEARCH_ATTRIBUTION.txt
+Each indicator links to the article it comes from (intelligence/reviewed-research.json).
+
 Roboto
 ========================================================================
 License: SIL Open Font License 1.1 (public/fonts/Roboto-LICENSE.txt).

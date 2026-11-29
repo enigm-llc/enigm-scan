@@ -32,7 +32,12 @@ listed with its SHA-256 in `sources/manifest.json`:
 - the domains that Emerging Threats Open detects for mobile spyware
   (APT-C-23, Bahamut, RealRAT, PhantomLance, Hawkshaw, NSO and others),
   converted by `scripts/intel/emerging-threats.mjs`, which keeps only spyware
-  families, whole domains and rules under ET's BSD licence.
+  families, whole domains and rules under ET's BSD licence;
+- indicators taken by hand from public research articles after the daily
+  review below (so far Zimperium's ArcticRAT app identifiers and two staging
+  servers of the Coruna and DarkSword iPhone exploits), listed in
+  `reviewed-research.json` with the sentence each comes from and converted by
+  `scripts/intel/research-articles.mjs`.
 
 Two sources stamp every indicator with the day their file was generated
 rather than the day it was published, which would make old domains look
@@ -61,8 +66,9 @@ to the open issue labelled `intelligence` what may deserve new indicators:
   <https://research.scan.enigm.io/latest.json>.
 
 Nothing in this review changes the indicators the app uses. A maintainer
-checks each candidate against its article, adds the accepted ones to a
-source here, and builds and signs a release as below. The worker holds no
+checks each candidate against its article, adds the accepted ones to
+`reviewed-research.json` (and the ones left out, with the reason), runs
+`scripts/intel/research-articles.mjs`, and builds and signs a release as below. The worker holds no
 signing key, and its API key is only a secret of the worker in Cloudflare.
 
 ## Building a release

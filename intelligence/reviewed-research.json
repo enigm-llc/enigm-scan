@@ -1,0 +1,42 @@
+{
+  "about": "Indicators taken by hand from public research articles. Each one was checked against the article's own words before it was added. Values left out are listed with the reason, so the same question is not asked twice.",
+  "articles": [
+    {
+      "url": "https://zimperium.com/blog/arcticrat-ai-powered-android-rat",
+      "publisher": "Zimperium",
+      "published": "2026-11-12",
+      "family": "ArcticRAT",
+      "description": "Android remote access trojan delivered through fake Google Play pages, described by Zimperium zLabs",
+      "indicators": [
+        { "kind": "app_id", "value": "net.iceflow.arcticlink" },
+        { "kind": "app_id", "value": "net.frostlink.iceforge" }
+      ],
+      "quote": "The malware was named ArcticRAT based on distinct package naming conventions identified in early samples, such as net.iceflow.arcticlink and net.frostlink.iceforge.",
+      "leftOut": [
+        {
+          "values": [
+            "/storage/emulated/0/config/AI_DATA/",
+            "/storage/emulated/0/config/System/",
+            "/storage/emulated/0/config/Click_data/",
+            "/storage/emulated/0/config/screenshot/",
+            "/storage/emulated/0/config/phis_info/phish_logs.txt"
+          ],
+          "reason": "Folders in shared storage, which the app does not list on Android. Names such as config/System or config/screenshot are also too common to rule out ordinary apps."
+        }
+      ]
+    },
+    {
+      "url": "https://zimperium.com/blog/urgent-ios-exploits-are-being-actively-deployed-via-poisoned-javascript-on-bbc-zoom-cnn-and-other-major-websites",
+      "publisher": "Zimperium",
+      "published": "2026-11-17",
+      "family": "Coruna and DarkSword",
+      "description": "Staging servers of the Coruna and DarkSword iPhone exploit kits, reached through poisoned third-party scripts on major websites, described by Zimperium",
+      "indicators": [
+        { "kind": "domain", "value": "1688360.cc" },
+        { "kind": "domain", "value": "webshell.lol" }
+      ],
+      "quote": "blocking connections to secondary exploit-staging servers (1688360[.]cc, webshell[.]lol)",
+      "leftOut": []
+    }
+  ]
+}

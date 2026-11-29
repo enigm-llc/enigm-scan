@@ -1,0 +1,158 @@
+{
+ "type": "bundle",
+ "id": "bundle--582be61d-c356-5e57-ac73-8b7429f38072",
+ "objects": [
+  {
+   "type": "malware",
+   "spec_version": "2.1",
+   "id": "malware--b490cfb9-7f87-5eba-ab9e-996da51400f4",
+   "created": "2026-11-12T00:00:00.000Z",
+   "modified": "2026-11-12T00:00:00.000Z",
+   "name": "ArcticRAT",
+   "description": "Android remote access trojan delivered through fake Google Play pages, described by Zimperium zLabs.",
+   "is_family": true,
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://zimperium.com/blog/arcticrat-ai-powered-android-rat"
+    }
+   ]
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--7ea556a6-81de-554e-a896-170a57e445ac",
+   "created": "2026-11-12T00:00:00.000Z",
+   "modified": "2026-11-12T00:00:00.000Z",
+   "valid_from": "2026-11-12T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[app:id = 'net.frostlink.iceforge']",
+   "name": "ArcticRAT app_id",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://zimperium.com/blog/arcticrat-ai-powered-android-rat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--0a0c38ca-e863-5d8b-abed-eca4151bc262",
+   "created": "2026-11-12T00:00:00.000Z",
+   "modified": "2026-11-12T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--7ea556a6-81de-554e-a896-170a57e445ac",
+   "target_ref": "malware--b490cfb9-7f87-5eba-ab9e-996da51400f4"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--59b09cbe-c543-5111-ad23-cc85951d0599",
+   "created": "2026-11-12T00:00:00.000Z",
+   "modified": "2026-11-12T00:00:00.000Z",
+   "valid_from": "2026-11-12T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[app:id = 'net.iceflow.arcticlink']",
+   "name": "ArcticRAT app_id",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://zimperium.com/blog/arcticrat-ai-powered-android-rat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--de20b477-1823-5aa1-a0e3-87bbc6f3e00f",
+   "created": "2026-11-12T00:00:00.000Z",
+   "modified": "2026-11-12T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--59b09cbe-c543-5111-ad23-cc85951d0599",
+   "target_ref": "malware--b490cfb9-7f87-5eba-ab9e-996da51400f4"
+  },
+  {
+   "type": "malware",
+   "spec_version": "2.1",
+   "id": "malware--d7d0e832-2d8a-5e7e-a257-3968d57ae132",
+   "created": "2026-11-17T00:00:00.000Z",
+   "modified": "2026-11-17T00:00:00.000Z",
+   "name": "Coruna and DarkSword",
+   "description": "Staging servers of the Coruna and DarkSword iPhone exploit kits, reached through poisoned third-party scripts on major websites, described by Zimperium.",
+   "is_family": true,
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://zimperium.com/blog/urgent-ios-exploits-are-being-actively-deployed-via-poisoned-javascript-on-bbc-zoom-cnn-and-other-major-websites"
+    }
+   ]
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--45037e02-37e3-559a-a7b0-f12baa9bcfda",
+   "created": "2026-11-17T00:00:00.000Z",
+   "modified": "2026-11-17T00:00:00.000Z",
+   "valid_from": "2026-11-17T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = '1688360.cc']",
+   "name": "Coruna and DarkSword domain",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://zimperium.com/blog/urgent-ios-exploits-are-being-actively-deployed-via-poisoned-javascript-on-bbc-zoom-cnn-and-other-major-websites"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--fc348283-b62b-58f5-a939-47351cca4dd7",
+   "created": "2026-11-17T00:00:00.000Z",
+   "modified": "2026-11-17T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--45037e02-37e3-559a-a7b0-f12baa9bcfda",
+   "target_ref": "malware--d7d0e832-2d8a-5e7e-a257-3968d57ae132"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--11d6ad7b-9cec-52ea-a6f9-90f0f8012811",
+   "created": "2026-11-17T00:00:00.000Z",
+   "modified": "2026-11-17T00:00:00.000Z",
+   "valid_from": "2026-11-17T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'webshell.lol']",
+   "name": "Coruna and DarkSword domain",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://zimperium.com/blog/urgent-ios-exploits-are-being-actively-deployed-via-poisoned-javascript-on-bbc-zoom-cnn-and-other-major-websites"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--b2ec849d-3b6a-51f9-a187-60658aca825b",
+   "created": "2026-11-17T00:00:00.000Z",
+   "modified": "2026-11-17T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--11d6ad7b-9cec-52ea-a6f9-90f0f8012811",
+   "target_ref": "malware--d7d0e832-2d8a-5e7e-a257-3968d57ae132"
+  }
+ ]
+}
