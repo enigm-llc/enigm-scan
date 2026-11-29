@@ -774,18 +774,7 @@ fn parse_alerts_with_rules(
             ),
             1800,
         );
-        let matched_value = a
-            .matched_indicator
-            .get("value")
-            .and_then(|v| v.as_str())
-            .filter(|v| !v.is_empty() && !a.message.contains(*v));
-        let evidence = bounded(
-            &match matched_value {
-                Some(value) => format!("{} ({value})", a.message),
-                None => a.message.clone(),
-            },
-            1800,
-        );
+        let evidence = readable(&a.message, &a.matched_indicator);
         let hash = enigm_scan_core::hex(&Sha256::digest(
             format!(
                 "{}{}{}",
@@ -918,6 +907,21 @@ fn parse_alerts_with_rules(
         });
     }
     Ok(findings)
+}
+/// What the report shows of an alert: MVT's message, and the value that
+/// matched when the message does not already name it.
+fn readable(message: &str, indicator: &serde_json::Value) -> String {
+    let value = indicator
+        .get("value")
+        .and_then(|v| v.as_str())
+        .filter(|v| !v.is_empty() && !message.contains(*v));
+    bounded(
+        &match value {
+            Some(value) => format!("{message} ({value})"),
+            None => message.to_string(),
+        },
+        1800,
+    )
 }
 /// How an alert reads: its rule, confidence, limitation and recommendation,
 /// from whether it matched a signed indicator and what kind of sighting it is.
