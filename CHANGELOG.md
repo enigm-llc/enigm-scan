@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- While a phone is analysed, the number of checks goes up as each stage
+  finishes. It used to stay at 1 until the end.
+
 ## 1.1.1 — 29 November 2026
 
 - iPhone: fewer false alarms from the new rules, found on a real iPhone on

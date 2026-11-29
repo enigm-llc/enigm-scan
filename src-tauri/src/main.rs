@@ -828,10 +828,17 @@ fn start_scan(
                 },
             )?;
             report.started_at = started_at;
+            // The checks done so far, shown while the analysis runs: it grows
+            // after each stage instead of staying at the first one.
+            let publish = |checks: usize| {
+                if let Ok(mut s) = status.lock() {
+                    s.checks = checks as u64;
+                }
+            };
             if let Ok(mut s) = status.lock() {
                 s.phase = "forensics".into();
-                s.checks = report.checks.len() as u64;
             }
+            publish(report.checks.len());
             let (isolated, isolation) = enigm_scan_runtime::confine::check();
             report.check("engine_isolation", isolated, isolation);
             let complete = copied.skipped == 0 && !copied.truncated;
@@ -863,6 +870,7 @@ fn start_scan(
                     enigm_scan_core::android::analyze(&inventory, &rules, &mut report);
                 }
             }
+            publish(report.checks.len());
             // iPhone process traces: crash reports and the shutdown log.
             if request.device == "ios" {
                 enigm_scan_core::ios_diagnostics::analyze(
@@ -871,6 +879,7 @@ fn start_scan(
                     &mut report,
                     &cancel,
                 );
+                publish(report.checks.len());
             }
             // An Android bugreport is one zip holding the phone's dumps: count
             // the files inside it as the files reviewed.
@@ -900,6 +909,7 @@ fn start_scan(
                     &e,
                 ),
             }
+            publish(report.checks.len());
             // The copy of the phone has been read by every analysis: it is
             // deleted now rather than at the end. Only the network capture,
             // still to be analysed, stays a little longer.
