@@ -984,7 +984,7 @@ fn jailbreak_finding(
         &format!("System integrity: {}", facts.join("; ")),
         when,
         "Review point: jailbreaking an iPhone is sometimes done by its owner. It also removes the protections that keep spyware out and lets it hide from scans like this one.",
-        "If you did not modify this phone, treat it as compromised: stop using it for sensitive communication and have it examined by an expert.",
+        "If you did not modify this phone yourself, ask an expert to review it before using it for sensitive conversations: a modified system loses protections that stop spyware.",
     ));
 }
 /// A pointer authentication failure in a service that handles what others

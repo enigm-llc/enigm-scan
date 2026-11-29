@@ -1008,7 +1008,7 @@ fn integrity(inventory: &Inventory, report: &mut Report) {
             "medium",
             &format!("System integrity: {}", facts.join("; ")),
             vec!["Review point: rooting or unlocking a phone is sometimes done by its owner. It also removes the protections that keep spyware out and lets it hide from scans like this one.".into()],
-            "If you did not modify this phone, treat it as compromised: stop using it for sensitive communication and have it examined by an expert.",
+            "If you did not modify this phone yourself, ask an expert to review it before using it for sensitive conversations: a modified system loses protections that stop spyware.",
         ));
     }
     report.check("android_system_integrity", "completed", &detail);

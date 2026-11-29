@@ -39,6 +39,13 @@
   the iPhone checks that need it (running processes, code integrity, the
   system volume, the system log) are listed as skipped with the reason,
   instead of being left out.
+- Reports: dates in the evidence read like the event date (19 November
+  2026 at 4:12, in this computer's time zone; an Android phone's own clock
+  as it was), and the points to review advise in proportion: an iOS-like
+  program name, a modified system or an app signed for development ask for
+  an expert's review, not for treating the phone as compromised. Calendar
+  dates (an indicator's publication, the app's release date) no longer
+  shift by a day east or west of Europe.
 - Android: when the list of installed apps the phone gives is cut short,
   the apps missing from it are no longer each reported as hidden: the
   check says the list looked incomplete.

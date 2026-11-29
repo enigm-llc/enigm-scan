@@ -17,6 +17,8 @@ function releaseDate(iso: string, language: Language): string {
     day: "numeric",
     month: "short",
     year: "numeric",
+    // A calendar date, the same everywhere: never shifted by the time zone.
+    timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 

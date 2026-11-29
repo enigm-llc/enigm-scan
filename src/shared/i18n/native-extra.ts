@@ -18,6 +18,17 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^If you do not recognise this program, keep the report and ask an expert to review the phone before resetting or updating it/,
+    t(
+      "Si no reconoces este programa, conserva el informe y pide a un experto que revise el móvil antes de restablecerlo o actualizarlo, porque eso borraría los rastros que busca.",
+      "If you do not recognise this program, keep the report and ask an expert to review the phone before resetting or updating it, which would erase the traces they look for.",
+      "Si vous ne reconnaissez pas ce programme, conservez le rapport et faites examiner le téléphone par un expert avant de le réinitialiser ou de le mettre à jour, ce qui effacerait les traces qu’il recherche.",
+      "Wenn Sie dieses Programm nicht kennen, bewahren Sie den Bericht auf und lassen Sie das Telefon von einer Fachperson prüfen, bevor Sie es zurücksetzen oder aktualisieren, denn das würde die Spuren löschen, nach denen sie sucht.",
+      "Se non riconosci questo programma, conserva il rapporto e fai controllare il telefono da un esperto prima di ripristinarlo o aggiornarlo, perché cancellerebbe le tracce che cerca.",
+      "Se não reconhece este programa, guarde o relatório e peça a um especialista que reveja o telemóvel antes de o repor ou atualizar, porque isso apagaria os rastos que procura.",
+    ),
+  ],
+  [
     /^This check reads the sysdiagnose, which the deep check creates; this scan did not include it\.$/,
     t(
       "Esta comprobación lee el sysdiagnose, que crea el análisis profundo; este análisis no lo incluyó.",
@@ -293,14 +304,14 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
     ),
   ],
   [
-    /^If you did not install this app from a computer yourself/,
+    /^If you did not install this app from a computer yourself, keep the report/,
     t(
-      "Si no instalaste tú esta app desde un ordenador, elimínala y cambia la contraseña de tu cuenta de Apple.",
-      "If you did not install this app from a computer yourself, delete it and change your Apple Account password.",
-      "Si vous n’avez pas installé vous-même cette application depuis un ordinateur, supprimez-la et changez le mot de passe de votre compte Apple.",
-      "Wenn Sie diese App nicht selbst von einem Computer installiert haben, löschen Sie sie und ändern Sie das Passwort Ihres Apple Accounts.",
-      "Se non hai installato tu questa app da un computer, eliminala e cambia la password del tuo Account Apple.",
-      "Se não instalou esta app a partir de um computador, apague-a e altere a palavra-passe da sua Conta Apple.",
+      "Si no instalaste tú esta app desde un ordenador, conserva el informe y pide a un experto que revise el móvil antes de eliminarla; después cambia la contraseña de tu cuenta de Apple.",
+      "If you did not install this app from a computer yourself, keep the report and ask an expert to review the phone before deleting it; then change your Apple Account password.",
+      "Si vous n’avez pas installé vous-même cette application depuis un ordinateur, conservez le rapport et faites examiner le téléphone par un expert avant de la supprimer ; changez ensuite le mot de passe de votre compte Apple.",
+      "Wenn Sie diese App nicht selbst von einem Computer installiert haben, bewahren Sie den Bericht auf und lassen Sie das Telefon von einer Fachperson prüfen, bevor Sie sie löschen; ändern Sie danach das Passwort Ihres Apple Accounts.",
+      "Se non hai installato tu questa app da un computer, conserva il rapporto e fai controllare il telefono da un esperto prima di eliminarla; poi cambia la password del tuo Account Apple.",
+      "Se não instalou esta app a partir de um computador, guarde o relatório e peça a um especialista que reveja o telemóvel antes de a apagar; depois altere a palavra-passe da sua Conta Apple.",
     ),
   ],
   [
@@ -755,14 +766,14 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
     ),
   ],
   [
-    /^If you did not modify this phone, treat it as compromised/,
+    /^If you did not modify this phone yourself, ask an expert to review it before using it for sensitive conversations/,
     t(
-      "Si no modificaste tú este móvil, trátalo como comprometido: deja de usarlo para comunicaciones sensibles y haz que lo revise un experto.",
-      "If you did not modify this phone, treat it as compromised: stop using it for sensitive conversations and have it examined by an expert.",
-      "Si vous n’avez pas modifié ce téléphone, considérez-le comme compromis : cessez de l’utiliser pour des échanges sensibles et faites-le examiner par un expert.",
-      "Wenn Sie dieses Gerät nicht selbst verändert haben, betrachten Sie es als kompromittiert: Nutzen Sie es nicht mehr für vertrauliche Kommunikation und lassen Sie es prüfen.",
-      "Se non hai modificato tu questo telefono, consideralo compromesso: smetti di usarlo per comunicazioni sensibili e fallo esaminare da un esperto.",
-      "Se não modificou este telemóvel, trate-o como comprometido: deixe de o usar para comunicações sensíveis e peça a um especialista que o analise.",
+      "Si no modificaste tú este móvil, pide a un experto que lo revise antes de usarlo para conversaciones delicadas: un sistema modificado pierde protecciones que frenan el spyware.",
+      "If you did not modify this phone yourself, ask an expert to review it before using it for sensitive conversations: a modified system loses protections that stop spyware.",
+      "Si vous n’avez pas modifié vous-même ce téléphone, faites-le examiner par un expert avant de l’utiliser pour des échanges sensibles : un système modifié perd des protections qui freinent les logiciels espions.",
+      "Wenn Sie dieses Telefon nicht selbst verändert haben, lassen Sie es von einer Fachperson prüfen, bevor Sie es für vertrauliche Gespräche nutzen: Ein verändertes System verliert Schutzmechanismen, die Spyware bremsen.",
+      "Se non hai modificato tu questo telefono, fallo controllare da un esperto prima di usarlo per conversazioni delicate: un sistema modificato perde protezioni che fermano lo spyware.",
+      "Se não modificou este telemóvel, peça a um especialista que o reveja antes de o usar para conversas sensíveis: um sistema modificado perde proteções que travam o spyware.",
     ),
   ],
   [
@@ -2147,12 +2158,12 @@ export const FRAGMENTS: Array<[string, T]> = [
   [
     "first installed",
     t(
-      "instalada por primera vez",
+      "instalada por primera vez el",
       "first installed",
-      "installée pour la première fois",
-      "erstmals installiert",
-      "installata per la prima volta",
-      "instalada pela primeira vez",
+      "installée pour la première fois le",
+      "erstmals installiert am",
+      "installata per la prima volta il",
+      "instalada pela primeira vez em",
     ),
   ],
   [
@@ -2767,11 +2778,11 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /: a program that used the network from (\S+) to (\S+), attributed by iOS to no service, is named like the iOS program (\S+), and no iOS program has its name \(([^)]+)\)/,
     t(
-      ": un programa que usó la red entre $1 y $2, sin servicio atribuido por iOS, se llama casi como el programa de iOS $3, y ningún programa de iOS tiene su nombre ($4)",
+      ": un programa que usó la red entre el $1 y el $2, sin servicio atribuido por iOS, se llama casi como el programa de iOS $3, y ningún programa de iOS tiene su nombre ($4)",
       ": a program that used the network from $1 to $2, attributed by iOS to no service, is named like the iOS program $3, and no iOS program has its name ($4)",
-      " : un programme qui a utilisé le réseau entre $1 et $2, attribué par iOS à aucun service, porte presque le nom du programme d’iOS $3, et aucun programme d’iOS n’a son nom ($4)",
+      " : un programme qui a utilisé le réseau entre le $1 et le $2, attribué par iOS à aucun service, porte presque le nom du programme d’iOS $3, et aucun programme d’iOS n’a son nom ($4)",
       ": ein Programm, das zwischen $1 und $2 das Netz nutzte und das iOS keinem Dienst zuordnet, heißt fast wie das iOS-Programm $3, und kein iOS-Programm trägt seinen Namen ($4)",
-      ": un programma che ha usato la rete tra $1 e $2, non attribuito da iOS a nessun servizio, si chiama quasi come il programma di iOS $3, e nessun programma di iOS ha il suo nome ($4)",
+      ": un programma che ha usato la rete tra il $1 e il $2, non attribuito da iOS a nessun servizio, si chiama quasi come il programma di iOS $3, e nessun programma di iOS ha il suo nome ($4)",
       ": um programa que usou a rede entre $1 e $2, sem serviço atribuído pelo iOS, tem quase o nome do programa do iOS $3, e nenhum programa do iOS tem o seu nome ($4)",
     ),
   ],
@@ -2888,22 +2899,22 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /wrote (\d+) entries to the system log from (\S+) to (\S+)/,
     t(
-      "escribió $1 {1?entrada|entradas} en el registro del sistema entre $2 y $3",
+      "escribió $1 {1?entrada|entradas} en el registro del sistema entre el $2 y el $3",
       "wrote $1 {1?entry|entries} to the system log from $2 to $3",
-      "a écrit $1 {1?entrée|entrées} dans le journal du système entre $2 et $3",
+      "a écrit $1 {1?entrée|entrées} dans le journal du système entre le $2 et le $3",
       "schrieb $1 {1?Eintrag|Einträge} ins Systemprotokoll zwischen $2 und $3",
-      "ha scritto $1 {1?voce|voci} nel registro di sistema tra $2 e $3",
+      "ha scritto $1 {1?voce|voci} nel registro di sistema tra il $2 e il $3",
       "escreveu $1 {1?entrada|entradas} no registo do sistema entre $2 e $3",
     ),
   ],
   [
     /system log, program that ran between (\S+) and (\S+)/,
     t(
-      "registro del sistema, programa que se ejecutó entre $1 y $2",
+      "registro del sistema, programa que se ejecutó entre el $1 y el $2",
       "system log, program that ran between $1 and $2",
-      "journal du système, programme exécuté entre $1 et $2",
+      "journal du système, programme exécuté entre le $1 et le $2",
       "Systemprotokoll, Programm, das zwischen $1 und $2 lief",
-      "registro di sistema, programma eseguito tra $1 e $2",
+      "registro di sistema, programma eseguito tra il $1 e il $2",
       "registo do sistema, programa executado entre $1 e $2",
     ),
   ],
@@ -3009,11 +3020,11 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /^(\d+) crashes of the services that process incoming iMessages \((.+?)\) between (\S+) and (\S+)$/,
     t(
-      "$1 {1?fallo|fallos} de los servicios que procesan los iMessage entrantes ($2) entre $3 y $4",
+      "$1 {1?fallo|fallos} de los servicios que procesan los iMessage entrantes ($2) entre el $3 y el $4",
       "$1 {1?crash|crashes} of the services that process incoming iMessages ($2) between $3 and $4",
-      "$1 {1?plantage|plantages} des services qui traitent les iMessage entrants ($2) entre $3 et $4",
+      "$1 {1?plantage|plantages} des services qui traitent les iMessage entrants ($2) entre le $3 et le $4",
       "$1 {1?Absturz|Abstürze} der Dienste, die eingehende iMessages verarbeiten ($2), zwischen $3 und $4",
-      "$1 {1?arresto|arresti} dei servizi che elaborano gli iMessage in arrivo ($2) tra $3 e $4",
+      "$1 {1?arresto|arresti} dei servizi che elaborano gli iMessage in arrivo ($2) tra il $3 e il $4",
       "$1 {1?falha|falhas} dos serviços que processam os iMessage recebidos ($2) entre $3 e $4",
     ),
   ],
@@ -3097,11 +3108,11 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /\. Seen (\d+) time\(s\) in (.+?) between (\S+) and (\S+), e\.g\. /,
     t(
-      ". Apariciones: $1, en $2, entre $3 y $4. Ejemplo: ",
+      ". Apariciones: $1, en $2, entre el $3 y el $4. Ejemplo: ",
       ". Seen {1?once|$1 times} in $2 between $3 and $4, e.g. ",
-      ". Occurrences : $1, dans $2, entre $3 et $4. Exemple : ",
+      ". Occurrences : $1, dans $2, entre le $3 et le $4. Exemple : ",
       ". Vorkommen: $1, in $2, zwischen $3 und $4. Beispiel: ",
-      ". Occorrenze: $1, in $2, tra $3 e $4. Esempio: ",
+      ". Occorrenze: $1, in $2, tra il $3 e il $4. Esempio: ",
       ". Ocorrências: $1, em $2, entre $3 e $4. Exemplo: ",
     ),
   ],

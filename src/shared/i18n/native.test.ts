@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { checkDetail, checkName, evidenceText, nativeText } from "./native";
+import {
+  checkDetail,
+  checkName,
+  evidenceText,
+  nativeText,
+  readableDates,
+} from "./native";
 import { ENIGM_QR } from "../../core/enigm-qr";
 
 it("names checks and keeps unknown ones as written", () => {
@@ -73,7 +79,7 @@ it("translates the behaviour, integrity and diagnostics texts", () => {
   );
   expect(
     nativeText(
-      "If you did not modify this phone, treat it as compromised: stop using it for sensitive communication and have it examined by an expert.",
+      "If you did not modify this phone yourself, ask an expert to review it before using it for sensitive conversations: a modified system loses protections that stop spyware.",
       "es",
     ),
   ).toMatch(/^Si no modificaste tú este móvil/);
@@ -241,7 +247,7 @@ it("translates the spyware intelligence texts", () => {
     ],
     [
       "x.duckdns.org: link to a dynamic DNS name, which follows a home or rented connection (DuckDNS). Seen 2 time(s) in SMS or iMessage between 2026-11-20T10:00:00Z and 2026-11-21T09:00:00Z, e.g. https://x.duckdns.org/app",
-      "x.duckdns.org: enlace a un nombre de DNS dinámico, que sigue a una conexión doméstica o alquilada (DuckDNS). Apariciones: 2, en SMS o iMessage, entre 2026-11-20T10:00:00Z y 2026-11-21T09:00:00Z. Ejemplo: https://x.duckdns.org/app",
+      "x.duckdns.org: enlace a un nombre de DNS dinámico, que sigue a una conexión doméstica o alquilada (DuckDNS). Apariciones: 2, en SMS o iMessage, entre el 2026-11-20T10:00:00Z y el 2026-11-21T09:00:00Z. Ejemplo: https://x.duckdns.org/app",
     ],
     [
       "apple-id-verify.com: apple-id-verify.com combines the name apple with other words but is not owned by apple. Seen 1 time(s) in WhatsApp, e.g. https://apple-id-verify.com/",
@@ -257,7 +263,8 @@ it("translates the spyware intelligence texts", () => {
     ],
   ];
   for (const [english, spanish] of evidence)
-    expect(evidenceText(english, es)).toBe(spanish);
+    // Dates read as the report shows them, in this computer's time zone.
+    expect(evidenceText(english, es)).toBe(readableDates(spanish, es));
   // Every other language of the app has them too, with no English phrase
   // left behind.
   const englishPhrases =

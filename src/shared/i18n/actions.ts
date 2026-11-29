@@ -71,12 +71,12 @@ export const actionCopy: Record<Action, T> = {
     "Peça ajuda especializada gratuita: a linha de apoio em segurança digital da Access Now (accessnow.org/help) e o Security Lab da Amnistia Internacional (securitylab.amnesty.org) ajudam jornalistas, ativistas e outras pessoas atacadas com spyware.",
   ),
   modifiedSystem: t(
-    "Si no rooteaste ni hiciste el jailbreak a este móvil tú mismo, trátalo como comprometido: sus protecciones están desactivadas. Haz que lo revisen antes de usarlo para algo delicado.",
-    "If you did not root or jailbreak this phone yourself, treat it as compromised: its protections are off. Have it examined before using it for anything sensitive.",
-    "Si vous n’avez pas rooté ou jailbreaké ce téléphone vous-même, considérez-le comme compromis : ses protections sont désactivées. Faites-le examiner avant de l’utiliser pour quoi que ce soit de sensible.",
-    "Wenn Sie dieses Telefon nicht selbst gerootet oder gejailbreakt haben, behandeln Sie es als kompromittiert: Seine Schutzmechanismen sind aus. Lassen Sie es prüfen, bevor Sie es für Vertrauliches nutzen.",
-    "Se non hai fatto tu il root o il jailbreak di questo telefono, consideralo compromesso: le sue protezioni sono disattivate. Fallo esaminare prima di usarlo per qualcosa di delicato.",
-    "Se não fez root ou jailbreak a este telemóvel, trate-o como comprometido: as suas proteções estão desativadas. Peça que o examinem antes de o usar para algo sensível.",
+    "Si no rooteaste, desbloqueaste ni hiciste el jailbreak a este móvil tú, pide que lo revisen antes de usarlo para algo delicado: un sistema modificado pierde protecciones que frenan el spyware.",
+    "If you did not root, unlock or jailbreak this phone yourself, have it reviewed before using it for anything sensitive: a modified system loses protections that stop spyware.",
+    "Si vous n’avez pas rooté, déverrouillé ou jailbreaké ce téléphone vous-même, faites-le examiner avant de l’utiliser pour quoi que ce soit de sensible : un système modifié perd des protections qui freinent les logiciels espions.",
+    "Wenn Sie dieses Telefon nicht selbst gerootet, entsperrt oder gejailbreakt haben, lassen Sie es prüfen, bevor Sie es für Vertrauliches nutzen: Ein verändertes System verliert Schutzmechanismen, die Spyware bremsen.",
+    "Se non hai fatto tu il root, lo sblocco o il jailbreak di questo telefono, fallo controllare prima di usarlo per qualcosa di delicato: un sistema modificato perde protezioni che fermano lo spyware.",
+    "Se não fez root, desbloqueio ou jailbreak a este telemóvel, peça que o revejam antes de o usar para algo sensível: um sistema modificado perde proteções que travam o spyware.",
   ),
   lockdown: t(
     "Actualiza iOS y, si crees que pueden atacarte, activa el Modo de aislamiento en Ajustes > Privacidad y seguridad: bloquea los ataques por mensajes como los que se han visto aquí.",

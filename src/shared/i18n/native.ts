@@ -909,7 +909,8 @@ function day(value: string, language: Language) {
   );
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString(language, { dateStyle: "long" });
+    : // A calendar date, the same everywhere: never shifted by the time zone.
+      date.toLocaleDateString(language, { dateStyle: "long", timeZone: "UTC" });
 }
 
 const STATE: Record<string, T> = {
@@ -1923,9 +1924,39 @@ export function evidenceText(value: string, language: Language) {
   for (const rule of EVIDENCE) {
     const match = rule[0].exec(value);
     if (match)
-      return translateFragments(apply(rule, match, language), language);
+      return readableDates(
+        translateFragments(apply(rule, match, language), language),
+        language,
+      );
   }
-  return translateFragments(value, language);
+  return readableDates(translateFragments(value, language), language);
+}
+
+/** Dates in evidence as people read them, as the event date is shown: a
+ *  UTC time in this computer's time zone (`2026-11-19T03:12:58Z`), and a
+ *  phone's own clock as it was (`2026-11-12 03:17:45 (phone time)`). The
+ *  report's data keeps the exact values. */
+export function readableDates(text: string, language: Language) {
+  const long = { dateStyle: "long", timeStyle: "short" } as const;
+  return text
+    .replace(
+      /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\b/g,
+      (iso) => {
+        const date = new Date(iso);
+        return Number.isNaN(date.getTime())
+          ? iso
+          : date.toLocaleString(language, long);
+      },
+    )
+    .replace(
+      /\b(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::\d{2})?(?= \()/g,
+      (whole, y, mo, d, h, mi) => {
+        const date = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi));
+        return Number.isNaN(date.getTime())
+          ? whole
+          : date.toLocaleString(language, { ...long, timeZone: "UTC" });
+      },
+    );
 }
 
 export const nativeLanguages = LANGS;

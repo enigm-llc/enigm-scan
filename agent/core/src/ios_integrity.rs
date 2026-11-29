@@ -442,7 +442,7 @@ pub fn analyze(
             &format!("{path}: an app signed for development was running; such apps are installed from a computer, not from the App Store"),
             scene.created.clone(),
             "Review point: developers install their own apps this way, and some tools install apps from outside the App Store like this. Stalkerware installed by someone with access to the phone can arrive the same way.",
-            "If you did not install this app from a computer yourself, delete it and change your Apple Account password.",
+            "If you did not install this app from a computer yourself, keep the report and ask an expert to review the phone before deleting it; then change your Apple Account password.",
         );
         item.subject = subject(path);
         report.findings.push(item);

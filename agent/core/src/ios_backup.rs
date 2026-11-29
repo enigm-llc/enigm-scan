@@ -402,7 +402,7 @@ fn disguised_programs(
             ),
             seen.last.and_then(rfc3339),
             "Review point: Pegasus named its programs like iOS's own with a letter changed, and Operation Triangulation ran as BackupAgent, a program iOS no longer has. A program of an older iOS version can also be named like a current one.",
-            "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.",
+            "If you do not recognise this program, keep the report and ask an expert to review the phone before resetting or updating it, which would erase the traces they look for.",
         );
         item.subject = Some(bounded(&format!("process {name}"), 300));
         report.findings.push(item);
