@@ -16,6 +16,10 @@ export function isReviewPoint(finding: Finding) {
   return (
     // An indicator published years ago (its domain may have changed hands).
     finding.category.startsWith("historical_") ||
+    // A system app that only shares its name with published spyware.
+    finding.category.startsWith("preinstalled_") ||
+    // The website of a stalkerware product, visited in the browser.
+    finding.category.startsWith("visited_") ||
     finding.rule.startsWith("mvt.heuristic.") ||
     finding.rule.startsWith("enigm.heuristic.") ||
     finding.rule.startsWith("watchware.") ||

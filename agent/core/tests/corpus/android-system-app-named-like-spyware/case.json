@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Synthetic: an app of the phone's own system that shares its name with a published spyware app (ResidentBat named itself com.hihonor.core.service). The name alone is a point to review, not a detection.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "mvt.9d3ba65a-42e6-5d0a-9941-97a76031990e | installed app com.hihonor.core.service"
+  ],
+  "allow": []
+}

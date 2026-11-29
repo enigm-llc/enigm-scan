@@ -567,6 +567,22 @@ fn heuristic(
     }
 }
 
+/// An app of the phone's own system that carries the name of a published
+/// spyware app. Spyware names itself after system components, and phone
+/// makers' components can bear the very name it copied: the name alone is a
+/// point to review. A matching file or signing certificate stays a detection.
+fn preinstalled_name_match(findings: &mut [crate::model::Finding]) {
+    for finding in findings
+        .iter_mut()
+        .filter(|f| f.category == "known_appid_indicator")
+    {
+        finding.category = "preinstalled_appid_indicator".into();
+        finding.severity = "low".into();
+        finding.confidence = "low".into();
+        finding.limitations.push("Review point: this app came with the phone's system, and only its name matches published spyware. Spyware names itself after system components; counterfeit firmware can also ship spyware preinstalled.".into());
+        finding.recommendation = "Check in Settings > Apps whether this app belongs to the phone's maker. If the phone was bought second-hand or from an unknown seller, have it reviewed by an expert.".into();
+    }
+}
 /// One app against the signed indicators: its identifier, its APKs and its
 /// signing certificates; and whether its copy was rebuilt by someone else.
 fn inspect_package(
@@ -583,6 +599,9 @@ fn inspect_package(
         &format!("installed app {}", package.id),
         None,
     );
+    if package.system {
+        preinstalled_name_match(&mut report.findings[from..]);
+    }
     if let Some(hash) = &package.sha256 {
         matches.inspect(
             report,
@@ -1070,6 +1089,53 @@ UID tag stats:\n\
             vec!["8.8.8.8", "2001:db8::1", "1.1.1.1"]
         );
     }
+    #[test]
+    fn a_system_app_sharing_a_spyware_name_is_a_review_point() {
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
+        let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
+        let release: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
+        let rules =
+            VerifiedRules::verify(bytes, key, release["issuedAt"].as_i64().unwrap(), 1).unwrap();
+        let name = "com.hihonor.core.service";
+        assert!(rules
+            .rules()
+            .iter()
+            .any(|r| r.kind == Kind::AppId && r.value == name));
+        let categories = |system: bool, path: &str| {
+            let inventory = Inventory {
+                packages: vec![Package {
+                    id: name.into(),
+                    path: path.into(),
+                    system,
+                    ..Default::default()
+                }],
+                packages_status: "completed".into(),
+                ..Default::default()
+            };
+            let mut report = Report::new("android", rules.version());
+            analyze(&inventory, &rules, &mut report);
+            report
+                .findings
+                .iter()
+                .filter(|f| f.evidence.contains(name))
+                .map(|f| (f.category.clone(), f.severity.clone()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            categories(true, "/system/priv-app/HnCoreService/HnCoreService.apk"),
+            vec![(
+                "preinstalled_appid_indicator".to_string(),
+                "low".to_string()
+            )]
+        );
+        let user = categories(false, "/data/app/~~a==/x-1==/base.apk");
+        assert!(
+            user.iter().any(|(c, _)| c == "known_appid_indicator"),
+            "{user:?}"
+        );
+    }
+
     #[test]
     fn signed_app_ids_and_hashes_are_detections_and_the_app_is_not_listed_again() {
         let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");

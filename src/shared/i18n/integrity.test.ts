@@ -46,6 +46,10 @@ const EVIDENCE = [
   "Attachment folders of Messages were emptied on 2026-11-20T10:10:30Z (Library/SMS/Attachments/aa/01): bh, a program iOS attributes to no service and does not have, used the network just before",
 ];
 const TEXTS = [
+  "Review point: the browser kept a visit to the website of a stalkerware or monitoring product. Visiting a website installs nothing; it can also be someone researching such products.",
+  "If you did not visit this site, someone else with access to the phone may have. Check the apps installed and the accounts signed in, and ask a support organisation for help if you feel watched.",
+  "Review point: this app came with the phone's system, and only its name matches published spyware. Spyware names itself after system components; counterfeit firmware can also ship spyware preinstalled.",
+  "Check in Settings > Apps whether this app belongs to the phone's maker. If the phone was bought second-hand or from an unknown seller, have it reviewed by an expert.",
   "Behavioural detection: no published indicator names this program. iOS places only Apple's signed services in this folder; spyware has hidden in it before.",
   "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
   "Behavioural detection: no published indicator names this library. Spyware that hides inside other processes loads its code from such folders; jailbreak tools can too.",

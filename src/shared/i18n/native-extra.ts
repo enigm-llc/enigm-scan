@@ -18,6 +18,50 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^Review point: the browser kept a visit to the website of a stalkerware or monitoring product/,
+    t(
+      "Punto a revisar: el navegador guardó una visita a la web de un producto de stalkerware o de vigilancia. Visitar una web no instala nada; también puede ser alguien que se informaba sobre estos productos.",
+      "Review point: the browser kept a visit to the website of a stalkerware or monitoring product. Visiting a website installs nothing; it can also be someone researching such products.",
+      "Point à vérifier : le navigateur a gardé une visite du site d’un produit de stalkerware ou de surveillance. Visiter un site n’installe rien ; ce peut aussi être quelqu’un qui se renseignait sur ces produits.",
+      "Zu prüfender Punkt: Der Browser hat einen Besuch der Website eines Stalkerware- oder Überwachungsprodukts gespeichert. Der Besuch einer Website installiert nichts; es kann auch jemand gewesen sein, der sich über solche Produkte informiert hat.",
+      "Punto da verificare: il browser ha conservato una visita al sito di un prodotto di stalkerware o di sorveglianza. Visitare un sito non installa nulla; può anche essere qualcuno che si informava su questi prodotti.",
+      "Ponto a rever: o navegador guardou uma visita ao site de um produto de stalkerware ou de vigilância. Visitar um site não instala nada; também pode ser alguém que se informava sobre estes produtos.",
+    ),
+  ],
+  [
+    /^If you did not visit this site, someone else with access to the phone may have/,
+    t(
+      "Si no visitaste esta web, puede haberlo hecho otra persona con acceso al móvil. Revisa las apps instaladas y las cuentas abiertas, y pide ayuda a una organización de apoyo si te sientes vigilada o vigilado.",
+      "If you did not visit this site, someone else with access to the phone may have. Check the apps installed and the accounts signed in, and ask a support organisation for help if you feel watched.",
+      "Si vous n’avez pas visité ce site, une autre personne ayant accès au téléphone a pu le faire. Vérifiez les applications installées et les comptes connectés, et demandez de l’aide à une organisation de soutien si vous vous sentez surveillé·e.",
+      "Wenn Sie diese Website nicht besucht haben, kann es eine andere Person mit Zugang zum Telefon gewesen sein. Prüfen Sie die installierten Apps und die angemeldeten Konten und wenden Sie sich an eine Hilfsorganisation, wenn Sie sich überwacht fühlen.",
+      "Se non hai visitato questo sito, potrebbe averlo fatto un’altra persona con accesso al telefono. Controlla le app installate e gli account collegati, e chiedi aiuto a un’organizzazione di supporto se ti senti sorvegliato o sorvegliata.",
+      "Se não visitou este site, outra pessoa com acesso ao telemóvel pode tê-lo feito. Verifique as apps instaladas e as contas abertas, e peça ajuda a uma organização de apoio se se sentir vigiado ou vigiada.",
+    ),
+  ],
+  [
+    /^Review point: this app came with the phone's system, and only its name matches published spyware/,
+    t(
+      "Punto a revisar: esta app venía con el sistema del móvil y solo su nombre coincide con un spyware publicado. El spyware se pone nombres de componentes del sistema; un firmware falsificado también puede traer spyware preinstalado.",
+      "Review point: this app came with the phone’s system, and only its name matches published spyware. Spyware names itself after system components; counterfeit firmware can also ship spyware preinstalled.",
+      "Point à vérifier : cette application est fournie avec le système du téléphone, et seul son nom correspond à un logiciel espion publié. Les logiciels espions prennent le nom de composants du système ; un firmware contrefait peut aussi en contenir un préinstallé.",
+      "Zu prüfender Punkt: Diese App kam mit dem System des Telefons, und nur ihr Name stimmt mit veröffentlichter Spyware überein. Spyware benennt sich nach Systemkomponenten; gefälschte Firmware kann Spyware auch vorinstalliert enthalten.",
+      "Punto da verificare: questa app era inclusa nel sistema del telefono e solo il suo nome corrisponde a uno spyware pubblicato. Lo spyware prende il nome di componenti di sistema; anche un firmware contraffatto può includere spyware preinstallato.",
+      "Ponto a rever: esta app veio com o sistema do telemóvel e só o seu nome coincide com um spyware publicado. O spyware usa nomes de componentes do sistema; um firmware falsificado também pode trazer spyware pré-instalado.",
+    ),
+  ],
+  [
+    /^Check in Settings > Apps whether this app belongs to the phone's maker/,
+    t(
+      "Comprueba en Ajustes > Aplicaciones si esta app es del fabricante del móvil. Si compraste el móvil de segunda mano o a un vendedor desconocido, pide a un experto que lo revise.",
+      "Check in Settings > Apps whether this app belongs to the phone’s maker. If the phone was bought second-hand or from an unknown seller, have it reviewed by an expert.",
+      "Vérifiez dans Paramètres > Applications si cette application appartient au fabricant du téléphone. Si le téléphone a été acheté d’occasion ou à un vendeur inconnu, faites-le examiner par un expert.",
+      "Prüfen Sie unter Einstellungen > Apps, ob diese App vom Hersteller des Telefons stammt. Wurde das Telefon gebraucht oder bei einem unbekannten Verkäufer gekauft, lassen Sie es von einer Fachperson prüfen.",
+      "Controlla in Impostazioni > App se questa app appartiene al produttore del telefono. Se il telefono è stato comprato usato o da un venditore sconosciuto, fallo controllare da un esperto.",
+      "Verifique em Definições > Apps se esta app pertence ao fabricante do telemóvel. Se o telemóvel foi comprado em segunda mão ou a um vendedor desconhecido, peça a um especialista que o reveja.",
+    ),
+  ],
+  [
     /^Behavioural detection: no published indicator names this program\. iOS places only Apple's signed services in this folder/,
     t(
       "Detección por comportamiento: ningún indicador publicado nombra este programa. iOS solo coloca en esta carpeta servicios firmados de Apple; el spyware ya se ha escondido en ella.",

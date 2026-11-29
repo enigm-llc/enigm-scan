@@ -169,6 +169,10 @@ pub struct Recorded {
     pub installed: Option<bool>,
     pub hidden: Option<bool>,
     pub code_path: Option<String>,
+    /// Archived by Android 15 and later: the app's code was removed to save
+    /// space and only its record and icon remain until it is restored.
+    #[serde(default)]
+    pub archived: bool,
 }
 pub fn parse_recorded(text: &str) -> Vec<Recorded> {
     let mut out: Vec<Recorded> = Vec::new();
@@ -187,6 +191,9 @@ pub fn parse_recorded(text: &str) -> Vec<Recorded> {
             continue;
         }
         let Some(last) = out.last_mut() else { continue };
+        if let Some(state) = trimmed.split("archiveState=").nth(1) {
+            last.archived |= !state.starts_with("null");
+        }
         if let Some(path) = trimmed.strip_prefix("codePath=") {
             last.code_path.get_or_insert_with(|| bounded(path, 300));
         } else if let Some(state) = trimmed.strip_prefix("User 0:") {
@@ -360,7 +367,17 @@ fn rightly_unlisted(record: &Recorded) -> bool {
         .code_path
         .as_deref()
         .is_some_and(|p| p.starts_with("/apex/"));
-    record.installed != Some(true) || record.hidden == Some(true) || static_library || in_apex
+    // An app with no code on the phone cannot run, whatever its record says.
+    let no_code = record
+        .code_path
+        .as_deref()
+        .is_none_or(|p| p.is_empty() || p == "null");
+    record.installed != Some(true)
+        || record.hidden == Some(true)
+        || record.archived
+        || no_code
+        || static_library
+        || in_apex
 }
 /// Apps in the system's records that the list of installed apps leaves out.
 fn hidden_apps(inventory: &Inventory, report: &mut Report) -> usize {
@@ -488,6 +505,16 @@ fn finding(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn archived_and_code_less_records_are_not_hidden_apps() {
+        let text = "  Package [com.example.archived] (1a2b3c):\n    codePath=/data/app/~~x==/com.example.archived-1==\n    User 0: ceDataInode=1 installed=true hidden=false suspended=false\n      archiveState=ArchiveState{mActivityInfos=[], mInstallerTitle=Play Store}\n  Package [com.example.gone] (4d5e6f):\n    codePath=null\n    User 0: ceDataInode=2 installed=true hidden=false\n  Package [com.example.kept] (7a8b9c):\n    codePath=/data/app/~~y==/com.example.kept-1==\n    User 0: ceDataInode=3 installed=true hidden=false\n      archiveState=null\n";
+        let records = parse_recorded(text);
+        assert_eq!(records.len(), 3);
+        assert!(records[0].archived && rightly_unlisted(&records[0]));
+        assert!(!records[1].archived && rightly_unlisted(&records[1]));
+        assert!(!records[2].archived && !rightly_unlisted(&records[2]));
+    }
     use crate::android::Package;
 
     const ORDINARY: &str = "package_verifier_enable=1\npackage_verifier_user_consent=1\nupload_apk_enable=null\nverifier_verify_adb_installs=1\n#disabled\npackage:com.google.android.apps.tachyon\npackage:com.google.android.gms.supervision\npackage:com.google.android.devicelockcontroller\n#tmp\n/data/local/tmp:\ntotal 16\ndrwxrwx--x  3 2000 2000 3452 2026-11-28 10:00 .\ndrwxr-x--x  4 0    0    3452 2026-01-01 00:00 ..\n-rw-rw-rw-  1 2000 2000 1024 2026-11-27 18:00 scrcpy-server.jar\n#framework\n/system/framework/arm64:\nboot.art\nboot.oat\nboot.vdex\nboot-framework.oat\n#setuid\n";
@@ -544,7 +571,8 @@ mod tests {
                 id: "com.whatsapp".into(),
                 installed: Some(true),
                 hidden: Some(false),
-                code_path: Some("/data/app/~~x/com.whatsapp-y".into())
+                code_path: Some("/data/app/~~x/com.whatsapp-y".into()),
+                archived: false,
             }
         );
         assert_eq!(recorded[1].installed, Some(false));

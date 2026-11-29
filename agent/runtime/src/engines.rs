@@ -850,7 +850,27 @@ fn parse_alerts_with_rules(
         // heuristics (unusual settings, sideloaded or rooting apps…) are
         // review points under `mvt.heuristic.*` with low confidence.
         let historical = evidence_class == Some(enigm_scan_core::rules::Evidence::Historical);
+        // A stalkerware or monitoring product's domain seen only in what the
+        // browser kept (history, site data, favicons): someone visited its
+        // website, which installs nothing. Its servers in connections or apps
+        // stay detections, and so does any mercenary spyware domain, which in
+        // the history is the trace of an exploit link.
+        let visited = !historical
+            && matches!(
+                evidence_class,
+                Some(enigm_scan_core::rules::Evidence::Network)
+            )
+            && browser_module(&a.module)
+            && family
+                .as_deref()
+                .is_some_and(|f| f.ends_with("(stalkerware)") || f.ends_with("(watchware)"));
         let (rule, confidence, limitation, recommendation) = match matched_rule {
+            Some(rule) if visited => (
+                rule,
+                "low",
+                "Review point: the browser kept a visit to the website of a stalkerware or monitoring product. Visiting a website installs nothing; it can also be someone researching such products.",
+                "If you did not visit this site, someone else with access to the phone may have. Check the apps installed and the accounts signed in, and ask a support organisation for help if you feel watched.",
+            ),
             // Old infrastructure: a point to review with its date.
             Some(rule) if historical => (
                 rule,
@@ -882,12 +902,18 @@ fn parse_alerts_with_rules(
             id: format!("mvt.{hash}"),
             category: if historical {
                 "historical_indicator".into()
+            } else if visited {
+                "visited_stalkerware_site".into()
             } else {
                 bounded(&format!("MVT {}", a.module), 200)
             },
             source: "https://github.com/mvt-project/mvt".into(),
             evidence,
-            severity: if historical { "low".into() } else { severity },
+            severity: if historical || visited {
+                "low".into()
+            } else {
+                severity
+            },
             confidence: confidence.into(),
             timestamp,
             rule,
@@ -899,6 +925,16 @@ fn parse_alerts_with_rules(
     }
     Ok(findings)
 }
+/// MVT modules that read what a browser kept: visits, site data, favicons.
+fn browser_module(module: &str) -> bool {
+    let module = module.to_ascii_lowercase();
+    [
+        "history", "favicon", "safari", "webkit", "chrome", "firefox", "browser",
+    ]
+    .iter()
+    .any(|part| module.contains(part))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1018,6 +1054,61 @@ mod tests {
         assert!(f[0].rule.starts_with("mvt.heuristic."));
         assert!(f[0].timestamp.is_some())
     }
+    #[test]
+    fn a_visit_to_a_stalkerware_website_is_a_review_point_but_its_server_is_not() {
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
+        let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
+        let release: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
+        let rules =
+            VerifiedRules::verify(bytes, key, release["issuedAt"].as_i64().unwrap(), 1).unwrap();
+        let stalkerware = rules
+            .rules()
+            .iter()
+            .find(|r| {
+                r.kind == Kind::Domain
+                    && r.family().is_some_and(|f| f.ends_with("(stalkerware)"))
+                    && r.evidence(rules.issued_at()) == enigm_scan_core::rules::Evidence::Network
+            })
+            .unwrap()
+            .value
+            .clone();
+        let mercenary = rules
+            .rules()
+            .iter()
+            .find(|r| {
+                r.kind == Kind::Domain
+                    && r.family()
+                        .is_some_and(|f| !f.contains("stalkerware") && !f.contains("watchware"))
+                    && r.evidence(rules.issued_at()) == enigm_scan_core::rules::Evidence::Network
+            })
+            .unwrap()
+            .value
+            .clone();
+        let alert = serde_json::json!([
+            {"level":"HIGH","module":"safari_history","message":"visit","event":{},
+             "matched_indicator":{"type":"domains","value":stalkerware}},
+            {"level":"HIGH","module":"datausage","message":"server","event":{},
+             "matched_indicator":{"type":"domains","value":stalkerware}},
+            {"level":"HIGH","module":"safari_history","message":"exploit link","event":{},
+             "matched_indicator":{"type":"domains","value":mercenary}}
+        ]);
+        let findings = parse_alerts_with_rules(
+            &serde_json::to_vec(&alert).unwrap(),
+            "2026.11.23",
+            rules.version(),
+            Some(&rules),
+            None,
+            &mut Routine::default(),
+        )
+        .unwrap();
+        assert_eq!(findings[0].category, "visited_stalkerware_site");
+        assert_eq!(findings[0].severity, "low");
+        assert_ne!(findings[1].category, "visited_stalkerware_site");
+        assert_ne!(findings[2].category, "visited_stalkerware_site");
+        assert_ne!(findings[2].severity, "low");
+    }
+
     #[test]
     fn mvt_matches_of_old_domains_are_review_points_and_exact_traces_stay_high() {
         let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");

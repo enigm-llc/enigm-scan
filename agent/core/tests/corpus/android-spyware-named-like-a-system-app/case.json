@@ -1,0 +1,13 @@
+{
+  "device": "android",
+  "about": "Synthetic: ResidentBat's app name installed by the user, outside the system: a detection.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "mvt.9d3ba65a-42e6-5d0a-9941-97a76031990e | installed app com.hihonor.core.service"
+  ],
+  "allow": [
+    "enigm.heuristic.android_surveillance_capabilities | com.hihonor.core.service"
+  ]
+}

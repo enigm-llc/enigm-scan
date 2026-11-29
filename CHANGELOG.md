@@ -13,6 +13,16 @@
   secure connections only once it is a certificate authority turned on in
   Certificate Trust Settings, as iOS requires, and the whole finding is
   translated. Install dates read as times (2026-04-15T06:20:02Z).
+- Android: an app of the phone's own system that only shares its name with
+  published spyware is a point to review, not a detection; spyware copies
+  the names of system components, and phone makers' components can bear
+  the very name it copied. A matching file or certificate stays a
+  detection. Apps archived by Android 15 and later, and records without
+  code on the phone, are no longer taken for hidden apps.
+- A stalkerware or monitoring product's website kept only in the browser's
+  history is a point to review: visiting a website installs nothing, and it
+  may be someone researching such products. Its servers in connections or
+  apps, and any mercenary spyware domain, stay detections.
 - iPhone: the network is observed for as long as the copy runs, up to two
   hours, instead of fifteen minutes at most: spyware reports to its servers
   at intervals, so a long copy now sees more of them.

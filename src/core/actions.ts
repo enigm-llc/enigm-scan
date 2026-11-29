@@ -31,6 +31,7 @@ const APPS = new Set([
   "android_sideloaded_apps",
   "android_background_upload",
   "known_monitoring_app",
+  "preinstalled_appid_indicator",
 ]);
 
 /**
