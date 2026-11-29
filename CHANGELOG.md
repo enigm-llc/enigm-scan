@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.1 — unreleased
+## 1.1.1 — 29 November 2026
 
 - iPhone: fewer false alarms from the new rules, found on a real iPhone on
   iOS 27.2.1. Apple's update service, which iOS runs from the folder where
