@@ -346,10 +346,9 @@ fn pkcs7_certificates(b: &[u8]) -> Option<Vec<Vec<u8>>> {
     Some(out)
 }
 
-/// SHA-1 of a certificate, the fingerprint Echap publishes. Only compared
-/// with published values, never used for any security decision.
-/// A certificate's SHA-1: how stalkerware indicators name signing
-/// certificates. It identifies a published value; it protects nothing.
+/// A certificate's SHA-1: how stalkerware indicators (Echap's among them)
+/// name signing certificates. It is only compared with published values and
+/// protects nothing.
 fn sha1_hex(data: &[u8]) -> String {
     crate::hex(&sha1::Sha1::digest(data)) // NOSONAR: matches certificates indicators publish in SHA-1; not used for security
 }
