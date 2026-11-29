@@ -4,6 +4,7 @@ import { checkDetail, checkName, evidenceText, nativeText } from "./native";
 /** What the integrity rules write (agent/core ios_integrity.rs,
  *  android_processes.rs), as the detection corpus produces it. */
 const EVIDENCE = [
+  "d7/d739edd2a2a8cecb4d8339bc5026f17b3e038b96: onboardingaggregator.family.microsoft.com (subdomain of family.microsoft.com) — MicrosoftFamilySafe (watchware); seen 3 more time(s)",
   "/private/var/db/com.apple.xpc.roleaccountd.staging/exec/16777222.111202533.xpc/com.apple.NRD.UpdateBrainService: a program ran where iOS stages Apple's own services, without Apple's system signature",
   'Configuration profile "Personal certificate" from Example Certification Authority (localhost.1A2B3C4D), installed 2026-04-15T06:20:02Z: installs a certificate, which can decrypt secure connections only if it is a certificate authority turned on in Certificate Trust Settings',
   'Configuration profile "Office" (com.example.office): enrols the iPhone in remote device management; installs a certificate authority, which can decrypt secure connections once it is turned on in Certificate Trust Settings; sends all web traffic through a proxy',

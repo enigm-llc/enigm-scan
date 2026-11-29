@@ -2237,6 +2237,17 @@ const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];
  *  Applied before FRAGMENTS, which then translate the phrases around them. */
 export const PATTERNS: Array<[RegExp, T]> = [
   [
+    /; seen (\d+) more time\(s\)$/,
+    t(
+      "; visto {1?1 vez más|$1 veces más}",
+      "; seen {1?1 more time|$1 more times}",
+      " ; vu {1?1 fois de plus|$1 fois de plus}",
+      "; {1?1 weiteres Mal|$1 weitere Male} gesehen",
+      "; visto {1?1 altra volta|altre $1 volte}",
+      "; visto {1?mais 1 vez|mais $1 vezes}",
+    ),
+  ],
+  [
     /^(.+): a program ran where iOS stages Apple's own services, without Apple's system signature$/,
     t(
       "$1: un programa se ejecutó donde iOS prepara los servicios propios de Apple, sin la firma de sistema de Apple",

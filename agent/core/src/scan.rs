@@ -19,6 +19,9 @@ const LIST_HITS: usize = 10;
 pub struct Matches<'a> {
     pub rules: &'a VerifiedRules,
     seen: HashSet<String>,
+    /// The finding already made for an indicator and value, its evidence and
+    /// how many more places held the same value: one finding, not one per file.
+    groups: std::collections::HashMap<String, (String, String, usize)>,
     pub truncated: bool,
 }
 impl<'a> Matches<'a> {
@@ -26,8 +29,22 @@ impl<'a> Matches<'a> {
         Self {
             rules,
             seen: HashSet::new(),
+            groups: std::collections::HashMap::new(),
             truncated: false,
         }
+    }
+    /// Adds a further place to the finding already made for `group`; false
+    /// when there is none (or it is no longer in the report).
+    fn regroup(&mut self, report: &mut Report, group: &str) -> bool {
+        let Some((id, evidence, more)) = self.groups.get_mut(group) else {
+            return false;
+        };
+        let Some(finding) = report.findings.iter_mut().find(|f| &f.id == id) else {
+            return false;
+        };
+        *more += 1;
+        finding.evidence = bounded(&format!("{evidence}; seen {more} more time(s)"), 1800);
+        true
     }
     pub fn add(
         &mut self,
@@ -51,6 +68,10 @@ impl<'a> Matches<'a> {
     ) {
         let key = format!("{}\0{}\0{}", rule.id, artifact, value);
         if !self.seen.insert(key.clone()) {
+            return;
+        }
+        let group = format!("{}\0{}", rule.id, value);
+        if self.regroup(report, &group) {
             return;
         }
         if report.findings.len() >= 500 {
@@ -102,11 +123,13 @@ impl<'a> Matches<'a> {
         } else {
             (format!("known_{:?}_indicator", rule.kind).to_lowercase(), evidence_class.severity(), "Preserve the report and consult a qualified incident responder before modifying the device.")
         };
+        let evidence = bounded(&evidence, 1800);
+        self.groups.insert(group, (id.clone(), evidence.clone(), 0));
         report.findings.push(Finding {
             id,
             category,
             source: rule.source.clone(),
-            evidence: bounded(&evidence, 1800),
+            evidence,
             severity: severity.into(),
             confidence: confidence.into(),
             timestamp,
@@ -414,6 +437,25 @@ mod tests {
             .findings
             .iter()
             .any(|f| f.evidence.contains("notindicator") || f.evidence.contains("attacker")));
+    }
+    #[test]
+    fn the_same_indicator_in_several_files_is_one_finding() {
+        let root = tempfile::tempdir().unwrap();
+        for name in ["a.txt", "b.txt", "c.txt"] {
+            std::fs::write(root.path().join(name), "https://indicator.invalid/x").unwrap();
+        }
+        let (bytes, key) = crate::rules::tests::fixture(1000);
+        let rules = VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap();
+        let report =
+            scan_directory(root.path(), "ios", &rules, &AtomicBool::new(false), |_| {}).unwrap();
+        assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+        assert!(
+            report.findings[0]
+                .evidence
+                .ends_with("; seen 2 more time(s)"),
+            "{}",
+            report.findings[0].evidence
+        );
     }
     #[test]
     fn a_block_list_of_known_addresses_is_one_review_point() {

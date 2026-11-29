@@ -23,6 +23,13 @@
   history is a point to review: visiting a website installs nothing, and it
   may be someone researching such products. Its servers in connections or
   apps, and any mercenary spyware domain, stay detections.
+- Links: punctuation after a link (`https://apis.google.com;` pasted from a
+  web page's header) is no longer read as part of its domain, which made
+  Google's own domains look like imitations. Links to the addresses of the
+  large public DNS services (1.1.1.1, 8.8.8.8, 9.9.9.9 and others) are not
+  reported as bare IP links.
+- The same published indicator found in several files is one finding that
+  says how many more times it was seen, not one finding per file.
 - iPhone: the network is observed for as long as the copy runs, up to two
   hours, instead of fifteen minutes at most: spyware reports to its servers
   at intervals, so a long copy now sees more of them.

@@ -427,10 +427,41 @@ pub fn host_of(link: &str) -> Option<String> {
         return None;
     }
     match url.host()? {
-        url::Host::Domain(d) => Some(d.trim_end_matches('.').to_ascii_lowercase()),
+        // A domain name holds only letters, digits, dots, hyphens (and an
+        // underscore in some records); what follows is punctuation around the
+        // link (`https://apis.google.com;` in a pasted header), not its host.
+        url::Host::Domain(d) => {
+            let end = d
+                .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')))
+                .unwrap_or(d.len());
+            let host = d[..end].trim_end_matches('.').to_ascii_lowercase();
+            (!host.is_empty()).then_some(host)
+        }
         url::Host::Ipv4(ip) => Some(ip.to_string()),
         url::Host::Ipv6(ip) => Some(ip.to_string()),
     }
+}
+/// The addresses of the large public DNS services, which also answer as
+/// websites (https://1.1.1.1): shared in messages to set up a phone's DNS,
+/// and run by their operators, who host nobody's pages on them.
+fn public_resolver(ip: IpAddr) -> bool {
+    [
+        "1.1.1.1",
+        "1.0.0.1",
+        "8.8.8.8",
+        "8.8.4.4",
+        "9.9.9.9",
+        "149.112.112.112",
+        "208.67.222.222",
+        "208.67.220.220",
+        "2606:4700:4700::1111",
+        "2606:4700:4700::1001",
+        "2001:4860:4860::8888",
+        "2001:4860:4860::8844",
+        "2620:fe::fe",
+    ]
+    .iter()
+    .any(|known| known.parse::<IpAddr>().is_ok_and(|k| k == ip))
 }
 fn public_ip(ip: IpAddr) -> bool {
     match ip {
@@ -466,10 +497,12 @@ pub fn assess(link: &str) -> Option<Assessment> {
 pub fn assess_in(link: &str, context: Context) -> Option<Assessment> {
     let host = host_of(link)?;
     if let Ok(ip) = host.parse::<IpAddr>() {
-        return (context == Context::Message && public_ip(ip)).then(|| Assessment {
-            reason: "link to a bare IP address instead of a domain name".into(),
-            host,
-            severity: "low",
+        return (context == Context::Message && public_ip(ip) && !public_resolver(ip)).then(|| {
+            Assessment {
+                reason: "link to a bare IP address instead of a domain name".into(),
+                host,
+                severity: "low",
+            }
         });
     }
     if context == Context::Message {
@@ -674,7 +707,12 @@ mod tests {
             ),
             ("https://telegrarn.org", "look-alike characters", "medium"),
             ("http://203.0.113.9/x", "", ""),
-            ("http://8.8.4.4/payload", "bare IP address", "low"),
+            ("http://45.33.32.156/payload", "bare IP address", "low"),
+            ("https://1.1.1.1", "", ""),
+            ("https://8.8.8.8/", "", ""),
+            ("https://apis.google.com;", "", ""),
+            ("https://www.google-analytics.com;", "", ""),
+            ("https://g00gle.com;", "look-alike", "medium"),
         ];
         for (link, expected, severity) in cases {
             let got = assess(link);
