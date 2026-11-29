@@ -75,7 +75,7 @@ fn run(case: &Path, rules: &VerifiedRules) -> Report {
     let device = spec["device"].as_str().unwrap();
     let evidence = case.join("evidence");
     let mut report = if evidence.is_dir() {
-        scan::scan_directory(&evidence, device, rules, &AtomicBool::new(false), |_| {}).unwrap()
+        scan::scan_directory(&evidence, device, rules, &AtomicBool::new(false), |_, _| {}).unwrap()
     } else {
         Report::new(device, rules.version())
     };

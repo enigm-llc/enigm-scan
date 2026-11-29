@@ -21,6 +21,7 @@ import { useGlide } from "./glide";
 import type { AgentCopy } from "../shared/i18n/agent";
 import type { Copy, Language } from "../shared/i18n/i18n";
 import { flowCopy } from "../shared/i18n/flow";
+import { stepSecondsLeft } from "../core/estimate";
 
 // Real order: Trust (pairing) → passcode → copy, with the network observed in
 // parallel (`acquisition.capturing`); a standalone "capturing" phase exists
@@ -45,6 +46,10 @@ const CAPTURE_SECONDS = 120;
 /** The copy screen stays at least this long before the iPhone's first
  *  passcode prompt replaces it, so the two do not flash one after the other. */
 const PROMPT_HOLD_MS = 2500;
+/** Every TURN_MS the card shows the time left for LEFT_MS, then goes back
+ *  to the step being done. */
+const TURN_MS = 15000;
+const LEFT_MS = 5000;
 /** How long "Extraction complete" stays before the next step's line. */
 const EXTRACTED_SECONDS = 4;
 /** How long the adapter waits for "Trust This Computer?" (TRUST_SECONDS). */
@@ -170,6 +175,43 @@ export function ScanProgress({
   if (phaseStart.current.phase !== status.phase)
     phaseStart.current = { phase: status.phase, at: Date.now() };
   const sample = status.acquisition ?? undefined;
+  // The progress the scan reports for the step under way: the phone's own
+  // percentage while it copies, then the files compared or the MVT modules
+  // run. Its pace is measured from when it was first seen; another phase or
+  // a count that starts again resets it.
+  const phoneCopy =
+    status.phase === "acquiring" && sample?.percent !== undefined;
+  const stepDone = phoneCopy
+    ? Math.min(100, Math.max(0, sample.percent ?? 0))
+    : (status.stepDone ?? 0);
+  const stepTotal = phoneCopy ? 100 : (status.stepTotal ?? 0);
+  const stepSeen = useRef<{
+    phase: string;
+    done: number;
+    at: number;
+    lastDone: number;
+    lastAt: number;
+  } | null>(null);
+  if (stepTotal <= 0) stepSeen.current = null;
+  else if (
+    stepSeen.current === null ||
+    stepSeen.current.phase !== status.phase ||
+    stepDone < stepSeen.current.lastDone
+  ) {
+    const at = Date.now();
+    stepSeen.current = {
+      phase: status.phase,
+      done: stepDone,
+      at,
+      lastDone: stepDone,
+      lastAt: at,
+    };
+  } else if (stepDone > stepSeen.current.lastDone)
+    stepSeen.current = {
+      ...stepSeen.current,
+      lastDone: stepDone,
+      lastAt: Date.now(),
+    };
   // Network observation alongside the copy: measured locally from when the
   // adapter first reported it, bounded by its fixed window.
   const captureStart = useRef<number | null>(null);
@@ -459,8 +501,31 @@ export function ScanProgress({
     "{t}",
     duration((now - started.current) / 1000, a, language),
   );
+  // Time left to finish the step, only from the progress the scan reports.
+  // Extract: the phone's own copy percentage. Analyze: MVT's modules, its
+  // last long part; before MVT the rest of the step cannot be measured, so
+  // no time is given rather than the time of a part of it.
+  const left =
+    (status.phase === "acquiring" || status.phase === "forensics") &&
+    stepSeen.current
+      ? stepSecondsLeft(
+          stepSeen.current.lastDone,
+          stepTotal,
+          stepSeen.current.done,
+          (stepSeen.current.lastAt - stepSeen.current.at) / 1000,
+          Math.max(0, now - stepSeen.current.lastAt) / 1000,
+        )
+      : undefined;
+  const leftLine =
+    left !== undefined && left >= 60
+      ? f.cardLeft.replace("{t}", duration(left, a, language))
+      : undefined;
   const cardLine =
-    PROMPT_PHASES.has(status.phase) || !doing ? elapsedLine : doing;
+    PROMPT_PHASES.has(status.phase) || !doing
+      ? elapsedLine
+      : leftLine && now % TURN_MS >= TURN_MS - LEFT_MS
+        ? leftLine
+        : doing;
   return (
     <section
       className={`scan-progress scan-cinema ${paused ? "motion-paused" : ""}`}
@@ -632,7 +697,13 @@ export function ScanProgress({
               {/* A new kind of line arrives; a minute more on the same
                   line only changes its number. */}
               <b
-                key={cardLine === elapsedLine ? "elapsed" : cardLine}
+                key={
+                  cardLine === elapsedLine
+                    ? "elapsed"
+                    : cardLine === leftLine
+                      ? "left"
+                      : cardLine
+                }
                 className="progress-card-line"
               >
                 {cardLine}

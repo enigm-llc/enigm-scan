@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- While the phone is copied and while it is analysed, the line under the
+  steps says now and then how long the step has left: from the phone's own
+  copy percentage, then from the analysis modules done out of the total.
+  Nothing is kept from earlier scans.
 - While a phone is analysed, the number of checks goes up as each stage
   finishes. It used to stay at 1 until the end.
 

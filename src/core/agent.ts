@@ -33,6 +33,10 @@ export type AgentStatus = {
   checks?: number;
   /** Network connections analysed. */
   connections?: number;
+  /** Progress of the analysis step under way (files compared, then MVT
+   *  modules run); zero while it cannot be measured. */
+  stepDone?: number;
+  stepTotal?: number;
   error: string | null;
   report: ScanReport | null;
   acquisition?: AcquisitionProgress | null;

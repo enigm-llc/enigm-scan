@@ -39,6 +39,9 @@ export type FlowCopy = {
   cardForensics: string;
   cardNetwork: string;
   cardReport: string;
+  /** Estimated time left to finish the step under way, shown now and
+   *  then in place of what is being done. */
+  cardLeft: string;
   /** After Trust, before the copy: the owner starts the deep check. */
   deepWaitTitle: string;
   deepWaitHint: string;
@@ -153,6 +156,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
     cardApps: "Revisando apps",
     cardConnections: "Revisando conexiones",
     cardReport: "Preparando el informe",
+    cardLeft: "Quedan unos {t}",
     cardComparing: "Comparando indicadores",
     cardForensics: "Revisando el sistema",
     cardNetwork: "Analizando la red",
@@ -278,6 +282,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
     cardApps: "Checking apps",
     cardConnections: "Checking connections",
     cardReport: "Preparing the report",
+    cardLeft: "About {t} left",
     cardComparing: "Comparing indicators",
     cardForensics: "Checking the system",
     cardNetwork: "Analyzing the network",
@@ -403,6 +408,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
     cardApps: "Vérification des applis",
     cardConnections: "Vérification des connexions",
     cardReport: "Préparation du rapport",
+    cardLeft: "Encore environ {t}",
     cardComparing: "Comparaison des indicateurs",
     cardForensics: "Vérification du système",
     cardNetwork: "Analyse du réseau",
@@ -534,6 +540,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
     cardApps: "Apps werden geprüft",
     cardConnections: "Verbindungen werden geprüft",
     cardReport: "Bericht wird erstellt",
+    cardLeft: "Noch etwa {t}",
     cardComparing: "Indikatoren werden verglichen",
     cardForensics: "System wird geprüft",
     cardNetwork: "Netzwerk wird analysiert",
@@ -667,6 +674,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
     cardApps: "Controllo delle app",
     cardConnections: "Controllo delle connessioni",
     cardReport: "Preparazione del rapporto",
+    cardLeft: "Mancano circa {t}",
     cardComparing: "Confronto degli indicatori",
     cardForensics: "Controllo del sistema",
     cardNetwork: "Analisi della rete",
@@ -795,6 +803,7 @@ export const flowCopy: Record<Language, FlowCopy> = {
     cardApps: "A rever apps",
     cardConnections: "A rever ligações",
     cardReport: "A preparar o relatório",
+    cardLeft: "Faltam cerca de {t}",
     cardComparing: "A comparar indicadores",
     cardForensics: "A rever o sistema",
     cardNetwork: "A analisar a rede",

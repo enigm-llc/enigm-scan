@@ -3,6 +3,7 @@ import unittest
 import tempfile
 import os
 import io
+import json
 from pathlib import Path
 from ios_fixture import encrypted_fixture, PASSWORD, PAYLOAD, FILE_ID
 work = tempfile.TemporaryDirectory(prefix="enigm-mvt-test-")
@@ -11,6 +12,7 @@ os.environ["MVT_NETWORK_ACCESS_ALLOWED"] = "false"
 from mvt_entry import observe_modules, decrypt_backup
 from mvt.common.module import MVTModule, DatabaseNotFoundError
 from mvt.common import module as api
+from mvt.common.command import Command
 
 
 class Completed(MVTModule):
@@ -90,6 +92,30 @@ class CoverageTest(unittest.TestCase):
             ])
         finally:
             api.run_module = original
+            Command._ordered_modules = ordered
+
+    def test_writes_modules_done_for_the_remaining_time(self):
+        original = api.run_module
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)
+            os.environ["ENIGM_MVT_COVERAGE"] = "1"
+            try:
+                observe_modules()
+                calls = []
+                for module in [Completed(), Empty()]:
+                    api.run_module(module)
+                    calls.append(json.loads(Path("mvt-progress.json").read_text()))
+                self.assertEqual(calls, [{"done": 1, "total": 1}, {"done": 2, "total": 2}])
+                self.assertEqual(sorted(os.listdir(folder)), ["mvt-progress.json"])
+            finally:
+                api.run_module = original
+                Command._ordered_modules = ordered
+                os.environ.pop("ENIGM_MVT_COVERAGE", None)
+                os.chdir(here)
+
+
+ordered = Command._ordered_modules
 
 
 if __name__ == "__main__":

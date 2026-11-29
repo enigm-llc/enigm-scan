@@ -7,11 +7,38 @@ import json
 from pathlib import Path
 
 
+PROGRESS = "mvt-progress.json"
+
+
+def write_progress(done, total):
+    """Modules finished out of those to run, for the app's remaining time.
+    Only counts: never module names, paths or results."""
+    if os.environ.get("ENIGM_MVT_COVERAGE") != "1":
+        return
+    partial = Path(PROGRESS + ".partial")
+    partial.write_text(json.dumps({"done": done, "total": total}), encoding="utf-8")
+    os.replace(partial, PROGRESS)
+
+
 def observe_modules():
     """Instrument the pinned public API; never infer coverage from exit code alone."""
     from mvt.common import module as api
+    from mvt.common.command import Command
     original = api.run_module
     coverage = []
+    # A command may run sub-commands, each with its own modules: the total
+    # grows with each list, and every module run counts once.
+    counts = {"done": 0, "total": 0}
+    ordered = Command._ordered_modules
+
+    def counted(self, *args, **kwargs):
+        modules = ordered(self, *args, **kwargs)
+        if modules:
+            counts["total"] += len(modules)
+            write_progress(counts["done"], counts["total"])
+        return modules
+
+    Command._ordered_modules = counted
 
     def observed(module):
         entry = {"module": type(module).__name__, "extraction": "skipped", "indicators": "skipped"}
@@ -46,6 +73,8 @@ def observe_modules():
                 setattr(module, method, call)
             if len(coverage) < 250:
                 coverage.append(entry)
+            counts["done"] += 1
+            write_progress(counts["done"], max(counts["done"], counts["total"]))
 
     api.run_module = observed
     return coverage

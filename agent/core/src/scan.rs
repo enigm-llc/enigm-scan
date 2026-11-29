@@ -288,7 +288,8 @@ pub fn scan_directory(
     device: &str,
     rules: &VerifiedRules,
     cancel: &AtomicBool,
-    progress: impl Fn(u64),
+    // Files reviewed so far and the files there are to review.
+    progress: impl Fn(u64, u64),
 ) -> Result<Report, String> {
     if !["ios", "android"].contains(&device) {
         return Err("invalid_device".into());
@@ -362,11 +363,13 @@ pub fn scan_directory(
             });
         }
         // Progress stays on the calling thread; workers only count.
+        let to_review = files.len() as u64;
+        progress(0, to_review);
         let mut reported = 0;
-        while done.load(Ordering::Relaxed) < files.len() as u64 && !cancel.load(Ordering::Relaxed) {
+        while done.load(Ordering::Relaxed) < to_review && !cancel.load(Ordering::Relaxed) {
             let now = done.load(Ordering::Relaxed);
             if now != reported {
-                progress(now);
+                progress(now, to_review);
                 reported = now;
             }
             std::thread::sleep(Duration::from_millis(200));
@@ -425,7 +428,7 @@ pub fn scan_directory(
         }
         report.artifacts_analyzed += 1;
     }
-    progress(report.artifacts_analyzed);
+    progress(report.artifacts_analyzed, files.len() as u64);
     report.check("local_indicators","completed",&format!("{} files read; {} bytes examined; {} inaccessible, special or limit-reached entries omitted.",report.artifacts_analyzed,total,skipped));
     if skipped > 0 {
         report.check("artifact_coverage","skipped","Some artifacts were not analyzed. Hashes stream without a file-size or total-volume cap. Text tokenization: 2 MiB per file; entry limit: 1000000; depth: 40; duration: 60 minutes.")
@@ -450,8 +453,14 @@ mod tests {
         std::fs::write(root.path().join("urls.txt"),"https://indicator.invalid/path https://notindicator.invalid https://indicator.invalid.attacker.invalid cdn.indicator.invalid").unwrap();
         let (bytes, key) = crate::rules::tests::fixture(1000);
         let rules = VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap();
-        let report =
-            scan_directory(root.path(), "ios", &rules, &AtomicBool::new(false), |_| {}).unwrap();
+        let report = scan_directory(
+            root.path(),
+            "ios",
+            &rules,
+            &AtomicBool::new(false),
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!(report.artifacts_analyzed, 1);
         assert_eq!(report.findings.len(), 2);
         assert!(report.findings.iter().any(|f| f
@@ -490,8 +499,14 @@ mod tests {
             format!("https://{stalkerware}/x"),
         )
         .unwrap();
-        let report =
-            scan_directory(root.path(), "ios", &rules, &AtomicBool::new(false), |_| {}).unwrap();
+        let report = scan_directory(
+            root.path(),
+            "ios",
+            &rules,
+            &AtomicBool::new(false),
+            |_, _| {},
+        )
+        .unwrap();
         assert!(!report
             .findings
             .iter()
@@ -509,8 +524,14 @@ mod tests {
         }
         let (bytes, key) = crate::rules::tests::fixture(1000);
         let rules = VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap();
-        let report =
-            scan_directory(root.path(), "ios", &rules, &AtomicBool::new(false), |_| {}).unwrap();
+        let report = scan_directory(
+            root.path(),
+            "ios",
+            &rules,
+            &AtomicBool::new(false),
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
         assert!(
             report.findings[0]
@@ -532,8 +553,14 @@ mod tests {
         .unwrap();
         let (bytes, key) = crate::rules::tests::fixture(1000);
         let rules = VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap();
-        let report =
-            scan_directory(root.path(), "ios", &rules, &AtomicBool::new(false), |_| {}).unwrap();
+        let report = scan_directory(
+            root.path(),
+            "ios",
+            &rules,
+            &AtomicBool::new(false),
+            |_, _| {},
+        )
+        .unwrap();
         let lists: Vec<_> = report
             .findings
             .iter()
@@ -560,8 +587,14 @@ mod tests {
         drop(file);
         let (bytes, key) = crate::rules::tests::fixture(1000);
         let rules = VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap();
-        let report =
-            scan_directory(root.path(), "ios", &rules, &AtomicBool::new(false), |_| {}).unwrap();
+        let report = scan_directory(
+            root.path(),
+            "ios",
+            &rules,
+            &AtomicBool::new(false),
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!(report.artifacts_analyzed, 1);
         assert!(!report
             .checks
@@ -578,7 +611,14 @@ mod tests {
         let (bytes, key) = crate::rules::tests::fixture(1000);
         let rules = VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap();
         assert_eq!(
-            scan_directory(root.path(), "ios", &rules, &AtomicBool::new(true), |_| {}).unwrap_err(),
+            scan_directory(
+                root.path(),
+                "ios",
+                &rules,
+                &AtomicBool::new(true),
+                |_, _| {}
+            )
+            .unwrap_err(),
             "cancelled"
         );
     }
@@ -596,7 +636,7 @@ mod tests {
             "android",
             &rules,
             &AtomicBool::new(false),
-            |_| {},
+            |_, _| {},
         )
         .unwrap();
         assert_eq!(report.artifacts_analyzed, 0);

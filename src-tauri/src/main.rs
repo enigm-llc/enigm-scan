@@ -161,6 +161,11 @@ struct Status {
     checks: u64,
     /// Network connections analysed (iPhone traffic flows, Android sockets).
     connections: u64,
+    /// Progress of the analysis step under way, when it can be measured:
+    /// files compared with the indicators, then MVT modules run. Both are
+    /// zero while the step cannot tell how far it is.
+    step_done: u64,
+    step_total: u64,
     error: Option<String>,
     report: Option<Report>,
     /// Real device acquisition progress (phone-reported percentage, counters).
@@ -335,6 +340,15 @@ async fn choose_evidence(
     } else {
         Ok(None)
     }
+}
+/// MVT's count of modules run, from the small file its entry point keeps
+/// up to date; anything else there is ignored.
+fn mvt_progress(path: &std::path::Path) -> Option<(u64, u64)> {
+    let bytes = std::fs::read(path).ok().filter(|b| b.len() <= 256)?;
+    let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    let done = value["done"].as_u64()?;
+    let total = value["total"].as_u64()?;
+    (total > 0 && done <= total).then_some((done, total))
 }
 #[tauri::command]
 async fn update_intelligence(
@@ -821,9 +835,11 @@ fn start_scan(
                 &request.device,
                 &rules,
                 &cancel,
-                |n| {
+                |n, total| {
                     if let Ok(mut s) = status.lock() {
-                        s.artifacts = n
+                        s.artifacts = n;
+                        s.step_done = n;
+                        s.step_total = total;
                     }
                 },
             )?;
@@ -837,6 +853,8 @@ fn start_scan(
             };
             if let Ok(mut s) = status.lock() {
                 s.phase = "forensics".into();
+                s.step_done = 0;
+                s.step_total = 0;
             }
             publish(report.checks.len());
             let (isolated, isolation) = enigm_scan_runtime::confine::check();
@@ -888,15 +906,39 @@ fn start_scan(
                     report.artifacts_analyzed = report.artifacts_analyzed.max(entries);
                 }
             }
-            match analyze_mvt(
-                &catalog,
-                &request.device,
-                &parser_target,
-                work.path(),
-                &rules,
-                &cancel,
-                &mut report,
-            ) {
+            // MVT writes how many of its modules it has run; read while it
+            // works, so the app can say how long the analysis has left.
+            let mvt_done = AtomicBool::new(false);
+            let mvt = std::thread::scope(|scope| {
+                scope.spawn(|| {
+                    let path = work.path().join("mvt-progress.json");
+                    while !mvt_done.load(Ordering::SeqCst) {
+                        if let Some((done, total)) = mvt_progress(&path) {
+                            if let Ok(mut s) = status.lock() {
+                                s.step_done = done;
+                                s.step_total = total;
+                            }
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(500));
+                    }
+                });
+                let result = analyze_mvt(
+                    &catalog,
+                    &request.device,
+                    &parser_target,
+                    work.path(),
+                    &rules,
+                    &cancel,
+                    &mut report,
+                );
+                mvt_done.store(true, Ordering::SeqCst);
+                result
+            });
+            if let Ok(mut s) = status.lock() {
+                s.step_done = 0;
+                s.step_total = 0;
+            }
+            match mvt {
                 Ok(()) => {}
                 Err(e) if e == "cancelled" => return Err(e),
                 Err(e) => report.check(
@@ -1638,6 +1680,24 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reads_only_a_consistent_count_of_mvt_modules() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("mvt-progress.json");
+        assert_eq!(mvt_progress(&path), None);
+        for (text, expected) in [
+            (r#"{"done": 3, "total": 40}"#, Some((3, 40))),
+            (r#"{"done": 41, "total": 40}"#, None),
+            (r#"{"done": 0, "total": 0}"#, None),
+            (r#"{"done": "3"}"#, None),
+            ("not json", None),
+        ] {
+            std::fs::write(&path, text).unwrap();
+            assert_eq!(mvt_progress(&path), expected, "{text}");
+        }
+        std::fs::write(&path, " ".repeat(300)).unwrap();
+        assert_eq!(mvt_progress(&path), None);
+    }
     #[test]
     fn the_window_fits_small_screens_without_going_below_its_minimum() {
         // A large screen: the usual size.
