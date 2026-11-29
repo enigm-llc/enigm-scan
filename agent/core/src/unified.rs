@@ -73,7 +73,10 @@ struct Gathered {
 }
 impl Gathered {
     fn add(&mut self, process: &str, library: &str, timestamp: &str) {
+        // An entry written by a program's own code names the program as its
+        // library: that is the process, not a library it loaded.
         if library.starts_with('/')
+            && library != process
             && !system_library(library)
             && (self.libraries.contains_key(library) || self.libraries.len() < MAX_LIBRARIES)
         {

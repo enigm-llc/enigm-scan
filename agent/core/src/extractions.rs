@@ -92,6 +92,23 @@ pub fn file_names(dir: &Path, rules: &crate::rules::VerifiedRules, report: &mut 
         matches.inspect(report, crate::rules::Kind::FileName, name, &artifact, None);
     }
 }
+/// MVT's `2026-04-15 06:20:02.000000` (UTC) as `2026-04-15T06:20:02Z`;
+/// anything else as it is, bounded.
+fn mvt_date(value: &str) -> String {
+    let b = value.as_bytes();
+    let shaped = value.len() >= 19
+        && value.is_char_boundary(19)
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b[10] == b' '
+        && b[13] == b':'
+        && b[16] == b':';
+    if shaped {
+        format!("{}T{}Z", &value[..10], &value[11..19])
+    } else {
+        bounded(value, 40)
+    }
+}
 fn rfc3339(value: Option<&str>) -> Option<String> {
     let value = value?;
     time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
@@ -267,17 +284,17 @@ pub fn analyze(dir: &Path, report: &mut Report) {
 const RISKY_PAYLOADS: &[(&str, &str, bool)] = &[
     (
         "com.apple.security.root",
-        "installs a root certificate that can decrypt secure connections",
+        "installs a certificate authority, which can decrypt secure connections once it is turned on in Certificate Trust Settings",
         true,
     ),
     (
         "com.apple.security.pem",
-        "installs a certificate that can decrypt secure connections",
+        "installs a certificate, which can decrypt secure connections only if it is a certificate authority turned on in Certificate Trust Settings",
         true,
     ),
     (
         "com.apple.security.pkcs1",
-        "installs a certificate that can decrypt secure connections",
+        "installs a certificate, which can decrypt secure connections only if it is a certificate authority turned on in Certificate Trust Settings",
         true,
     ),
     (
@@ -355,7 +372,7 @@ fn profile(record: &ProfileRecord) -> Option<(String, &'static str)> {
     let installed = record
         .install_date
         .as_deref()
-        .map(|d| format!(", installed {}", bounded(d, 40)))
+        .map(|d| format!(", installed {}", mvt_date(d)))
         .unwrap_or_default();
     let severity = if certificate && interception {
         "high"
@@ -444,6 +461,17 @@ mod tests {
         ));
     }
     #[test]
+    fn mvt_dates_read_as_utc_times() {
+        assert_eq!(
+            mvt_date("2026-04-15 06:20:02.000000"),
+            "2026-04-15T06:20:02Z"
+        );
+        assert_eq!(mvt_date("2026-04-15 06:20:02"), "2026-04-15T06:20:02Z");
+        assert_eq!(mvt_date("yesterday"), "yesterday");
+        assert_eq!(mvt_date("2026-04-15 06:20:0é"), "2026-04-15 06:20:0é");
+    }
+
+    #[test]
     fn profiles_that_intercept_traffic_or_manage_the_phone_are_review_points() {
         let dir = tempfile::tempdir().unwrap();
         write(
@@ -461,7 +489,9 @@ mod tests {
         assert_eq!(report.findings.len(), 2);
         assert_eq!(report.findings[0].severity, "high");
         assert!(
-            report.findings[0].evidence.contains("root certificate")
+            report.findings[0]
+                .evidence
+                .contains("certificate authority")
                 && report.findings[0].evidence.contains("proxy")
         );
         assert_eq!(

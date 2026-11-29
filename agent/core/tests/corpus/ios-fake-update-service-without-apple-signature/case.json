@@ -1,0 +1,14 @@
+{
+  "device": "ios",
+  "about": "Synthetic: a program named like Apple's update service, where launchd stages Apple's own services, but without Apple's system signature: something posing as an update service.",
+  "inputs": [
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [
+    "enigm.behavior.ios_staged_service_without_apple_signature | com.apple.NRD.UpdateBrainService"
+  ],
+  "allow": []
+}

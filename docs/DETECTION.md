@@ -169,12 +169,15 @@ analyses the app runs, with the signed indicators the app ships
   root, an app signed with a leaked platform key, Pegasus-style program
   names, Triangulation- and NICKNAME-style cleanups of Messages, FORCEDENTRY-
   and BLASTPASS-style attachments, an app hidden from the package list, root's
-  files in the temporary folder of USB debugging, Triada-style firmware and a
-  NoviSpy-style installation);
+  files in the temporary folder of USB debugging, Triada-style firmware, a
+  NoviSpy-style installation and a program posing as Apple's update service
+  without Apple's signature);
 - ordinary phones, which must give no finding beyond the ones they list (the
   kernel's line in the shutdown log, two restarts recorded by a real iPhone
   on iOS 27, 107 processes of a real iPhone on iOS 27 with how each was
-  signed, started and what it ran, an Android phone's running processes, an
+  signed, started and what it ran, Apple's update service running from the
+  folder where iOS stages Apple's own services, an Android phone's running
+  processes, an
   iPhone app signed for development and one pointer authentication crash as
   review points, an ordinary backup's network records and Messages
   attachments, an Android phone's records, temporary folder and Play Protect

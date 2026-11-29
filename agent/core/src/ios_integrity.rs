@@ -245,7 +245,10 @@ pub fn parse_mounts(text: &str) -> Vec<Mount> {
 /// WebKit's web content processes compile JavaScript to code at run time,
 /// which spindump shows outside every image.
 fn compiles_code(sample: &Sample) -> bool {
-    sample.name.contains("WebKit")
+    // tailspind and spindump record every process's stacks, the sysdiagnose
+    // included, while it is being made: their own stack is caught mid-way.
+    matches!(sample.name.as_str(), "tailspind" | "spindump")
+        || sample.name.contains("WebKit")
         || sample.name.contains("WebContent")
         || sample
             .path
@@ -621,7 +624,7 @@ fn developer_apps(scene: &Scene) -> BTreeSet<String> {
 }
 /// Apple's own signature on an app that is not Apple's.
 fn system_signature(scene: &Scene, report: &mut Report) -> usize {
-    let mut signs = 0;
+    let mut signs = staged_without_signature(scene, report);
     for task in scene.tasks.iter().filter(|t| t.platform()) {
         let Some(sample) = scene.sample_of(task) else {
             continue;
@@ -639,6 +642,33 @@ fn system_signature(scene: &Scene, report: &mut Report) -> usize {
             "ios_code_signing_bypassed",
             &format!("{path} ({identifier}): an app that is not Apple's ran with the signature of Apple's own system"),
             "Behavioural detection: no published indicator names this app. Only Apple's system and Apple's own apps carry this signature; an app that has it was installed by exploiting iOS.",
+        );
+        item.subject = subject(path);
+        report.findings.push(item);
+    }
+    signs
+}
+/// A running process where launchd stages Apple's own services, without
+/// Apple's system signature: something posing as an Apple update service.
+fn staged_without_signature(scene: &Scene, report: &mut Report) -> usize {
+    let mut signs = 0;
+    for task in scene
+        .tasks
+        .iter()
+        .filter(|t| t.flags.is_some() && !t.platform())
+    {
+        let Some(path) = scene.sample_of(task).and_then(|s| s.path.as_deref()) else {
+            continue;
+        };
+        if !crate::ios_diagnostics::staged_apple_service(path) || !room(report) {
+            continue;
+        }
+        signs += 1;
+        let mut item = scene.detection(
+            "enigm.behavior.ios_staged_service_without_apple_signature",
+            "ios_code_signing_bypassed",
+            &format!("{path}: a program ran where iOS stages Apple's own services, without Apple's system signature"),
+            "Behavioural detection: no published indicator names this program. iOS places only Apple's signed services in this folder; spyware has hidden in it before.",
         );
         item.subject = subject(path);
         report.findings.push(item);
@@ -684,7 +714,14 @@ fn unusual_libraries(
     let mut loaded: BTreeMap<String, Loaded> = BTreeMap::new();
     for sample in samples {
         let by = sample.path.clone().unwrap_or_else(|| sample.name.clone());
-        for image in sample.images.iter().filter(|i| unusual(i)) {
+        // The program itself is among its images: it is a process, judged
+        // as one, not a library it loaded.
+        let own = sample.path.as_deref();
+        for image in sample
+            .images
+            .iter()
+            .filter(|i| unusual(i) && Some(i.as_str()) != own)
+        {
             let entry = loaded.entry(image.clone()).or_default();
             if entry.by.len() < 5 {
                 entry.by.insert(by.clone());
@@ -782,6 +819,29 @@ mod tests {
         (report, outcome)
     }
     const MOUNTS: &str = "com.apple.os.update-3ACF@/dev/disk2s1 on / (apfs, sealed, local, nosuid, read-only, journaled)\n/dev/disk2s2 on /private/var (apfs, local, nodev, nosuid, journaled, noatime, protect)\n";
+
+    #[test]
+    fn a_program_is_not_its_own_library() {
+        // A program outside the system lists itself among its images; the
+        // process rules judge it, the library rule must not count it again.
+        let staged = "/private/var/db/com.apple.xpc.roleaccountd.staging/exec/1.2.xpc/helper";
+        let extra = format!(
+            "\nProcess:          helper [990]\nPath:             {staged}\n\n  Binary Images:\n           0x100000000 -        0x100004000  helper <11111111-2222-3333-4444-555555555555>  {staged}\n"
+        );
+        let (report, _) = run(TASKINFO, &spindump(&extra), MOUNTS, &[]);
+        assert!(
+            !report
+                .findings
+                .iter()
+                .any(|f| f.rule == "enigm.behavior.ios_library_unusual_location"),
+            "{:?}",
+            report
+                .findings
+                .iter()
+                .map(|f| &f.evidence)
+                .collect::<Vec<_>>()
+        );
+    }
 
     #[test]
     fn parses_the_files_of_a_real_sysdiagnose() {

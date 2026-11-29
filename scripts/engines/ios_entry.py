@@ -20,10 +20,11 @@ import sys
 import uuid
 
 VERSION = "11.45.0"
-# The phone's network is observed for at least this long and, while the copy
-# still runs, up to NETWORK_MAX_SECONDS.
+# The phone's network is observed for at least this long and for as long as
+# the copy runs, up to NETWORK_MAX_SECONDS: spyware reports to its servers at
+# intervals, so every minute the copy takes is a minute more to see it.
 NETWORK_SECONDS = 120
-NETWORK_MAX_SECONDS = 900
+NETWORK_MAX_SECONDS = 7200
 # The capture file's limit, well inside what the analysis reads. Packets keep
 # only what the analysis reads (see `kept_length`), so this holds millions of
 # them, even while the phone downloads photos or updates.

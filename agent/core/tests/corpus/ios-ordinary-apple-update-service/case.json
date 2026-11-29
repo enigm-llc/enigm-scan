@@ -1,0 +1,12 @@
+{
+  "device": "ios",
+  "about": "The ordinary iOS 27 case while iOS prepares an update: Apple's update service runs from the folder where launchd stages Apple's own services, signed as Apple's system, with a library of its own beside it. Seen on a real iPhone on iOS 27.2.1.",
+  "inputs": [
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [],
+  "allow": []
+}

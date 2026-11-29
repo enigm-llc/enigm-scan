@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.1 — unreleased
+
+- iPhone: fewer false alarms from the new rules, found on a real iPhone on
+  iOS 27.2.1. Apple's update service, which iOS runs from the folder where
+  it stages Apple's own services, is no longer reported as a process or a
+  library in an unusual folder; a program there without Apple's system
+  signature is now a detection of its own. A program is no longer counted
+  again as a library it loaded. The services that record the sysdiagnose
+  itself (tailspind, spindump) are no longer read as running injected code.
+- Configuration profiles: a certificate is described as able to decrypt
+  secure connections only once it is a certificate authority turned on in
+  Certificate Trust Settings, as iOS requires, and the whole finding is
+  translated. Install dates read as times (2026-04-15T06:20:02Z).
+- iPhone: the network is observed for as long as the copy runs, up to two
+  hours, instead of fifteen minutes at most: spyware reports to its servers
+  at intervals, so a long copy now sees more of them.
 ## 1.1.0 — 29 November 2026
 
 - Windows: the app finds the phone again on Windows 11. The programs that

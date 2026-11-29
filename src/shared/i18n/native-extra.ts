@@ -18,6 +18,17 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^Behavioural detection: no published indicator names this program\. iOS places only Apple's signed services in this folder/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra este programa. iOS solo coloca en esta carpeta servicios firmados de Apple; el spyware ya se ha escondido en ella.",
+      "Behavioural detection: no published indicator names this program. iOS places only Apple’s signed services in this folder; spyware has hidden in it before.",
+      "Détection comportementale : aucun indicateur publié ne nomme ce programme. iOS ne place dans ce dossier que des services signés par Apple ; des logiciels espions s’y sont déjà cachés.",
+      "Verhaltensbasierte Erkennung: Kein veröffentlichter Indikator nennt dieses Programm. iOS legt in diesem Ordner nur signierte Dienste von Apple ab; Spyware hat sich schon darin versteckt.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato nomina questo programma. iOS mette in questa cartella solo servizi firmati da Apple; lo spyware vi si è già nascosto.",
+      "Deteção comportamental: nenhum indicador publicado nomeia este programa. O iOS só coloca nesta pasta serviços assinados pela Apple; o spyware já se escondeu nela.",
+    ),
+  ],
+  [
     /^Behavioural detection: no published indicator names these files\. Only the USB debugging shell writes/,
     t(
       "Detección por comportamiento: ningún indicador publicado nombra estos archivos. En esta carpeta solo escribe la shell de la depuración USB; el cargador de Predator trabajaba como root en /data/local/tmp/wd, y las herramientas forenses de desbloqueo copian ahí sus programas.",
@@ -846,6 +857,116 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
 
 /** Phrases that Enigm composes into evidence lines, longest first. */
 export const FRAGMENTS: Array<[string, T]> = [
+  [
+    "installs a certificate authority, which can decrypt secure connections once it is turned on in Certificate Trust Settings",
+    t(
+      "instala una autoridad de certificación, que puede descifrar las conexiones seguras si se activa en Ajustes de confianza de certificados",
+      "installs a certificate authority, which can decrypt secure connections once it is turned on in Certificate Trust Settings",
+      "installe une autorité de certification, qui peut déchiffrer les connexions sécurisées si elle est activée dans les réglages de confiance des certificats",
+      "installiert eine Zertifizierungsstelle, die sichere Verbindungen entschlüsseln kann, sobald sie in den Einstellungen für Zertifikatsvertrauen aktiviert ist",
+      "installa un’autorità di certificazione, che può decifrare le connessioni sicure se viene attivata nelle impostazioni di attendibilità dei certificati",
+      "instala uma autoridade de certificação, que pode decifrar as ligações seguras se for ativada nas definições de confiança de certificados",
+    ),
+  ],
+  [
+    "installs a certificate, which can decrypt secure connections only if it is a certificate authority turned on in Certificate Trust Settings",
+    t(
+      "instala un certificado, que solo puede descifrar las conexiones seguras si es una autoridad de certificación activada en Ajustes de confianza de certificados",
+      "installs a certificate, which can decrypt secure connections only if it is a certificate authority turned on in Certificate Trust Settings",
+      "installe un certificat, qui ne peut déchiffrer les connexions sécurisées que s’il s’agit d’une autorité de certification activée dans les réglages de confiance des certificats",
+      "installiert ein Zertifikat, das sichere Verbindungen nur entschlüsseln kann, wenn es eine in den Einstellungen für Zertifikatsvertrauen aktivierte Zertifizierungsstelle ist",
+      "installa un certificato, che può decifrare le connessioni sicure solo se è un’autorità di certificazione attivata nelle impostazioni di attendibilità dei certificati",
+      "instala um certificado, que só pode decifrar as ligações seguras se for uma autoridade de certificação ativada nas definições de confiança de certificados",
+    ),
+  ],
+  [
+    "enrols the iPhone in remote device management",
+    t(
+      "inscribe el iPhone en una gestión remota de dispositivos",
+      "enrols the iPhone in remote device management",
+      "inscrit l’iPhone dans une gestion à distance des appareils",
+      "meldet das iPhone bei einer Fernverwaltung von Geräten an",
+      "iscrive l’iPhone a una gestione remota dei dispositivi",
+      "inscreve o iPhone numa gestão remota de dispositivos",
+    ),
+  ],
+  [
+    "routes app traffic through a VPN",
+    t(
+      "envía el tráfico de las apps por una VPN",
+      "routes app traffic through a VPN",
+      "fait passer le trafic des apps par un VPN",
+      "leitet den Verkehr der Apps über ein VPN",
+      "instrada il traffico delle app attraverso una VPN",
+      "encaminha o tráfego das apps por uma VPN",
+    ),
+  ],
+  [
+    "routes traffic through a VPN",
+    t(
+      "envía el tráfico por una VPN",
+      "routes traffic through a VPN",
+      "fait passer le trafic par un VPN",
+      "leitet den Verkehr über ein VPN",
+      "instrada il traffico attraverso una VPN",
+      "encaminha o tráfego por uma VPN",
+    ),
+  ],
+  [
+    "sends all web traffic through a proxy",
+    t(
+      "envía todo el tráfico web por un proxy",
+      "sends all web traffic through a proxy",
+      "fait passer tout le trafic web par un proxy",
+      "leitet den gesamten Webverkehr über einen Proxy",
+      "invia tutto il traffico web attraverso un proxy",
+      "envia todo o tráfego web por um proxy",
+    ),
+  ],
+  [
+    "sets the DNS servers that resolve every address",
+    t(
+      "fija los servidores DNS que resuelven cada dirección",
+      "sets the DNS servers that resolve every address",
+      "définit les serveurs DNS qui résolvent chaque adresse",
+      "legt die DNS-Server fest, die jede Adresse auflösen",
+      "imposta i server DNS che risolvono ogni indirizzo",
+      "define os servidores DNS que resolvem cada endereço",
+    ),
+  ],
+  [
+    "sends DNS lookups through an app",
+    t(
+      "envía las consultas DNS a través de una app",
+      "sends DNS lookups through an app",
+      "fait passer les requêtes DNS par une app",
+      "leitet DNS-Anfragen über eine App",
+      "invia le richieste DNS attraverso un’app",
+      "envia as consultas DNS através de uma app",
+    ),
+  ],
+  [
+    "inspects web traffic with a content filter",
+    t(
+      "inspecciona el tráfico web con un filtro de contenido",
+      "inspects web traffic with a content filter",
+      "inspecte le trafic web avec un filtre de contenu",
+      "prüft den Webverkehr mit einem Inhaltsfilter",
+      "ispeziona il traffico web con un filtro dei contenuti",
+      "inspeciona o tráfego web com um filtro de conteúdo",
+    ),
+  ],
+  [
+    "unnamed profile",
+    t(
+      "perfil sin nombre",
+      "unnamed profile",
+      "profil sans nom",
+      "unbenanntes Profil",
+      "profilo senza nome",
+      "perfil sem nome",
+    ),
+  ],
   [
     "the system image holds native libraries in its framework folders, where Android keeps none",
     t(
@@ -2071,6 +2192,61 @@ const LANGS: Language[] = ["es", "en", "fr", "de", "it", "pt"];
 /** Enigm's phrases that carry data ($1, $2…): reasons, counts and dates.
  *  Applied before FRAGMENTS, which then translate the phrases around them. */
 export const PATTERNS: Array<[RegExp, T]> = [
+  [
+    /^(.+): a program ran where iOS stages Apple's own services, without Apple's system signature$/,
+    t(
+      "$1: un programa se ejecutó donde iOS prepara los servicios propios de Apple, sin la firma de sistema de Apple",
+      "$1: a program ran where iOS stages Apple’s own services, without Apple’s system signature",
+      "$1 : un programme s’est exécuté là où iOS prépare les services propres d’Apple, sans la signature système d’Apple",
+      "$1: ein Programm lief dort, wo iOS Apples eigene Dienste bereitstellt, ohne Apples Systemsignatur",
+      "$1: un programma è stato eseguito dove iOS prepara i servizi propri di Apple, senza la firma di sistema di Apple",
+      "$1: um programa foi executado onde o iOS prepara os serviços da própria Apple, sem a assinatura de sistema da Apple",
+    ),
+  ],
+  [
+    /^Configuration profile "(.+?)" from (.+?) \(([^()]*)\), installed (\S+): (.+)$/,
+    t(
+      "Perfil de configuración «$1» de $2 ($3), instalado el $4: $5",
+      'Configuration profile "$1" from $2 ($3), installed $4: $5',
+      "Profil de configuration « $1 » de $2 ($3), installé le $4 : $5",
+      "Konfigurationsprofil „$1“ von $2 ($3), installiert am $4: $5",
+      "Profilo di configurazione «$1» di $2 ($3), installato il $4: $5",
+      "Perfil de configuração «$1» de $2 ($3), instalado em $4: $5",
+    ),
+  ],
+  [
+    /^Configuration profile "(.+?)" from (.+?) \(([^()]*)\): (.+)$/,
+    t(
+      "Perfil de configuración «$1» de $2 ($3): $4",
+      'Configuration profile "$1" from $2 ($3): $4',
+      "Profil de configuration « $1 » de $2 ($3) : $4",
+      "Konfigurationsprofil „$1“ von $2 ($3): $4",
+      "Profilo di configurazione «$1» di $2 ($3): $4",
+      "Perfil de configuração «$1» de $2 ($3): $4",
+    ),
+  ],
+  [
+    /^Configuration profile "(.+?)" \(([^()]*)\), installed (\S+): (.+)$/,
+    t(
+      "Perfil de configuración «$1» ($2), instalado el $3: $4",
+      'Configuration profile "$1" ($2), installed $3: $4',
+      "Profil de configuration « $1 » ($2), installé le $3 : $4",
+      "Konfigurationsprofil „$1“ ($2), installiert am $3: $4",
+      "Profilo di configurazione «$1» ($2), installato il $3: $4",
+      "Perfil de configuração «$1» ($2), instalado em $3: $4",
+    ),
+  ],
+  [
+    /^Configuration profile "(.+?)" \(([^()]*)\): (.+)$/,
+    t(
+      "Perfil de configuración «$1» ($2): $3",
+      'Configuration profile "$1" ($2): $3',
+      "Profil de configuration « $1 » ($2) : $3",
+      "Konfigurationsprofil „$1“ ($2): $3",
+      "Profilo di configurazione «$1» ($2): $3",
+      "Perfil de configuração «$1» ($2): $3",
+    ),
+  ],
   [
     /^Attachment folders of Messages were emptied on (\S+) \((.+?)\): (.+)$/,
     t(

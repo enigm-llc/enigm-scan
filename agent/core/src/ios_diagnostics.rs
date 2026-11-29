@@ -277,9 +277,43 @@ fn without_image_uuid(path: &str) -> &str {
         _ => path,
     }
 }
+/// Where launchd stages the XPC services Apple delivers outside the system
+/// volume, such as the service that prepares iOS updates: a numbered bundle
+/// (`exec/16777222.111202533.xpc/`) holding Apple's program
+/// (`com.apple.NRD.UpdateBrainService`) or a library of it. Spyware that hid
+/// in this folder ran under its own names directly in it (`bh`, `rolexd`);
+/// those are still reported, and a running process here without Apple's
+/// system signature is a detection of its own (ios_integrity.rs).
+const ROLE_STAGING: [&str; 2] = [
+    "/private/var/db/com.apple.xpc.roleaccountd.staging/exec/",
+    "/var/db/com.apple.xpc.roleaccountd.staging/exec/",
+];
+pub(crate) fn staged_apple_service(path: &str) -> bool {
+    let Some(rest) = ROLE_STAGING.iter().find_map(|p| path.strip_prefix(p)) else {
+        return false;
+    };
+    let Some((bundle, file)) = rest.split_once('/') else {
+        return false;
+    };
+    let numbered = bundle.strip_suffix(".xpc").is_some_and(|n| {
+        n.split_once('.').is_some_and(|(a, b)| {
+            !a.is_empty()
+                && !b.is_empty()
+                && a.bytes().all(|c| c.is_ascii_digit())
+                && b.bytes().all(|c| c.is_ascii_digit())
+        })
+    });
+    numbered
+        && !file.is_empty()
+        && !file.contains('/')
+        && (file.starts_with("com.apple.") || file.ends_with(".dylib"))
+}
 pub fn location(path: &str) -> Location {
     if path.contains("/../") || path.contains("/./") {
         return Location::Suspicious("a disguised path");
+    }
+    if staged_apple_service(path) {
+        return Location::Expected;
     }
     if JAILBREAK.iter().any(|p| path.starts_with(p))
         || (path.starts_with("/private/preboot/") && path.contains("/jb-"))
@@ -1426,6 +1460,40 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             "failed"
         );
     }
+    #[test]
+    fn only_apple_services_staged_by_launchd_are_expected_there() {
+        let staging = "/private/var/db/com.apple.xpc.roleaccountd.staging";
+        for apple in [
+            "exec/16777222.111202533.xpc/com.apple.NRD.UpdateBrainService",
+            "exec/16777226.111202533.xpc/NRDUpdateBrainLibrary.dylib",
+        ] {
+            assert_eq!(
+                location(&format!("{staging}/{apple}")),
+                Location::Expected,
+                "{apple}"
+            );
+        }
+        // Pegasus's own names, and anything not shaped like launchd's staging.
+        for other in [
+            "bh",
+            "rolexd",
+            "msgacntd",
+            "exec/bh",
+            "exec/1.2.xpc/bh",
+            "exec/abc.xpc/com.apple.x",
+            "exec/1.2.xpc/sub/com.apple.x",
+            "exec/1.2.xpc/",
+        ] {
+            assert!(
+                matches!(
+                    location(&format!("{staging}/{other}")),
+                    Location::Suspicious(_)
+                ),
+                "{other}"
+            );
+        }
+    }
+
     #[test]
     fn the_kernel_itself_in_shutdown_log_is_not_a_process_to_report() {
         let log = "remaining client pid: 0 (/kernel/C3774576-A524-30FC-A09E-5E55CB6475F1)\n\

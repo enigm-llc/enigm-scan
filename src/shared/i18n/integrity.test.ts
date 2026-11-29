@@ -4,6 +4,9 @@ import { checkDetail, checkName, evidenceText, nativeText } from "./native";
 /** What the integrity rules write (agent/core ios_integrity.rs,
  *  android_processes.rs), as the detection corpus produces it. */
 const EVIDENCE = [
+  "/private/var/db/com.apple.xpc.roleaccountd.staging/exec/16777222.111202533.xpc/com.apple.NRD.UpdateBrainService: a program ran where iOS stages Apple's own services, without Apple's system signature",
+  'Configuration profile "Personal certificate" from Example Certification Authority (localhost.1A2B3C4D), installed 2026-04-15T06:20:02Z: installs a certificate, which can decrypt secure connections only if it is a certificate authority turned on in Certificate Trust Settings',
+  'Configuration profile "Office" (com.example.office): enrols the iPhone in remote device management; installs a certificate authority, which can decrypt secure connections once it is turned on in Certificate Trust Settings; sends all web traffic through a proxy',
   "/System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent: an Apple process was running code that is in none of the programs and libraries it had loaded, seen in 2 stack frame(s)",
   "/System/Library/PrivateFrameworks/MessagesBlastDoorSupport.framework/XPCServices/MessagesBlastDoorService.xpc/MessagesBlastDoorService: crashed with a pointer authentication failure on 2026-11-19T22:14:03.00+01:00",
   "/data/local/tmp/wd/loader: a system process (zygote, user root) ran a program from the temporary folder of USB debugging, where Android keeps no system code",
@@ -43,6 +46,7 @@ const EVIDENCE = [
   "Attachment folders of Messages were emptied on 2026-11-20T10:10:30Z (Library/SMS/Attachments/aa/01): bh, a program iOS attributes to no service and does not have, used the network just before",
 ];
 const TEXTS = [
+  "Behavioural detection: no published indicator names this program. iOS places only Apple's signed services in this folder; spyware has hidden in it before.",
   "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
   "Behavioural detection: no published indicator names this library. Spyware that hides inside other processes loads its code from such folders; jailbreak tools can too.",
   "Behavioural detection: no published indicator names this process. Apps never run as root; a process that does inside an app's sandbox has escaped it through a flaw in Android, as root exploits do.",
