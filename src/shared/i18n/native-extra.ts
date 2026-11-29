@@ -18,6 +18,39 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^If you did not install this app or agree to be monitored, someone may be following your location or messages/,
+    t(
+      "Si no instalaste esta app ni aceptaste que te supervisen, alguien podría estar siguiendo tu ubicación o tus mensajes: pide ayuda a una organización de apoyo antes de eliminarla.",
+      "If you did not install this app or agree to be monitored, someone may be following your location or messages: seek help from a support organisation before removing it.",
+      "Si vous n’avez pas installé cette application ni accepté d’être surveillé·e, quelqu’un pourrait suivre votre position ou vos messages : demandez de l’aide à une organisation de soutien avant de la supprimer.",
+      "Wenn Sie diese App nicht installiert und keiner Überwachung zugestimmt haben, könnte jemand Ihren Standort oder Ihre Nachrichten verfolgen: Holen Sie sich Hilfe bei einer Hilfsorganisation, bevor Sie sie entfernen.",
+      "Se non hai installato questa app né accettato di essere monitorato o monitorata, qualcuno potrebbe seguire la tua posizione o i tuoi messaggi: chiedi aiuto a un’organizzazione di supporto prima di rimuoverla.",
+      "Se não instalou esta app nem aceitou ser monitorizado ou monitorizada, alguém pode estar a seguir a sua localização ou as suas mensagens: peça ajuda a uma organização de apoio antes de a remover.",
+    ),
+  ],
+  [
+    /^A private DNS server sees every address the phone looks up and can redirect it/,
+    t(
+      "Un servidor DNS privado ve cada dirección que consulta el móvil y puede redirigirla. Un servidor que imita una marca conocida no es una elección normal.",
+      "A private DNS server sees every address the phone looks up and can redirect it. A server imitating a known brand is not a normal choice.",
+      "Un serveur DNS privé voit chaque adresse que le téléphone consulte et peut la rediriger. Un serveur qui imite une marque connue n’est pas un choix normal.",
+      "Ein privater DNS-Server sieht jede Adresse, die das Telefon abfragt, und kann sie umleiten. Ein Server, der eine bekannte Marke nachahmt, ist keine normale Wahl.",
+      "Un server DNS privato vede ogni indirizzo che il telefono cerca e può reindirizzarlo. Un server che imita un marchio noto non è una scelta normale.",
+      "Um servidor DNS privado vê cada endereço que o telemóvel consulta e pode redirecioná-lo. Um servidor que imita uma marca conhecida não é uma escolha normal.",
+    ),
+  ],
+  [
+    /^If you did not set it, switch Private DNS to automatic and have the phone reviewed by an expert/,
+    t(
+      "Si no lo configuraste tú, pon el DNS privado en automático y pide a un experto que revise el móvil.",
+      "If you did not set it, switch Private DNS to automatic and have the phone reviewed by an expert.",
+      "Si vous ne l’avez pas configuré, mettez le DNS privé en automatique et faites examiner le téléphone par un expert.",
+      "Wenn Sie ihn nicht eingerichtet haben, stellen Sie das private DNS auf automatisch und lassen Sie das Telefon von einer Fachperson prüfen.",
+      "Se non l’hai impostato tu, metti il DNS privato su automatico e fai controllare il telefono da un esperto.",
+      "Se não o configurou, mude o DNS privado para automático e peça a um especialista que reveja o telemóvel.",
+    ),
+  ],
+  [
     /^Review point: the browser kept a visit to the website of a stalkerware or monitoring product/,
     t(
       "Punto a revisar: el navegador guardó una visita a la web de un producto de stalkerware o de vigilancia. Visitar una web no instala nada; también puede ser alguien que se informaba sobre estos productos.",

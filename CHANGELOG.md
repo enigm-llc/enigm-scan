@@ -28,6 +28,17 @@
   Google's own domains look like imitations. Links to the addresses of the
   large public DNS services (1.1.1.1, 8.8.8.8, 9.9.9.9 and others) are not
   reported as bare IP links.
+- The address of a monitoring service (parental control, location sharing)
+  found in a file's text is no longer a point to review: other apps carry
+  these addresses (Microsoft's apps name Family Safety's sign-in service).
+  The monitoring app is still found by its identifier, and its traffic by
+  the network checks.
+- Reports: every sentence the engines write is translated, the
+  recommendation for monitoring apps and the private DNS warning among
+  them; a test now fails if one is not. MVT's checks have precise names
+  (Calls, Chrome website icons) and a skipped one says why: Apple keeps
+  calls only in encrypted copies, a browser that is not installed has no
+  history.
 - The same published indicator found in several files is one finding that
   says how many more times it was seen, not one finding per file.
 - iPhone: the network is observed for as long as the copy runs, up to two

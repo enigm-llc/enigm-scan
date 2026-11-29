@@ -262,6 +262,27 @@ fn examine(
     })
 }
 /// Read-only scan. A capability directory prevents symlink/path escapes; no archive extraction.
+fn rules_of<'a>(matches: &Matches<'a>) -> &'a VerifiedRules {
+    matches.rules
+}
+/// A domain or address published only for monitoring apps (parental control,
+/// location sharing), found in a file's text: other apps carry these
+/// services' addresses (Microsoft's apps name Family Safety's sign-in
+/// service), so the text says nothing about the monitoring app itself. The
+/// app is found by its identifier, and its traffic by the network checks.
+fn monitoring_address_only(rules: &VerifiedRules, kind: &Kind, value: &str) -> bool {
+    match kind {
+        Kind::Domain => {
+            let found = rules.domain_matches(value);
+            !found.is_empty() && found.iter().all(|(rule, _)| rule.watchware())
+        }
+        Kind::Ip => {
+            let found = rules.matches(Kind::Ip, value);
+            !found.is_empty() && found.iter().all(|rule| rule.watchware())
+        }
+        _ => false,
+    }
+}
 pub fn scan_directory(
     root: &Path,
     device: &str,
@@ -396,6 +417,9 @@ pub fn scan_directory(
             }
         } else {
             for (kind, value) in result.hits {
+                if monitoring_address_only(rules_of(&matches), &kind, &value) {
+                    continue;
+                }
                 matches.inspect(&mut report, kind, &value, &result.artifact, None);
             }
         }
@@ -437,6 +461,45 @@ mod tests {
             .findings
             .iter()
             .any(|f| f.evidence.contains("notindicator") || f.evidence.contains("attacker")));
+    }
+    #[test]
+    fn a_monitoring_service_named_in_a_file_is_not_a_finding() {
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
+        let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
+        let release: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
+        let rules =
+            VerifiedRules::verify(bytes, key, release["issuedAt"].as_i64().unwrap(), 1).unwrap();
+        let stalkerware = rules
+            .rules()
+            .iter()
+            .find(|r| {
+                r.kind == Kind::Domain && r.family().is_some_and(|f| f.ends_with("(stalkerware)"))
+            })
+            .unwrap()
+            .value
+            .clone();
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join("signin.json"),
+            "{\"url\": \"https://onboardingaggregator.family.microsoft.com/v1\"}",
+        )
+        .unwrap();
+        std::fs::write(
+            root.path().join("c2.txt"),
+            format!("https://{stalkerware}/x"),
+        )
+        .unwrap();
+        let report =
+            scan_directory(root.path(), "ios", &rules, &AtomicBool::new(false), |_| {}).unwrap();
+        assert!(!report
+            .findings
+            .iter()
+            .any(|f| f.evidence.contains("family.microsoft.com")));
+        assert!(report
+            .findings
+            .iter()
+            .any(|f| f.evidence.contains(&stalkerware)));
     }
     #[test]
     fn the_same_indicator_in_several_files_is_one_finding() {

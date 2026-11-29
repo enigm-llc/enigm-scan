@@ -609,6 +609,23 @@ const MODULES: Array<[RegExp, T]> = [
 ];
 /** MVT's iPhone modules by name, each with its own label. */
 const IOS_MODULES: Record<string, T> = {
+  calls: t("Llamadas", "Calls", "Appels", "Anrufe", "Chiamate", "Chamadas"),
+  chromefavicon: t(
+    "Iconos de webs de Chrome",
+    "Chrome website icons",
+    "Icônes de sites de Chrome",
+    "Website-Symbole von Chrome",
+    "Icone dei siti di Chrome",
+    "Ícones de sites do Chrome",
+  ),
+  firefoxfavicon: t(
+    "Iconos de webs de Firefox",
+    "Firefox website icons",
+    "Icônes de sites de Firefox",
+    "Website-Symbole von Firefox",
+    "Icone dei siti di Firefox",
+    "Ícones de sites do Firefox",
+  ),
   backupinfo: t(
     "Datos de la copia",
     "Backup details",
@@ -810,6 +827,47 @@ export function moduleLabel(module: string, language: Language) {
   return found ? found[1][language] : null;
 }
 
+/** Why MVT found nothing to read for a module: what an iPhone copy holds. */
+function skippedBecause(id: string, language: Language) {
+  const module = id.slice(4).toLowerCase();
+  if (["calls", "idstatuscache", "interactionc"].includes(module))
+    return (
+      " " +
+      t(
+        "Apple solo incluye estos datos en las copias cifradas (con contraseña de copia).",
+        "Apple includes this data only in encrypted copies (with a backup password).",
+        "Apple n’inclut ces données que dans les copies chiffrées (avec un mot de passe de sauvegarde).",
+        "Apple nimmt diese Daten nur in verschlüsselte Kopien auf (mit Backup-Passwort).",
+        "Apple include questi dati solo nelle copie cifrate (con password di backup).",
+        "A Apple só inclui estes dados nas cópias encriptadas (com palavra-passe de cópia).",
+      )[language]
+    );
+  if (module.startsWith("chrome") || module.startsWith("firefox"))
+    return (
+      " " +
+      t(
+        "Este navegador no está instalado o no dejó datos en la copia.",
+        "This browser is not installed or left no data in the copy.",
+        "Ce navigateur n’est pas installé ou n’a laissé aucune donnée dans la copie.",
+        "Dieser Browser ist nicht installiert oder hat keine Daten in der Kopie hinterlassen.",
+        "Questo browser non è installato o non ha lasciato dati nella copia.",
+        "Este navegador não está instalado ou não deixou dados na cópia.",
+      )[language]
+    );
+  if (module === "whatsapp")
+    return (
+      " " +
+      t(
+        "WhatsApp no está instalado o no dejó su base de datos de chats en la copia.",
+        "WhatsApp is not installed or left no chat database in the copy.",
+        "WhatsApp n’est pas installé ou n’a laissé aucune base de discussions dans la copie.",
+        "WhatsApp ist nicht installiert oder hat keine Chat-Datenbank in der Kopie hinterlassen.",
+        "WhatsApp non è installato o non ha lasciato il database delle chat nella copia.",
+        "O WhatsApp não está instalado ou não deixou a base de dados das conversas na cópia.",
+      )[language]
+    );
+  return "";
+}
 export function checkName(id: string, language: Language) {
   if (NAMES[id]) return NAMES[id][language];
   const module = /^mvt_(.+)$/.exec(id)?.[1];
@@ -1356,16 +1414,18 @@ export function checkDetail(id: string, detail: string, language: Language) {
     );
     if (match) {
       const state = (s: string) => STATE[s]?.[language] ?? s;
-      return fmt(
-        t(
-          "Extracción: {0}. Comparación con indicadores: {1}.",
-          "Extraction: {0}. Indicator matching: {1}.",
-          "Extraction : {0}. Comparaison aux indicateurs : {1}.",
-          "Extraktion: {0}. Indikatorabgleich: {1}.",
-          "Estrazione: {0}. Confronto con gli indicatori: {1}.",
-          "Extração: {0}. Comparação com indicadores: {1}.",
-        )[language],
-        [state(match[1]), state(match[2])],
+      return (
+        fmt(
+          t(
+            "Extracción: {0}. Comparación con indicadores: {1}.",
+            "Extraction: {0}. Indicator matching: {1}.",
+            "Extraction : {0}. Comparaison aux indicateurs : {1}.",
+            "Extraktion: {0}. Indikatorabgleich: {1}.",
+            "Estrazione: {0}. Confronto con gli indicatori: {1}.",
+            "Extração: {0}. Comparação com indicadores: {1}.",
+          )[language],
+          [state(match[1]), state(match[2])],
+        ) + (match[1] === "skipped" ? skippedBecause(id, language) : "")
       );
     }
   }
