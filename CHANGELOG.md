@@ -1,7 +1,11 @@
 # Changelog
 
-## 1.1.0 — 28 November 2026
+## 1.1.0 — 29 November 2026
 
+- Windows: the app finds the phone again on Windows 11. The programs that
+  copy the phone opened a console window each, which Windows 11 handed to
+  the Terminal, and the Terminal could not start them, so the phone search
+  failed. They now start without a window.
 - The programs that read the phone's data run isolated. On Linux and macOS,
   MVT reaches no network and no file outside the scan folder, the iPhone
   transport only Apple's USB multiplexer, adb only USB devices and its own
