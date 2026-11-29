@@ -33,6 +33,15 @@
   these addresses (Microsoft's apps name Family Safety's sign-in service).
   The monitoring app is still found by its identifier, and its traffic by
   the network checks.
+- Reports: every finding about an Android app says when the app was first
+  installed; MVT's findings read as their message, the value that matched
+  and the spyware family, without MVT's raw data; without the deep check,
+  the iPhone checks that need it (running processes, code integrity, the
+  system volume, the system log) are listed as skipped with the reason,
+  instead of being left out.
+- Android: when the list of installed apps the phone gives is cut short,
+  the apps missing from it are no longer each reported as hidden: the
+  check says the list looked incomplete.
 - Reports: MVT's own messages (an app not from the App Store, a crash,
   an accessibility service, a system partition mounted read-write and
   others) are translated, and a translated phrase is never replaced inside

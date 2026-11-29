@@ -173,6 +173,9 @@ pub struct Recorded {
     /// space and only its record and icon remain until it is restored.
     #[serde(default)]
     pub archived: bool,
+    /// `firstInstallTime`, in the phone's local time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_install: Option<String>,
 }
 pub fn parse_recorded(text: &str) -> Vec<Recorded> {
     let mut out: Vec<Recorded> = Vec::new();
@@ -193,6 +196,10 @@ pub fn parse_recorded(text: &str) -> Vec<Recorded> {
         let Some(last) = out.last_mut() else { continue };
         if let Some(state) = trimmed.split("archiveState=").nth(1) {
             last.archived |= !state.starts_with("null");
+        }
+        if let Some(time) = trimmed.strip_prefix("firstInstallTime=") {
+            last.first_install
+                .get_or_insert_with(|| bounded(time.trim(), 40));
         }
         if let Some(path) = trimmed.strip_prefix("codePath=") {
             last.code_path.get_or_insert_with(|| bounded(path, 300));
@@ -380,12 +387,31 @@ fn rightly_unlisted(record: &Recorded) -> bool {
         || in_apex
 }
 /// Apps in the system's records that the list of installed apps leaves out.
+/// More apps missing from the list than spyware hiding itself leaves: the
+/// list the phone gave was cut short, and nothing can be judged from it.
+const HIDDEN_AT_MOST: usize = 3;
 fn hidden_apps(inventory: &Inventory, report: &mut Report) -> usize {
     let listed: BTreeSet<&str> = inventory.packages.iter().map(|p| p.id.as_str()).collect();
+    let missing: Vec<&Recorded> = inventory
+        .recorded
+        .iter()
+        .filter(|r| !listed.contains(r.id.as_str()) && !rightly_unlisted(r))
+        .collect();
+    if missing.len() > HIDDEN_AT_MOST {
+        report.check(
+            "android_hidden_apps",
+            "skipped",
+            &format!(
+                "{} apps of the system's records were missing from the list of installed apps, more than an app hiding itself leaves: the list looked incomplete, so hidden apps were not judged.",
+                missing.len()
+            ),
+        );
+        return 0;
+    }
     let mut signs = 0;
-    for record in &inventory.recorded {
-        if listed.contains(record.id.as_str()) || rightly_unlisted(record) || !room(report) {
-            continue;
+    for record in missing {
+        if !room(report) {
+            break;
         }
         signs += 1;
         let mut item = finding(
@@ -507,6 +533,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_cut_short_app_list_is_not_a_crowd_of_hidden_apps() {
+        let recorded: Vec<Recorded> = (0..8)
+            .map(|i| Recorded {
+                id: format!("com.example.app{i}"),
+                installed: Some(true),
+                hidden: Some(false),
+                code_path: Some(format!("/data/app/~~x/com.example.app{i}-1")),
+                archived: false,
+                first_install: None,
+            })
+            .collect();
+        let inventory = Inventory {
+            packages_status: "completed".into(),
+            hardening_status: "completed".into(),
+            recorded,
+            ..Default::default()
+        };
+        let mut report = Report::new("android", 1);
+        analyze(&inventory, &mut report);
+        assert!(!report
+            .findings
+            .iter()
+            .any(|f| f.rule == "enigm.behavior.android_hidden_app"));
+        assert!(report
+            .checks
+            .iter()
+            .any(|c| c.id == "android_hidden_apps" && c.status == "skipped"));
+    }
+
+    #[test]
     fn archived_and_code_less_records_are_not_hidden_apps() {
         let text = "  Package [com.example.archived] (1a2b3c):\n    codePath=/data/app/~~x==/com.example.archived-1==\n    User 0: ceDataInode=1 installed=true hidden=false suspended=false\n      archiveState=ArchiveState{mActivityInfos=[], mInstallerTitle=Play Store}\n  Package [com.example.gone] (4d5e6f):\n    codePath=null\n    User 0: ceDataInode=2 installed=true hidden=false\n  Package [com.example.kept] (7a8b9c):\n    codePath=/data/app/~~y==/com.example.kept-1==\n    User 0: ceDataInode=3 installed=true hidden=false\n      archiveState=null\n";
         let records = parse_recorded(text);
@@ -573,6 +629,7 @@ mod tests {
                 hidden: Some(false),
                 code_path: Some("/data/app/~~x/com.whatsapp-y".into()),
                 archived: false,
+                first_install: None,
             }
         );
         assert_eq!(recorded[1].installed, Some(false));

@@ -751,6 +751,7 @@ pub fn analyze(
     forged_pointer_findings(&forged, report);
     cluster_findings(&parser_clusters(parser_crashes), report);
     crash_check(&status, &crashes, unreadable, detections, report);
+    unread_checks(&status, report);
     if traces.matches.truncated {
         report.check(
             "ios_diagnostics_finding_limit",
@@ -760,6 +761,27 @@ pub fn analyze(
     }
 }
 
+/// The checks that read the sysdiagnose or the system log, said to be
+/// skipped when there was nothing for them to read: a report that does not
+/// name a check reads as if it had been done.
+fn unread_checks(status: &Status, report: &mut Report) {
+    let made = status.sysdiagnose.status == "completed";
+    let why = if made {
+        "The sysdiagnose did not hold what this check reads."
+    } else {
+        "This check reads the sysdiagnose, which the deep check creates; this scan did not include it."
+    };
+    for id in [
+        "ios_running_processes",
+        "ios_code_integrity",
+        "ios_system_volume",
+        "ios_unified_log",
+    ] {
+        if !report.checks.iter().any(|c| c.id == id) {
+            report.check(id, "skipped", why);
+        }
+    }
+}
 /// The check of the shutdown log, from what the adapter found of the
 /// sysdiagnose.
 fn sysdiagnose_check(status: &Status, has_shutdown: bool, detail: &str, report: &mut Report) {
@@ -1460,6 +1482,36 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             "failed"
         );
     }
+    #[test]
+    fn without_the_deep_check_its_checks_are_named_as_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        write(
+            dir.path(),
+            serde_json::json!({"crashReports": {"status": "completed", "files": 0, "skipped": 0}, "sysdiagnose": {"status": "absent"}}),
+            None,
+            &[],
+        );
+        let mut report = Report::new("ios", 1);
+        analyze(dir.path(), &rules(), &mut report, &Default::default());
+        for id in [
+            "ios_shutdown_log",
+            "ios_running_processes",
+            "ios_code_integrity",
+            "ios_system_volume",
+            "ios_unified_log",
+        ] {
+            let check = report.checks.iter().find(|c| c.id == id);
+            assert_eq!(check.map(|c| c.status.as_str()), Some("skipped"), "{id}");
+        }
+        assert!(report
+            .checks
+            .iter()
+            .find(|c| c.id == "ios_code_integrity")
+            .unwrap()
+            .detail
+            .contains("deep check"));
+    }
+
     #[test]
     fn only_apple_services_staged_by_launchd_are_expected_there() {
         let staging = "/private/var/db/com.apple.xpc.roleaccountd.staging";

@@ -288,6 +288,14 @@ const NAMES: Record<string, T> = {
     "Tracce nel backup dell’iPhone",
     "Vestígios na cópia do iPhone",
   ),
+  android_hidden_apps: t(
+    "Apps escondidas",
+    "Hidden apps",
+    "Applications cachées",
+    "Versteckte Apps",
+    "App nascoste",
+    "Apps escondidas",
+  ),
   android_system_tampering: t(
     "Manipulación del sistema",
     "System tampering",
@@ -1446,7 +1454,8 @@ export function checkDetail(id: string, detail: string, language: Language) {
         match.slice(1).map((v) => (/^\d+$/.test(v) ? num(v, language) : v)),
       );
   }
-  return detail;
+  // Sentences any check can give (a check skipped for want of data).
+  return nativeText(detail, language);
 }
 
 /** Recommendations and limitations written by the app. */

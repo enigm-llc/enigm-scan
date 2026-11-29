@@ -18,6 +18,28 @@ const t = (
 /** Whole sentences: recommendations and limitations. Groups are kept as-is. */
 export const EXTRA_TEXTS: Array<[RegExp, T]> = [
   [
+    /^This check reads the sysdiagnose, which the deep check creates; this scan did not include it\.$/,
+    t(
+      "Esta comprobación lee el sysdiagnose, que crea el análisis profundo; este análisis no lo incluyó.",
+      "This check reads the sysdiagnose, which the deep check creates; this scan did not include it.",
+      "Cette vérification lit le sysdiagnose, que crée l’analyse approfondie ; cette analyse ne l’a pas inclus.",
+      "Diese Prüfung liest die Sysdiagnose, die die gründliche Analyse erstellt; diese Analyse hat sie nicht einbezogen.",
+      "Questo controllo legge il sysdiagnose, creato dall’analisi approfondita; questa analisi non lo ha incluso.",
+      "Esta verificação lê o sysdiagnose, que a análise aprofundada cria; esta análise não o incluiu.",
+    ),
+  ],
+  [
+    /^The sysdiagnose did not hold what this check reads\.$/,
+    t(
+      "El sysdiagnose no contenía lo que lee esta comprobación.",
+      "The sysdiagnose did not hold what this check reads.",
+      "Le sysdiagnose ne contenait pas ce que lit cette vérification.",
+      "Die Sysdiagnose enthielt nicht, was diese Prüfung liest.",
+      "Il sysdiagnose non conteneva ciò che legge questo controllo.",
+      "O sysdiagnose não continha o que esta verificação lê.",
+    ),
+  ],
+  [
     /^If you did not install this app or agree to be monitored, someone may be following your location or messages/,
     t(
       "Si no instalaste esta app ni aceptaste que te supervisen, alguien podría estar siguiendo tu ubicación o tus mensajes: pide ayuda a una organización de apoyo antes de eliminarla.",
@@ -3206,6 +3228,19 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
         "{0} {0?Programm, das das Netz nutzte, auf Namen geprüft|Programme, die das Netz nutzten, auf Namen geprüft}, die iOS-Programme nachahmen; {1} {1?Anhangsordner|Anhangsordner} von Nachrichten darauf geprüft, ob sie neben einem Absturz des Nachrichtendienstes oder der Netznutzung eines unbekannten Programms geleert wurden; {2} {2?Anhang|Anhänge} auf als Bild getarnte Dokumente und Wallet-Pässe mit WebP-Bildern geprüft. {3} {3?Hinweis|Hinweise} darauf, wie Spyware vorgegangen ist.",
         "{0} {0?programma che ha usato la rete controllato|programmi che hanno usato la rete controllati} per nomi che imitano programmi di iOS; {1} {1?cartella di allegati di Messaggi controllata|cartelle di allegati di Messaggi controllate} per uno svuotamento accanto a un arresto del servizio di messaggi o all’uso della rete di un programma sconosciuto; {2} {2?allegato controllato|allegati controllati} per documenti travestiti da immagini e pass di Wallet con immagini WebP. {3} {3?indizio|indizi} di come ha agito lo spyware.",
         "{0} {0?programa que usou a rede verificado|programas que usaram a rede verificados} quanto a nomes que imitam programas do iOS; {1} {1?pasta de anexos de Mensagens verificada|pastas de anexos de Mensagens verificadas} quanto a ser esvaziada junto a uma falha do serviço de mensagens ou ao uso da rede por um programa desconhecido; {2} {2?anexo verificado|anexos verificados} quanto a documentos disfarçados de imagem e passes da Wallet com imagens WebP. {3} {3?indício|indícios} de como o spyware atuou.",
+      ),
+    ],
+  ],
+  android_hidden_apps: [
+    [
+      /^(\d+) apps of the system's records were missing from the list of installed apps, more than an app hiding itself leaves/,
+      t(
+        "{0} apps de los registros del sistema faltaban en la lista de apps instaladas, más de las que deja una app que se esconde: la lista parecía incompleta, así que no se valoraron las apps escondidas.",
+        "{0} apps in the system’s records were missing from the list of installed apps, more than an app hiding itself leaves: the list looked incomplete, so hidden apps were not judged.",
+        "{0} applications des registres du système manquaient dans la liste des applications installées, plus qu’une application qui se cache n’en laisse : la liste semblait incomplète, les applications cachées n’ont donc pas été évaluées.",
+        "{0} Apps aus den Aufzeichnungen des Systems fehlten in der Liste installierter Apps, mehr als eine sich versteckende App hinterlässt: Die Liste schien unvollständig, daher wurden versteckte Apps nicht bewertet.",
+        "{0} app dei registri di sistema mancavano dall’elenco delle app installate, più di quante ne lasci un’app che si nasconde: l’elenco sembrava incompleto, quindi le app nascoste non sono state valutate.",
+        "{0} apps dos registos do sistema faltavam na lista de apps instaladas, mais do que deixa uma app que se esconde: a lista parecia incompleta, por isso as apps escondidas não foram avaliadas.",
       ),
     ],
   ],

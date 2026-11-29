@@ -688,6 +688,41 @@ fn certificates_check(inventory: &Inventory, report: &mut Report) {
 
 /// Match the inventory against the signed indicators and record coverage.
 /// Indicator matches become findings; review points use `enigm.heuristic.*`.
+/// When each app a finding is about was first installed, as the phone
+/// records it: what a person or an expert asks first. Added once, to the
+/// findings whose evidence does not say it yet.
+fn install_dates(inventory: &Inventory, report: &mut Report) {
+    for finding in report.findings.iter_mut() {
+        let Some(id) = finding
+            .subject
+            .as_deref()
+            .and_then(|s| s.strip_prefix("app "))
+        else {
+            continue;
+        };
+        if finding.evidence.contains("first installed") {
+            continue;
+        }
+        let time = inventory
+            .packages
+            .iter()
+            .find(|p| p.id == id)
+            .and_then(|p| p.first_install.as_deref())
+            .or_else(|| {
+                inventory
+                    .recorded
+                    .iter()
+                    .find(|r| r.id == id)
+                    .and_then(|r| r.first_install.as_deref())
+            });
+        if let Some(time) = time {
+            finding.evidence = bounded(
+                &format!("{}; first installed {time} (phone time)", finding.evidence),
+                1800,
+            );
+        }
+    }
+}
 pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report) {
     let mut matches = Matches::new(rules);
     for package in inventory.packages.iter().take(MAX_PACKAGES) {
@@ -833,6 +868,7 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
         "completed",
         &format!("{dns} {proxy}"),
     );
+    install_dates(inventory, report);
 }
 
 #[cfg(test)]
@@ -1141,6 +1177,34 @@ UID tag stats:\n\
         assert!(
             user.iter().any(|(c, _)| c == "known_appid_indicator"),
             "{user:?}"
+        );
+        // Each finding about the app says when it was first installed.
+        let inventory = Inventory {
+            packages: vec![Package {
+                id: name.into(),
+                path: "/data/app/~~a==/x-1==/base.apk".into(),
+                first_install: Some("2026-11-20 09:13:44".into()),
+                ..Default::default()
+            }],
+            packages_status: "completed".into(),
+            ..Default::default()
+        };
+        let mut report = Report::new("android", rules.version());
+        analyze(&inventory, &rules, &mut report);
+        let subject = format!("app {name}");
+        let about: Vec<_> = report
+            .findings
+            .iter()
+            .filter(|f| f.subject.as_deref() == Some(subject.as_str()))
+            .collect();
+        assert!(!about.is_empty());
+        assert!(
+            about.iter().all(|f| f
+                .evidence
+                .matches("first installed 2026-11-20 09:13:44 (phone time)")
+                .count()
+                == 1),
+            "{about:?}"
         );
     }
 

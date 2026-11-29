@@ -765,18 +765,32 @@ fn parse_alerts_with_rules(
         {
             return Err("mvt_schema_changed".into());
         }
-        let evidence = bounded(
+        // MVT's whole alert, for the finding's identity; the report shows
+        // only what a person reads: the message and the value that matched.
+        let raw = bounded(
             &format!(
                 "{} | {} | indicator={}",
                 a.message, a.event, a.matched_indicator
             ),
             1800,
         );
+        let matched_value = a
+            .matched_indicator
+            .get("value")
+            .and_then(|v| v.as_str())
+            .filter(|v| !v.is_empty() && !a.message.contains(*v));
+        let evidence = bounded(
+            &match matched_value {
+                Some(value) => format!("{} ({value})", a.message),
+                None => a.message.clone(),
+            },
+            1800,
+        );
         let hash = enigm_scan_core::hex(&Sha256::digest(
             format!(
                 "{}{}{}",
                 a.module,
-                evidence,
+                raw,
                 a.event_time.as_deref().unwrap_or("")
             )
             .as_bytes(),
@@ -820,7 +834,7 @@ fn parse_alerts_with_rules(
         };
         // The finding ID stays derived from MVT's own alert text.
         let evidence = match &family {
-            Some(family) => bounded(&format!("{evidence} | family={family}"), 1800),
+            Some(family) => bounded(&format!("{evidence} — {family}"), 1800),
             None => evidence,
         };
         if matched_rule.is_none() && routine.absorb(&a.message, &a.event, inventory) {
