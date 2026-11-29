@@ -142,7 +142,9 @@ proof of an infection, and no figure is a probability of infection.
   iOS 26 the shutdown log is rewritten at every restart (iOS 27 keeps
   earlier restarts again, in `shutdown.0.log`); the system log of the deep
   check covers the days it keeps. Without root, an Android phone
-  shares only what `adb` and its bug report expose.
+  shares only what `adb` and its bug report expose; whether an app's
+  restricted settings were allowed is among them on Android 13 and 14 only,
+  as later versions keep it in a service that does not report it.
 - **A quiet phone.** The network check sees only the traffic of the minutes
   it watches.
 

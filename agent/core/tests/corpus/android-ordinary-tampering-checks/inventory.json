@@ -71,7 +71,10 @@
       "verifier_verify_adb_installs": "1"
     },
     "disabled": [
-      "com.samsung.android.game.gametools"
+      "com.samsung.android.game.gametools",
+      "com.google.android.gms.supervision",
+      "com.google.android.devicelockcontroller",
+      "com.android.virtualization.terminal"
     ],
     "temp": [
       {

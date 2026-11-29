@@ -235,14 +235,12 @@ const SECURITY_APPS: &[&str] = &[
     "com.kms.free",
     "com.kaspersky.security.cloud",
     "com.lookout",
-    "com.mcafee.security.safefamily",
     "com.wsandroid.suite",
     "com.symantec.mobilesecurity",
     "com.sophos.smsec",
     "com.trendmicro.tmmspersonal",
     "org.malwarebytes.antimalware",
     "com.avira.android",
-    "com.google.android.gms.supervision",
 ];
 
 /// Whether the phone is rooted or a debuggable build: then root's files and
@@ -334,7 +332,7 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) {
         "android_system_tampering",
         "completed",
         &format!(
-            "{} apps in the system's records compared with the list of installed apps; {} entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and {} disabled apps checked. {signs} sign(s) of tampering.",
+            "{} apps in the system's records compared with the list of installed apps; the temporary folder of USB debugging ({} entries), the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and {} disabled apps checked. {signs} sign(s) of tampering.",
             inventory.recorded.len(),
             h.temp.len(),
             h.disabled.len()
@@ -486,7 +484,7 @@ mod tests {
     use super::*;
     use crate::android::Package;
 
-    const ORDINARY: &str = "package_verifier_enable=1\npackage_verifier_user_consent=1\nupload_apk_enable=null\nverifier_verify_adb_installs=1\n#disabled\npackage:com.google.android.apps.tachyon\n#tmp\n/data/local/tmp:\ntotal 16\ndrwxrwx--x  3 2000 2000 3452 2026-11-28 10:00 .\ndrwxr-x--x  4 0    0    3452 2026-01-01 00:00 ..\n-rw-rw-rw-  1 2000 2000 1024 2026-11-27 18:00 scrcpy-server.jar\n#framework\n/system/framework/arm64:\nboot.art\nboot.oat\nboot.vdex\nboot-framework.oat\n#setuid\n";
+    const ORDINARY: &str = "package_verifier_enable=1\npackage_verifier_user_consent=1\nupload_apk_enable=null\nverifier_verify_adb_installs=1\n#disabled\npackage:com.google.android.apps.tachyon\npackage:com.google.android.gms.supervision\npackage:com.google.android.devicelockcontroller\n#tmp\n/data/local/tmp:\ntotal 16\ndrwxrwx--x  3 2000 2000 3452 2026-11-28 10:00 .\ndrwxr-x--x  4 0    0    3452 2026-01-01 00:00 ..\n-rw-rw-rw-  1 2000 2000 1024 2026-11-27 18:00 scrcpy-server.jar\n#framework\n/system/framework/arm64:\nboot.art\nboot.oat\nboot.vdex\nboot-framework.oat\n#setuid\n";
 
     fn inventory(text: &str, recorded: Vec<Recorded>, packages: Vec<Package>) -> Inventory {
         Inventory {
@@ -516,7 +514,14 @@ mod tests {
             Some("1")
         );
         assert!(!h.verifier.contains_key("upload_apk_enable"));
-        assert_eq!(h.disabled, vec!["com.google.android.apps.tachyon"]);
+        assert_eq!(
+            h.disabled,
+            vec![
+                "com.google.android.apps.tachyon",
+                "com.google.android.gms.supervision",
+                "com.google.android.devicelockcontroller"
+            ]
+        );
         assert_eq!(
             h.temp,
             vec![TempEntry {

@@ -124,15 +124,15 @@ const DETAILS: Array<[string, string]> = [
   ],
   [
     "android_system_tampering",
-    "7 apps in the system's records compared with the list of installed apps; 1 entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 0 sign(s) of tampering.",
+    "7 apps in the system's records compared with the list of installed apps; the temporary folder of USB debugging (1 entries), the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 0 sign(s) of tampering.",
   ],
   [
     "android_system_tampering",
-    "7 apps in the system's records compared with the list of installed apps; 3 entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 1 sign(s) of tampering.",
+    "7 apps in the system's records compared with the list of installed apps; the temporary folder of USB debugging (3 entries), the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 1 sign(s) of tampering.",
   ],
   [
     "android_system_tampering",
-    "8 apps in the system's records compared with the list of installed apps; 1 entries of the temporary folder of USB debugging, the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 1 sign(s) of tampering.",
+    "8 apps in the system's records compared with the list of installed apps; the temporary folder of USB debugging (1 entries), the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and 1 disabled apps checked. 1 sign(s) of tampering.",
   ],
   [
     "ios_backup_traces",
