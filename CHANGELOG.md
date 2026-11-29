@@ -43,6 +43,12 @@
   MVT's modules, is one finding that says how many more times it was seen,
   not one finding per file or module. A website visit and the same domain
   among the phone's connections stay apart.
+- Android: apps from F-Droid and its clients, Aurora Store and Honor's
+  store count as installed from a store, as Google Play's do; free-software
+  users no longer get their apps listed as installed from outside the stores.
+- Links: more of the brands' own domains are recognised (Apple's apple.co
+  short links, googlemail.com, microsoft365.com, Samsung's Knox and cloud
+  services, TikTok's), so they are not taken for imitations.
 - iPhone: a finding in a file of the backup names the app and the file's
   path (AppDomain-com.example.app/Library/…) instead of the backup's hashed
   file name.

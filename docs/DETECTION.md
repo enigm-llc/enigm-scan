@@ -64,7 +64,8 @@ proof of an infection, and no figure is a probability of infection.
   microphone, camera, location and screen recording while not on screen and
   of drawing over other apps, and signs of a modified system. Every APK of
   each app is hashed, split parts included. The APK of each app that did not
-  come from a store or the system image is copied over USB and its signing
+  come from a store (Google Play, the phone maker's, F-Droid and its clients,
+  Aurora Store) or the system image is copied over USB and its signing
   certificates read: stalkerware renamed to look harmless keeps its
   certificate, and a copy of an app whose developer publishes its
   certificates (`intelligence/official-apps.json`) signed with another one was

@@ -1252,7 +1252,8 @@ mod tests {
     #[test]
     fn recognisable_tools_and_store_apps_are_review_points_or_nothing() {
         let mut inv = inventory(vec![
-            // Visible, from F-Droid, with notification access: a review point.
+            // Visible, from F-Droid (a curated store, like Google Play), with
+            // notification access: not reported.
             package(
                 "org.fdroid.kde",
                 Some("org.fdroid.fdroid"),
@@ -1284,11 +1285,10 @@ mod tests {
             .findings
             .iter()
             .all(|f| f.rule.starts_with("enigm.heuristic.")));
-        assert_eq!(report.findings.len(), 2);
-        assert!(!report
-            .findings
-            .iter()
-            .any(|f| f.evidence.starts_with("com.whatsapp")));
+        assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+        assert!(!report.findings.iter().any(
+            |f| f.evidence.starts_with("com.whatsapp") || f.evidence.starts_with("org.fdroid")
+        ));
     }
     #[test]
     fn background_microphone_use_counts_only_when_recent_and_off_screen() {

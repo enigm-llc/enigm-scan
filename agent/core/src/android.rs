@@ -436,6 +436,14 @@ pub(crate) const STORES: &[&str] = &[
     "com.oneplus.market",
     "com.lenovo.leos.appstore",
     "com.motorola.ccc.ota",
+    "com.hihonor.appmarket",
+    // Curated stores of free software, and a client of Google Play: what
+    // people who care about privacy use, often without Google's services.
+    "org.fdroid.fdroid",
+    "org.fdroid.basic",
+    "com.looker.droidify",
+    "com.machiav3lli.fdroid",
+    "com.aurora.store",
 ];
 /// Apps that sent a lot in the background: a review point only for an app
 /// installed outside the stores (over 20 MB) or one that already acts like
