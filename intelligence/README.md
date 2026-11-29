@@ -84,6 +84,12 @@ cloud front ends (`shared-infrastructure.json`), which would match ordinary
 traffic, and file names ordinary phones also have. Patterns the compiler
 cannot match exactly are counted and omitted.
 
+The total and the families with the most indicators are written to
+`release.json`. The website's counter, the FAQ and the README of the portable
+package read them from there (the FAQ and the package round down to the
+thousand), so a new release needs no copy changes. Only the project README
+states the rounded figure by hand, and a test fails when it falls behind.
+
 Each release is published in two schemas, signed together. Schema 3
 (`bundle-v3.json`, `/downloads/intelligence-v3.json`) has every kind, the
 apps whose developers publish their signing certificates

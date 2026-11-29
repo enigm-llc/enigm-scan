@@ -34,7 +34,7 @@ needs no account.
 
 WHAT IT CHECKS
 
-- More than 12,000 signed indicators from public forensic research by
+- More than INDICATORS signed indicators from public forensic research by
   Amnesty International's Security Lab, the MVT project, Echap, ESET
   Research, Volexity, Cisco Talos and Emerging Threats: domains, IP
   addresses, file hashes, app IDs, signing certificates, processes, file
@@ -105,6 +105,10 @@ https://enigm.io
 Documentation  https://docs.enigm.io
 Source code    https://github.com/enigm-llc/enigm-scan
 '''
+# The signed indicators rounded down to the thousand, from the release the
+# app ships, so this README never needs editing by hand.
+_RULES = json.loads((ROOT / 'intelligence/release.json').read_text())['rules']
+README = README.replace('INDICATORS', f'{_RULES // 1000 * 1000:,}', 1)
 
 # Release builds on macOS: the Developer ID identity, in a keychain on the
 # search list, and the App Store Connect key used to notarize.

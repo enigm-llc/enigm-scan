@@ -31,3 +31,16 @@ it("groups stalkerware and leaves out what is not a family", () => {
     ["Pegasus", 1],
   ]);
 });
+
+it("the rounded figure written in the README follows the shipped bundle", () => {
+  const { rules } = JSON.parse(
+    readFileSync("intelligence/release.json", "utf8"),
+  );
+  const rounded = (Math.floor(rules / 1000) * 1000).toLocaleString("en-US");
+  const readme = readFileSync("README.md", "utf8").replace(/\s+/g, " ");
+  expect(readme).toContain(`more than ${rounded} in all`);
+  // The package README and the FAQ compute it themselves.
+  const portable = readFileSync("scripts/engines/package-portable.py", "utf8");
+  expect(portable).toContain("More than INDICATORS signed indicators");
+  expect(portable).toContain("intelligence/release.json");
+});
