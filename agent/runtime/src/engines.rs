@@ -855,15 +855,7 @@ fn parse_alerts_with_rules(
         // website, which installs nothing. Its servers in connections or apps
         // stay detections, and so does any mercenary spyware domain, which in
         // the history is the trace of an exploit link.
-        let visited = !historical
-            && matches!(
-                evidence_class,
-                Some(enigm_scan_core::rules::Evidence::Network)
-            )
-            && browser_module(&a.module)
-            && family
-                .as_deref()
-                .is_some_and(|f| f.ends_with("(stalkerware)") || f.ends_with("(watchware)"));
+        let visited = visited_product_site(evidence_class, &a.module, family.as_deref());
         let (rule, confidence, limitation, recommendation) = match matched_rule {
             Some(rule) if visited => (
                 rule,
@@ -924,6 +916,17 @@ fn parse_alerts_with_rules(
         });
     }
     Ok(findings)
+}
+/// A recent stalkerware or monitoring domain matched only in what a browser
+/// kept: a visit to the product's website.
+fn visited_product_site(
+    class: Option<enigm_scan_core::rules::Evidence>,
+    module: &str,
+    family: Option<&str>,
+) -> bool {
+    class == Some(enigm_scan_core::rules::Evidence::Network)
+        && browser_module(module)
+        && family.is_some_and(|f| f.ends_with("(stalkerware)") || f.ends_with("(watchware)"))
 }
 /// MVT modules that read what a browser kept: visits, site data, favicons.
 fn browser_module(module: &str) -> bool {
