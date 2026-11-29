@@ -1,14 +1,14 @@
 {
-  "version": 2026112805,
-  "rules": 12457,
-  "rulesSchema2": 11968,
+  "version": 2026112901,
+  "rules": 12461,
+  "rulesSchema2": 11972,
   "rulesByKind": {
     "android_property": 3,
     "app_cert_sha1": 486,
     "app_cert_sha256": 11,
-    "app_id": 685,
+    "app_id": 687,
     "configuration_profile_id": 1,
-    "domain": 6924,
+    "domain": 6926,
     "email": 65,
     "file_name": 14,
     "file_path": 49,
@@ -46,7 +46,7 @@
     "org.thoughtcrime.securesms"
   ],
   "platformUpdates": {
-    "checked": "2026-11-28",
+    "checked": "2026-11-29",
     "sources": {
       "apple": {
         "url": "https://support.apple.com/en-us/100100",
@@ -54,7 +54,7 @@
       },
       "android": {
         "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-        "sha256": "09d69619ba53ea1321a29e4f13e34b24c349aeedc72db2f7894643cfd001d9cf"
+        "sha256": "5d9a37d14a11249f498df1afa1bfccd6eb47039339eab91184fbd174afdeb025"
       },
       "kev": {
         "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
@@ -84,8 +84,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1795878874,
-  "expiresAt": 1803654874,
+  "issuedAt": 1795972937,
+  "expiresAt": 1803748937,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -182,9 +182,13 @@
     {
       "url": "https://github.com/Cisco-Talos/IOCs/tree/7af43c40d309542a8b3e9f14cb8d55e6aa5f9985",
       "sha256": "12a9780ad0a2d72880f31fa06e0f2b5d4528de6413d470a1521ab5a7884abc04"
+    },
+    {
+      "url": "https://github.com/enigm-llc/enigm-scan/blob/main/intelligence/reviewed-research.json",
+      "sha256": "9889e6f5fcf8458026d487ce933aaaa2d9f8a75dbce9870c965784dbab733e97"
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "c7deea8b41de67de54142d3d502af8d6cdba89ba364ef50f0ee92760a163e238",
-  "payloadV3Sha256": "025e3feeecd636c9109b18f6ac8dea6a1132fcda28f8b064687f7b89f8cbc1a5"
+  "payloadSha256": "d848bfce72cfea628a2ba930d1f2ce9d6ae79528aa67bf4c295c19cd99b2b939",
+  "payloadV3Sha256": "0abba41b332508eec76bec53adbad3964680a30ef75fc12e0956bf2dd62f55eb"
 }

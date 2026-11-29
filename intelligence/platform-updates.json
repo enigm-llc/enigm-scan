@@ -1,5 +1,5 @@
 {
-  "checked": "2026-11-28",
+  "checked": "2026-11-29",
   "sources": {
     "apple": {
       "url": "https://support.apple.com/en-us/100100",
@@ -7,7 +7,7 @@
     },
     "android": {
       "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-      "sha256": "09d69619ba53ea1321a29e4f13e34b24c349aeedc72db2f7894643cfd001d9cf"
+      "sha256": "5d9a37d14a11249f498df1afa1bfccd6eb47039339eab91184fbd174afdeb025"
     },
     "kev": {
       "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
