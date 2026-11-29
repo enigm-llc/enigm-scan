@@ -76,74 +76,80 @@ pub fn parse_hardening(text: &str) -> Hardening {
             continue;
         }
         match section {
-            "" => {
-                if let Some((key, value)) = line.split_once('=') {
-                    let value = value.trim();
-                    if key.chars().all(|c| c.is_ascii_lowercase() || c == '_')
-                        && value != "null"
-                        && value.len() <= 16
-                    {
-                        out.verifier.insert(key.to_string(), value.to_string());
-                    }
-                }
-            }
-            "disabled" => {
-                if let Some(id) = line
-                    .trim()
-                    .strip_prefix("package:")
-                    .filter(|id| package_id(id))
-                {
-                    out.disabled.push(id.to_string());
-                }
-            }
-            "tmp" => {
-                // `ls -lanR`: a `/folder:` line before each folder's entries.
-                if let Some(dir) = line
-                    .strip_suffix(':')
-                    .filter(|d| d.starts_with("/data/local/tmp"))
-                {
-                    folder = bounded(dir.trim_end_matches('/'), 400);
-                    continue;
-                }
-                let fields: Vec<&str> = line.split_whitespace().collect();
-                if fields.len() < 8 || !(10..=11).contains(&fields[0].len()) {
-                    continue;
-                }
-                let name = fields[7..].join(" ");
-                let name = name.split(" -> ").next().unwrap_or(&name);
-                if name == "." || name == ".." || name.is_empty() {
-                    continue;
-                }
-                let Ok(uid) = fields[2].parse::<u32>() else {
-                    continue;
-                };
-                if out.temp.len() < 400 {
-                    out.temp.push(TempEntry {
-                        path: bounded(&format!("{folder}/{name}"), 500),
-                        uid,
-                        directory: fields[0].starts_with('d'),
-                    });
-                }
-            }
-            "framework" => {
-                let name = line.trim();
-                if name.ends_with(".so")
-                    && !name.contains('/')
-                    && out.framework_libraries.len() < 50
-                {
-                    out.framework_libraries.push(bounded(name, 200));
-                }
-            }
-            "setuid" => {
-                let path = line.trim();
-                if path.starts_with('/') && out.setuid.len() < 50 {
-                    out.setuid.push(bounded(path, 400));
-                }
-            }
+            "" => out.verifier_line(line),
+            "disabled" => out.disabled_line(line),
+            "tmp" => out.temp_line(line, &mut folder),
+            "framework" => out.framework_line(line),
+            "setuid" => out.setuid_line(line),
             _ => {}
         }
     }
     out
+}
+impl Hardening {
+    /// `key=value` from `settings get global`; `null` means the default.
+    fn verifier_line(&mut self, line: &str) {
+        let Some((key, value)) = line.split_once('=') else {
+            return;
+        };
+        let value = value.trim();
+        if key.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+            && value != "null"
+            && value.len() <= 16
+        {
+            self.verifier.insert(key.to_string(), value.to_string());
+        }
+    }
+    /// `package:<id>` from `pm list packages -d`.
+    fn disabled_line(&mut self, line: &str) {
+        if let Some(id) = line
+            .trim()
+            .strip_prefix("package:")
+            .filter(|id| package_id(id))
+        {
+            self.disabled.push(id.to_string());
+        }
+    }
+    /// `ls -lanR`: a `/folder:` line before each folder's entries.
+    fn temp_line(&mut self, line: &str, folder: &mut String) {
+        if let Some(dir) = line
+            .strip_suffix(':')
+            .filter(|d| d.starts_with("/data/local/tmp"))
+        {
+            *folder = bounded(dir.trim_end_matches('/'), 400);
+            return;
+        }
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 8 || !(10..=11).contains(&fields[0].len()) {
+            return;
+        }
+        let name = fields[7..].join(" ");
+        let name = name.split(" -> ").next().unwrap_or(&name);
+        let Ok(uid) = fields[2].parse::<u32>() else {
+            return;
+        };
+        if name != "." && name != ".." && !name.is_empty() && self.temp.len() < 400 {
+            self.temp.push(TempEntry {
+                path: bounded(&format!("{folder}/{name}"), 500),
+                uid,
+                directory: fields[0].starts_with('d'),
+            });
+        }
+    }
+    /// A file name in `/system/framework/<arch>`.
+    fn framework_line(&mut self, line: &str) {
+        let name = line.trim();
+        if name.ends_with(".so") && !name.contains('/') && self.framework_libraries.len() < 50 {
+            self.framework_libraries.push(bounded(name, 200));
+        }
+    }
+    /// A path printed by `find -perm -4000 -o -perm -2000`.
+    fn setuid_line(&mut self, line: &str) {
+        let path = line.trim();
+        if path.starts_with('/') && self.setuid.len() < 50 {
+            self.setuid.push(bounded(path, 400));
+        }
+    }
 }
 fn package_id(value: &str) -> bool {
     !value.is_empty()

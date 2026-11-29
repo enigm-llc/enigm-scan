@@ -2083,7 +2083,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
     ),
   ],
   [
-    /(\S+), which reads Messages, crashed just before/g,
+    /([\w.-]{1,128}), which reads Messages, crashed just before/g,
     t(
       "$1, que lee los mensajes, había fallado justo antes",
       "$1, which reads Messages, crashed just before",
@@ -2094,7 +2094,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
     ),
   ],
   [
-    /(\S+), a program iOS attributes to no service and does not have, used the network just after/g,
+    /([\w.-]{1,128}), a program iOS attributes to no service and does not have, used the network just after/g,
     t(
       "$1, un programa que iOS no atribuye a ningún servicio y que no tiene, usó la red justo después",
       "$1, a program iOS attributes to no service and does not have, used the network just after",
@@ -2105,7 +2105,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
     ),
   ],
   [
-    /(\S+), a program iOS attributes to no service and does not have, used the network just before/g,
+    /([\w.-]{1,128}), a program iOS attributes to no service and does not have, used the network just before/g,
     t(
       "$1, un programa que iOS no atribuye a ningún servicio y que no tiene, usó la red justo antes",
       "$1, a program iOS attributes to no service and does not have, used the network just before",
@@ -2532,7 +2532,13 @@ export const PATTERNS: Array<[RegExp, T]> = [
 export function plural(template: string, values: readonly unknown[]) {
   return template.replace(
     /\{(\d)\?([^|{}]*)\|([^{}]*)\}/g,
-    (_, i, one, many) => (String(values[Number(i)] ?? "") === "1" ? one : many),
+    (_, i, one, many) => {
+      const value = values[Number(i)];
+      const single =
+        (typeof value === "number" || typeof value === "string") &&
+        String(value) === "1";
+      return single ? one : many;
+    },
   );
 }
 
