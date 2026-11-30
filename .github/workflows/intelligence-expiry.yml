@@ -21,7 +21,6 @@ jobs:
         with:
           node-version: 22
       # The copy embedded in the next app build, and the public copies apps download.
-      - run: node scripts/check-intelligence-expiry.mjs --days=14
       - run: node scripts/check-intelligence-expiry.mjs --days=14 --file=src-tauri/resources/intelligence/bundle-v2.json
       - run: node scripts/check-intelligence-expiry.mjs --days=14 --file=src-tauri/resources/intelligence/bundle-v3.json
       - run: node scripts/check-intelligence-expiry.mjs --days=14 --url=https://scan.enigm.io/downloads/intelligence-v2.json
