@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.1.2 — 30 November 2026
 
+- New Enigm Scan mark: the Enigm symbol inside a hexagon, its upper-right
+  piece drawn out through the hexagon. It is the app icon on macOS,
+  Windows and Linux, each in its own system's shape, and the mark on the
+  welcome and update screens.
 - While the phone is copied and while it is analysed, the line under the
   steps says now and then how long the step has left: from the phone's own
   copy percentage, then from the analysis modules done out of the total.
   Nothing is kept from earlier scans.
 - While a phone is analysed, the number of checks goes up as each stage
   finishes. It used to stay at 1 until the end.
+- curve25519-dalek updated to 5.1.0 (RUSTSEC-2026-0620).
 
 ## 1.1.1 — 29 November 2026
 
