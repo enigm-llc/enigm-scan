@@ -73,6 +73,8 @@ function head(lang, page) {
       inLanguage: lang,
       mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: t(lang, q), acceptedAnswer: { "@type": "Answer", text: t(lang, a) } })),
     });
+  // Safe inside a script element: no "<" can close it early.
+  const structured = JSON.stringify(data).replaceAll("<", String.raw`\u003c`);
   return [
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}">`,
@@ -102,7 +104,7 @@ function head(lang, page) {
     `<meta name="twitter:title" content="${escape(title)}">`,
     `<meta name="twitter:description" content="${escape(description)}">`,
     `<meta name="twitter:image" content="${image}">`,
-    `<script type="application/ld+json">${JSON.stringify(data).replaceAll("<", String.raw`\u003c`)}</script>`,
+    `<script type="application/ld+json">${structured}</script>`,
   ].join("\n");
 }
 

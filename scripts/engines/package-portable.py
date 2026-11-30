@@ -7,6 +7,7 @@ import platform
 import shutil
 import subprocess
 import tempfile
+import time
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -192,7 +193,14 @@ elif SYSTEM == 'Darwin':
         image.mkdir()
         shutil.move(bundle, image / 'Enigm Scan.app')
         shutil.move(str(pathlib.Path(staging, README_NAME)), image / README_NAME)
-        subprocess.run(['hdiutil', 'create', '-volname', 'Enigm Scan', '-srcfolder', str(image), '-format', 'UDZO', '-ov', str(target)], check=True)
+        # hdiutil sometimes fails with "Resource busy" while the system still
+        # indexes the new folder; a short wait and another try get past it.
+        for attempt in range(5):
+            if subprocess.run(['hdiutil', 'create', '-volname', 'Enigm Scan', '-srcfolder', str(image), '-format', 'UDZO', '-ov', str(target)]).returncode == 0:
+                break
+            time.sleep(10)
+        else:
+            raise SystemExit('Could not create the portable DMG')
         if IDENTITY:
             subprocess.run(['codesign', '--force', '--sign', IDENTITY, '--timestamp', str(target)], check=True)
             notarize(str(target), staging)
@@ -211,7 +219,6 @@ elif SYSTEM == 'Darwin':
         finally:
             # The just-exited self-check can keep the volume briefly busy, and a
             # failed eject may still unmount it. Retry; succeed once unmounted.
-            import time
             for attempt in range(6):
                 flags = ['-force'] if attempt >= 3 else []
                 if subprocess.run(['hdiutil', 'detach', *flags, str(mount)]).returncode == 0:
