@@ -19,6 +19,7 @@ const ARROW_RIGHT = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
 const DOWNLOAD = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>';
 const CHEVRON = '<path d="m6 9 6 6 6-6"/>';
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+const UNDO = '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>';
 const FILE = '<path d="M10 12v-1"/><path d="M10 18v-2"/><path d="M10 7V6"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v16a2 2 0 0 0 .274 1.01"/><circle cx="10" cy="20" r="2"/>';
 
 const ua = navigator.userAgent;
@@ -32,15 +33,25 @@ document.getElementById("main").innerHTML = `
 <section class="dl-hero">
   <div class="dl-grid">
     <div class="dl-words">
-      <div class="dl-view" data-view="get">
-        <h1>Primero, la app</h1>
-        <p class="dl-lede">Enigm Scan es una app pequeña, sin instalación, que analiza tu móvil desde tu ordenador. Ábrela y te guía paso a paso. Tus datos nunca salen de tu ordenador.</p>
-        <div class="dl-actions">
-          <div class="dl-os">
-            <button class="dl-os-btn" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="ico"></span><span class="name"></span>${svg(CHEVRON, 14, 2)}</button>
-            <div class="dl-os-list" role="listbox" hidden>${FILES.map((f, i) => `<button type="button" role="option" data-i="${i}">${osIcon(f.os, 15)}<span>${f.label}</span><i class="ck">${svg(CHECK, 14, 2.2)}</i></button>`).join("")}</div>
+      <div class="dl-view dl-desk" data-view="get">
+        <h1 class="dl-swap"><span data-step="get">Primero, la app</span><span data-step="open" aria-hidden="true">Ahora, ábrela</span></h1>
+        <p class="dl-lede dl-swap"><span data-step="get">Enigm Scan es una app pequeña, sin instalación, que analiza tu móvil desde tu ordenador. Ábrela y te guía paso a paso. Tus datos nunca salen de tu ordenador.</span><span data-step="open" aria-hidden="true"><span class="dl-open-how"></span> Al abrirla, la app te guía paso a paso.</span></p>
+        <div class="dl-slot dl-swap">
+          <div class="dl-actions" data-step="get">
+            <div class="dl-os">
+              <button class="dl-os-btn" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="ico"></span><span class="name"></span>${svg(CHEVRON, 14, 2)}</button>
+              <div class="dl-os-list" role="listbox" hidden>${FILES.map((f, i) => `<button type="button" role="option" data-i="${i}">${osIcon(f.os, 15)}<span>${f.label}</span><i class="ck">${svg(CHECK, 14, 2.2)}</i></button>`).join("")}</div>
+            </div>
+            <a class="go dl-go" href="#" download>Descargar Enigm Scan<span class="disc">${svg(DOWNLOAD, 20, 2)}</span></a>
           </div>
-          <a class="go dl-go" href="#" download>Descargar Enigm Scan<span class="disc">${svg(DOWNLOAD, 20, 2)}</span></a>
+          <div class="dl-file" data-step="open" aria-hidden="true">
+            <span class="dl-file-icon"><img src="/web/assets/enigm-scan-app-icon.png" alt=""><i>${svg(CHECK, 10, 3.2)}</i></span>
+            <span class="dl-file-text"><b>Enigm Scan</b><small><span>Descargado</span><span class="os"></span></small></span>
+            <span class="dl-file-actions">
+              <a class="dl-again" href="#" download aria-label="Volver a descargar" title="Volver a descargar" tabindex="-1">${svg(DOWNLOAD, 17, 2)}</a>
+              <button class="dl-change" type="button" aria-label="Cambiar de ordenador" title="Cambiar de ordenador" tabindex="-1">${svg(UNDO, 17, 2)}</button>
+            </span>
+          </div>
         </div>
         <p class="dl-sum">
           <span class="dl-meta"></span>
@@ -58,14 +69,6 @@ document.getElementById("main").innerHTML = `
           <a class="dl-mail" href="#">${svg(MAIL, 16, 2)}<span>Por correo</span></a>
         </div>
         <p class="dl-type">O escríbelo en el navegador de tu ordenador:<b class="dl-url"></b></p>
-      </div>
-      <div class="dl-view" data-view="open" hidden>
-        <h1>Abre Enigm Scan</h1>
-        <p class="dl-lede"><span class="dl-open-how"></span> Al abrirla, la app te guía paso a paso.</p>
-        <div class="dl-actions">
-          <a class="go dl-again" href="#" download>Volver a descargar<span class="disc">${svg(DOWNLOAD, 20, 2)}</span></a>
-          <button class="dl-change" type="button">Cambiar de ordenador</button>
-        </div>
       </div>
     </div>
     <div class="lap" aria-hidden="true">
@@ -126,6 +129,7 @@ function describe(f) {
   if (!f.filename) return;
   document.querySelectorAll(".dl-go, .dl-again").forEach((a) => (a.href = BASE + f.filename));
   $(".dl-meta").textContent = `${T("Versión")} ${version} · ${f.ext} · ${Math.round(f.bytes / 1048576)} MB`;
+  $(".dl-file .os").textContent = T(f.label);
   $(".dl-hash code").textContent = f.sha256.slice(0, 12) + "…" + f.sha256.slice(-12);
   $(".dl-sha").dataset.full = f.sha256;
 }
@@ -144,13 +148,31 @@ list.querySelectorAll("button").forEach((b) => b.addEventListener("click", () =>
 document.addEventListener("click", () => showList(false));
 addEventListener("keydown", (e) => { if (e.key === "Escape") showList(false); });
 
-// After the click the page and the laptop move on to opening the file.
-const view = (name) => {
-  document.querySelectorAll(".dl-view").forEach((v) => (v.hidden = v.dataset.view !== name));
+// After the click the words change in place and the buttons give way to the
+// file just downloaded; the laptop moves on to opening it.
+const desk = $(".dl-desk");
+const step = (name) => {
+  desk.dataset.at = name;
+  desk.querySelectorAll("[data-step]").forEach((el) => {
+    const on = el.dataset.step === name;
+    el.toggleAttribute("aria-hidden", !on);
+    el.querySelectorAll("a, button").forEach((c) => (on ? c.removeAttribute("tabindex") : c.setAttribute("tabindex", "-1")));
+  });
   lap.classList.toggle("is-open", name === "open");
+  fit();
 };
-$(".dl-go").addEventListener("click", () => setTimeout(() => view("open"), 300));
-$(".dl-change").addEventListener("click", () => view("get"));
+// Each block takes the height of what it shows, so the box sits as close to
+// the words above it as the buttons did; the change in height glides.
+const swaps = [...desk.querySelectorAll(".dl-swap")];
+const fit = () => swaps.forEach((box) => {
+  const shown = box.querySelector(`[data-step="${desk.dataset.at}"]`);
+  box.style.height = shown.getBoundingClientRect().height + "px";
+});
+new ResizeObserver(fit).observe(desk);
+step("get");
+requestAnimationFrame(() => desk.classList.add("fitted"));
+$(".dl-go").addEventListener("click", () => setTimeout(() => step("open"), 300));
+$(".dl-change").addEventListener("click", () => { step("get"); osBtn.focus(); });
 
 // The menu, as on the landing: light once the black top is behind, its
 // button joining then, and one highlight gliding between the links.
@@ -239,7 +261,7 @@ document.querySelector(".dl-sha").addEventListener("click", async (e) => {
     const link = "https://scan.enigm.io/" + (lang === "en" ? "" : lang + "/") + "download";
     const short = link.replace("https://", "");
     document.body.classList.add("dl-on-phone");
-    view("phone");
+    document.querySelectorAll(".dl-view").forEach((v) => (v.hidden = v.dataset.view !== "phone"));
     $(".dl-url").textContent = short;
     const subject = T("Enigm Scan, para descargar en el ordenador");
     $(".dl-mail").href = "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(link);

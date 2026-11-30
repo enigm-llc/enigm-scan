@@ -2403,8 +2403,7 @@ h2.title {
 .dl-os-list button[aria-selected="true"] i.ck {
   opacity: 1;
 }
-.dl-go,
-.dl-again {
+.dl-go {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -2417,26 +2416,6 @@ h2.title {
   font-weight: 600;
   text-decoration: none;
   transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
-}
-.dl-go:hover,
-.dl-again:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgb(255 255 255 / 0.14);
-}
-.dl-change {
-  height: 56px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 28px;
-  background: none;
-  color: #a1a1a6;
-  font: inherit;
-  font-size: 15.5px;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-.dl-change:hover {
-  color: #fff;
 }
 .dl-note {
   margin: 22px 0 0;
@@ -3237,8 +3216,7 @@ h2.title {
   --text: #fff;
   transform: none;
 }
-.dl-hero .go.dl-go,
-.dl-hero .go.dl-again {
+.dl-hero .go.dl-go {
   height: 68px;
   padding: 0 10px 0 30px;
   gap: 18px;
@@ -3249,8 +3227,7 @@ h2.title {
   font-weight: 500;
   box-shadow: 0 22px 50px -26px rgb(255 255 255 / 0.45);
 }
-.dl-hero .go.dl-go:hover,
-.dl-hero .go.dl-again:hover {
+.dl-hero .go.dl-go:hover {
   transform: none;
   box-shadow: 0 22px 50px -26px rgb(255 255 255 / 0.45);
 }
@@ -3849,8 +3826,7 @@ h2.title {
 @media (hover: hover) and (pointer: fine) {
   .go:hover,
   .final-go:hover,
-  .dl-hero .go.dl-go:hover,
-  .dl-hero .go.dl-again:hover {
+  .dl-hero .go.dl-go:hover {
     background: #f3f3f3;
   }
   .portada .go:hover .disc,
@@ -3865,7 +3841,6 @@ h2.title {
     background: #272727;
   }
   .dl-os-btn:hover,
-  .dl-change:hover,
   .f-pref:hover {
     background: rgb(255 255 255 / 0.04);
   }
@@ -4018,5 +3993,140 @@ h2.title {
   .f-social a {
     width: 34px;
     height: 34px;
+  }
+}
+
+/* After the click: the headline, the line under it and the buttons change in
+   place. Both versions share one cell, so nothing around them moves; the
+   one leaving fades out as the new one comes in. */
+.dl-swap {
+  display: grid;
+}
+.dl-desk.fitted .dl-swap {
+  transition: height 0.55s var(--ease);
+}
+.dl-swap > [data-step] {
+  grid-area: 1 / 1;
+  align-self: start;
+  transition: opacity 0.45s var(--ease), transform 0.6s var(--ease), visibility 0s;
+}
+.dl-swap > [data-step][aria-hidden] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s 0.25s;
+}
+.dl-swap > [data-step]:not([aria-hidden]) {
+  transition-delay: 0.12s;
+}
+/* Above the version line, so the system list opens over it. */
+.dl-slot {
+  position: relative;
+  z-index: 3;
+  margin-top: 38px;
+  align-items: start;
+}
+.dl-slot .dl-actions {
+  margin-top: 0;
+}
+
+/* The file just downloaded, where the buttons were. */
+.dl-file {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-self: start;
+  width: min(100%, 470px);
+  height: 76px;
+  padding: 0 12px 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.035);
+}
+.dl-file-icon {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+/* The icon is black on a dark box: a fine light edge sets it apart. */
+.dl-file-icon img {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 8px 18px -8px rgb(0 0 0 / 0.8);
+}
+.dl-file-icon i {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #121212;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+}
+.dl-file-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.dl-file-text b {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+.dl-file-text small {
+  font-size: 13.5px;
+  color: #8a8a90;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dl-file-text small span + span::before {
+  content: "·";
+  margin: 0 7px;
+}
+.dl-file-actions {
+  display: flex;
+  gap: 4px;
+}
+.dl-file-actions a,
+.dl-file-actions button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #a1a1a6;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.dl-file-actions a:focus-visible,
+.dl-file-actions button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dl-file-actions a:hover,
+  .dl-file-actions button:hover {
+    background: rgb(255 255 255 / 0.07);
+    color: #fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-desk.fitted .dl-swap,
+  .dl-swap > [data-step],
+  .dl-swap > [data-step][aria-hidden] {
+    transform: none;
+    transition-duration: 0.01s;
   }
 }

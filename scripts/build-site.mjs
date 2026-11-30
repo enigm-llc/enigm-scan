@@ -6,6 +6,7 @@
 // the default and lives at the root; the other languages under /es/, /fr/…
 // Each page gets its own title, description, canonical address, language
 // alternates, social card and structured data.
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const SITE = "https://scan.enigm.io";
@@ -116,14 +117,22 @@ mkdirSync(`${out}/web/i18n`, { recursive: true });
 for (const lang of LANGS)
   writeFileSync(`${out}/web/i18n/${lang}.js`, `window.I18N = window.I18N || {};\nwindow.I18N[${JSON.stringify(lang)}] = ${JSON.stringify(dictionary[lang])};\n`);
 
+// Scripts and styles are cached; each address carries a digest of the file,
+// so a new version is fetched as soon as it is published.
+const versioned = (html) =>
+  html.replace(/(src|href)="(\/web\/[^"?]+\.(?:js|css))"/g, (_, attr, path) => {
+    const digest = createHash("sha256").update(readFileSync(out + path)).digest("hex").slice(0, 10);
+    return `${attr}="${path}?v=${digest}"`;
+  });
+
 for (const page of Object.keys(PAGES)) {
   const source = readFileSync(`site/pages/${page}.html`, "utf8");
   for (const lang of LANGS) {
-    const html = source
+    const html = versioned(source
       .replace('<html lang="es">', `<html lang="${lang}">`)
       .replace("{{head}}", head(lang, page))
       .replaceAll("{{lang}}", lang)
-      .replaceAll("{{home}}", lang === "en" ? "/" : `/${lang}/`);
+      .replaceAll("{{home}}", lang === "en" ? "/" : `/${lang}/`));
     const dir = lang === "en" ? out : `${out}/${lang}`;
     mkdirSync(dir, { recursive: true });
     writeFileSync(`${dir}/${page}.html`, html);
