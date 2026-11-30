@@ -23,22 +23,11 @@ def write_progress(done, total):
 def observe_modules():
     """Instrument the pinned public API; never infer coverage from exit code alone."""
     from mvt.common import module as api
-    from mvt.common.command import Command
     original = api.run_module
     coverage = []
     # A command may run sub-commands, each with its own modules: the total
     # grows with each list, and every module run counts once.
     counts = {"done": 0, "total": 0}
-    ordered = Command._ordered_modules
-
-    def counted(self, *args, **kwargs):
-        modules = ordered(self, *args, **kwargs)
-        if modules:
-            counts["total"] += len(modules)
-            write_progress(counts["done"], counts["total"])
-        return modules
-
-    Command._ordered_modules = counted
 
     def observed(module):
         entry = {"module": type(module).__name__, "extraction": "skipped", "indicators": "skipped"}
@@ -77,6 +66,19 @@ def observe_modules():
             write_progress(counts["done"], max(counts["done"], counts["total"]))
 
     api.run_module = observed
+    # Only now: the command module takes its own reference to run_module when
+    # it is first imported, so it must find the observed one already there.
+    from mvt.common.command import Command
+    ordered = Command._ordered_modules
+
+    def counted(self, *args, **kwargs):
+        modules = ordered(self, *args, **kwargs)
+        if modules:
+            counts["total"] += len(modules)
+            write_progress(counts["done"], counts["total"])
+        return modules
+
+    Command._ordered_modules = counted
     return coverage
 
 

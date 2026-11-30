@@ -1,4 +1,6 @@
 """Contract tests against the pinned installed MVT API, using synthetic modules."""
+import subprocess
+import sys
 import unittest
 import tempfile
 import os
@@ -113,6 +115,26 @@ class CoverageTest(unittest.TestCase):
                 Command._ordered_modules = ordered
                 os.environ.pop("ENIGM_MVT_COVERAGE", None)
                 os.chdir(here)
+
+
+    def test_counts_modules_run_by_a_real_command(self):
+        # A fresh interpreter, as in the app: MVT's command module is first
+        # imported after the observer is in place, and must use it.
+        with tempfile.TemporaryDirectory() as folder:
+            evidence = Path(folder) / "androidqf"
+            evidence.mkdir()
+            (evidence / "getprop.txt").write_text("[ro.product.model]: [Synthetic fixture]\n", encoding="utf-8")
+            entry = Path(__file__).with_name("mvt_entry.py")
+            env = {**os.environ, "ENIGM_MVT_COVERAGE": "1"}
+            result = subprocess.run([sys.executable, str(entry), "android", "--disable-update-check", "--disable-indicator-update-check",
+                                     "check-androidqf", "--non-interactive", "--output", str(Path(folder) / "output"), str(evidence)],
+                                    cwd=folder, env=env, capture_output=True, timeout=120)
+            self.assertEqual(result.returncode, 0)
+            coverage = json.loads((Path(folder) / "mvt-coverage.json").read_text(encoding="utf-8"))
+            self.assertIn({"module": "AQFGetProp", "extraction": "completed", "indicators": "completed"}, coverage)
+            progress = json.loads((Path(folder) / "mvt-progress.json").read_text(encoding="utf-8"))
+            self.assertEqual(progress["done"], progress["total"])
+            self.assertGreater(progress["done"], 0)
 
 
 ordered = Command._ordered_modules
