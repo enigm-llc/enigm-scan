@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { readSetting, saveSetting } from "../settings";
 export const languages = {
   en: "English",
   es: "Español",
@@ -353,11 +354,8 @@ export function detectLanguage(): Language {
 }
 /** The saved choice, or the browser's language. */
 export function initialLanguage(): Language {
-  try {
-    const saved = localStorage.getItem("enigm-scan-language");
-    if (saved) return resolveLanguage(saved);
-  } catch {}
-  return detectLanguage();
+  const saved = readSetting("enigm-scan-language");
+  return saved ? resolveLanguage(saved) : detectLanguage();
 }
 export function useI18N() {
   const [language, setLanguage] = useState<Language>(() => {
@@ -367,9 +365,7 @@ export function useI18N() {
     language,
     setLanguage: (value: Language) => {
       setLanguage(value);
-      try {
-        localStorage.setItem("enigm-scan-language", value);
-      } catch {}
+      saveSetting("enigm-scan-language", value);
     },
     t: dictionaries[language],
   };

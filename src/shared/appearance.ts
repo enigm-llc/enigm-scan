@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { readSetting, saveSetting } from "./settings";
 
 export type Appearance = "system" | "light" | "dark";
 const KEY = "enigm-scan-appearance";
@@ -9,20 +10,16 @@ const KEY = "enigm-scan-appearance";
  */
 export function useAppearance(fallback: Appearance) {
   const [appearance, setAppearance] = useState<Appearance>(() => {
-    try {
-      const saved = localStorage.getItem(KEY);
-      if (saved === "light" || saved === "dark" || saved === "system")
-        return saved;
-    } catch {}
+    const saved = readSetting(KEY);
+    if (saved === "light" || saved === "dark" || saved === "system")
+      return saved;
     return fallback;
   });
   const [dark, setDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, appearance);
-    } catch {}
+    saveSetting(KEY, appearance);
     const query = matchMedia("(prefers-color-scheme: dark)");
     const sync = () =>
       setDark(appearance === "system" ? query.matches : appearance === "dark");

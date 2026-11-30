@@ -8,7 +8,7 @@
  *            &lang=<es|en|fr|de|it|pt>&theme=<light|dark>
  *            &focus=<x>,<y>   keep the phone and its figures centred on a point
  */
-export {};
+import { keepSettingsInMemory } from "../shared/settings";
 
 type Screen = "welcome" | "search" | "copy" | "analysis" | "report" | "finding";
 
@@ -203,17 +203,18 @@ async function answer(command: string): Promise<unknown> {
 Object.assign(window, {
   __TAURI_INTERNALS__: { invoke: answer, transformCallback: () => 0 },
 });
-// Only known values reach the app's settings.
+// The theme and language come from the address and stay in memory: the
+// demo stores nothing in the visitor's browser. Only known values are used.
 const pick = (value: string | null, allowed: string[], fallback: string) =>
   value && allowed.includes(value) ? value : fallback;
-localStorage.setItem(
-  "enigm-scan-appearance",
-  pick(params.get("theme"), ["light", "dark"], "dark"),
-);
-localStorage.setItem(
-  "enigm-scan-language",
-  pick(params.get("lang"), ["es", "en", "fr", "de", "it", "pt"], "en"),
-);
+keepSettingsInMemory({
+  "enigm-scan-appearance": pick(params.get("theme"), ["light", "dark"], "dark"),
+  "enigm-scan-language": pick(
+    params.get("lang"),
+    ["es", "en", "fr", "de", "it", "pt"],
+    "en",
+  ),
+});
 
 const css = (text: string) =>
   document.head.append(
