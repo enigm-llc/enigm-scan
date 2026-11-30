@@ -1121,7 +1121,7 @@ h2.title {
   padding-top: clamp(40px, 4vw, 56px);
   border-top: 1px solid var(--line);
 }
-/* A sentence in two voices that hands over from the table to the example. */
+/* A short title over the sentence that hands over from the table to the example. */
 .fb-lead {
   margin: 0 0 44px;
   max-width: 62ch;
@@ -1132,6 +1132,8 @@ h2.title {
   color: var(--tone);
 }
 .fb-lead span {
+  display: block;
+  margin-bottom: 4px;
   color: var(--text);
 }
 .fb-cap {

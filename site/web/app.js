@@ -75,7 +75,7 @@ document.getElementById("main").innerHTML = `
 
 <section class="dlband" id="como">
   <div class="wrap">
-    <h2 class="rv">${S.compatTitle}. <span class="tone">Solo necesitas tres cosas.</span></h2>
+    <h2 class="rv">${S.compatTitle}. <span class="tone">Solo necesitas tres cosas</span></h2>
     <ol class="need">
       <li class="rv" style="--i:1"><span class="icons">${os("apple")}${os("windows")}${os("linux")}</span><b>Un ordenador</b><p>Un Mac con macOS 13 o posterior, o un PC con Windows o Linux.</p><small>Para un iPhone en Windows, instala antes Apple Devices de Microsoft Store. En Linux hace falta usbmuxd, que casi todas las distribuciones incluyen.</small></li>
       <li class="rv" style="--i:2"><span class="icons">${os("apple")}${os("android")}</span><b>Tu móvil</b><p>Un iPhone o un móvil Android, con la pantalla desbloqueada.</p><small>En Android activa la depuración USB; la app te explica cómo.</small></li>
@@ -138,7 +138,7 @@ document.getElementById("main").innerHTML = `
     </div>
 
     <div class="finding-block">
-      <p class="fb-lead rv"><span>Así se ve un indicio.</span> Si una comprobación encuentra algo, el informe lo explica así. Un indicio no confirma una infección: te dice qué hacer sin borrar las pruebas.</p>
+      <p class="fb-lead rv"><span>Así se ve un indicio</span> Si una comprobación encuentra algo, el informe lo explica así. Un indicio no confirma una infección: te dice qué hacer sin borrar las pruebas.</p>
       <div class="anatomy rv" style="--i:2">
         <ul class="guides" aria-label="Partes de un indicio">
           <li style="--y:0.14"><b>Qué es y cuánto preocupa</b><span>Gravedad, confianza y lo encontrado</span></li>
@@ -193,7 +193,7 @@ document.getElementById("main").innerHTML = `
 <section class="final" aria-label="Enigm">
   <canvas class="earth" aria-hidden="true"></canvas>
   <div class="final-in">
-    <h2>Lo que hablas, que se quede entre vosotros. <span class="tone">Enigm cifra tus mensajes y llamadas, y no te pide correo ni teléfono.</span></h2>
+    <h2>Lo que hablas, que se quede entre vosotros. <span class="tone">Enigm cifra tus mensajes y llamadas, y no te pide correo ni teléfono</span></h2>
     <a class="go" href="https://enigm.io" target="_blank" rel="noopener">Descubre Enigm<span class="disc">${I.arrow}</span></a>
   </div>
 </section>`;
