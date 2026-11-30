@@ -23,8 +23,8 @@ export function Welcome({
           className={`welcome-icon is-${tone}`}
           src={`/brand/enigm-scan-mark-${tone}.svg`}
           alt=""
-          width={190}
-          height={190}
+          width={104}
+          height={104}
           draggable={false}
         />
       ))}

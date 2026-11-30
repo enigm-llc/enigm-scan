@@ -32,7 +32,7 @@ Use the symbol for compact, square, app icon, favicon, launch, avatar, loading, 
 
 ## Official Favicon
 
-The official favicon uses the Enigm symbol artwork.
+The official Enigm favicon uses the Enigm symbol artwork. scan.enigm.io uses the Enigm Scan mark instead (see below), from `public/brand/favicon.svg`, which follows the browser's light or dark theme.
 
 Canonical files:
 
@@ -40,6 +40,27 @@ Canonical files:
 - `assets/brand/favicon/favicon.png`
 
 The SVG favicon is copied from the official black symbol SVG artwork and is the authoritative favicon vector source. The PNG favicon is the provided raster fallback.
+
+## Enigm Scan Mark
+
+Enigm Scan has its own mark: the Enigm symbol inside a hexagon, with the symbol's loose upper-right piece drawn out along its own axis until it crosses the hexagon at its upper-right vertex. The hexagon stands for the hive of checks; the piece leaving it is the scan.
+
+Canonical files:
+
+- `assets/brand/scan/enigm-scan-mark.svg` (takes the current text colour)
+- `assets/brand/scan/enigm-scan-mark-black.svg`
+- `assets/brand/scan/enigm-scan-mark-white.svg`
+- `assets/brand/scan/enigm-scan-mark-small.svg` (16 and 24 px only: heavier hexagon, larger symbol)
+- `assets/brand/scan/enigm-scan-mark-black-1024.png`
+- `assets/brand/scan/enigm-scan-mark-white-1024.png`
+
+Use it for the Enigm Scan app icon, the scan.enigm.io favicon and the app's own screens. Keep the Enigm logo for the company itself (site header, footer, legal pages).
+
+Do not redraw the piece, change its angle, or detach it from the symbol. Do not add the old radar rings or sweep.
+
+The full lockup, the mark beside the words Enigm Scan in Poppins Bold as the Enigm logo, is in `assets/brand/scan/enigm-scan-logo.svg` (also `-black` and `-white`).
+
+The app icons in `assets/brand/app-icons/` are exported from these SVGs, the mark in white on a black plate shaped for each system: macOS on Apple's grid (an 824 px rounded square in a 1024 px canvas), Windows as a rounded square almost to the edge, Linux as a rounded square with a small margin. At 16 to 32 px the mark is larger, and at 16 and 24 px the small version is used. `scripts/package-brand-icons.py` packs them into `src-tauri/icons/`.
 
 ## Allowed Formats
 

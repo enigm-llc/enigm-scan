@@ -5798,10 +5798,11 @@ body:has(.promo-backdrop) {
   text-align: center;
   animation: surface-in 520ms var(--ease) both;
 }
+/* The mark fills its box (the old radar had room around it): smaller. */
 .welcome-icon {
-  width: 190px;
-  height: 190px;
-  margin-bottom: 18px;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 28px;
   -webkit-user-drag: none;
 }
 .welcome h1 {
