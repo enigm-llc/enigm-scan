@@ -7,7 +7,6 @@
 // Each page gets its own title, description, canonical address, language
 // alternates, social card and structured data.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
 
 const SITE = "https://scan.enigm.io";
 const LANGS = ["en", "es", "fr", "de", "it", "pt"];
@@ -20,12 +19,12 @@ const dictionary = Object.fromEntries(
   LANGS.map((lang) => [lang, lang === "es" ? {} : JSON.parse(readFileSync(`site/i18n/${lang}.json`, "utf8"))]),
 );
 const t = (lang, text) => dictionary[lang][text.replace(/\s+/g, " ").trim()] ?? text;
-const sandbox = { window: {} };
-runInNewContext(readFileSync("site/web/content.js", "utf8"), sandbox);
-const faq = sandbox.window.SCAN.faq;
+// content.js is a JSON object assigned to window.SCAN; read it as data.
+const content = readFileSync("site/web/content.js", "utf8");
+const faq = JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1)).faq;
 
 const url = (lang, page) => `${SITE}/${lang === "en" ? "" : lang + "/"}${PAGES[page]}`;
-const escape = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const escape = (s) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 
 const meta = JSON.parse(readFileSync("site/pages/meta.json", "utf8"));
 
@@ -103,7 +102,7 @@ function head(lang, page) {
     `<meta name="twitter:title" content="${escape(title)}">`,
     `<meta name="twitter:description" content="${escape(description)}">`,
     `<meta name="twitter:image" content="${image}">`,
-    `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`,
+    `<script type="application/ld+json">${JSON.stringify(data).replaceAll("<", String.raw`\u003c`)}</script>`,
   ].join("\n");
 }
 
@@ -121,7 +120,8 @@ for (const page of Object.keys(PAGES)) {
     const html = source
       .replace('<html lang="es">', `<html lang="${lang}">`)
       .replace("{{head}}", head(lang, page))
-      .replaceAll("{{lang}}", lang);
+      .replaceAll("{{lang}}", lang)
+      .replaceAll("{{home}}", lang === "en" ? "/" : `/${lang}/`);
     const dir = lang === "en" ? out : `${out}/${lang}`;
     mkdirSync(dir, { recursive: true });
     writeFileSync(`${dir}/${page}.html`, html);

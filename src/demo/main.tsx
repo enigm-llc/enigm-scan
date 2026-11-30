@@ -203,8 +203,17 @@ async function answer(command: string): Promise<unknown> {
 Object.assign(window, {
   __TAURI_INTERNALS__: { invoke: answer, transformCallback: () => 0 },
 });
-localStorage.setItem("enigm-scan-appearance", params.get("theme") ?? "dark");
-localStorage.setItem("enigm-scan-language", params.get("lang") ?? "en");
+// Only known values reach the app's settings.
+const pick = (value: string | null, allowed: string[], fallback: string) =>
+  value && allowed.includes(value) ? value : fallback;
+localStorage.setItem(
+  "enigm-scan-appearance",
+  pick(params.get("theme"), ["light", "dark"], "dark"),
+);
+localStorage.setItem(
+  "enigm-scan-language",
+  pick(params.get("lang"), ["es", "en", "fr", "de", "it", "pt"], "en"),
+);
 
 const css = (text: string) =>
   document.head.append(
@@ -223,67 +232,71 @@ html.only-card details.finding.shown { position: fixed; inset: 0 auto auto 0; wi
   document.documentElement.classList.add("only-card");
 }
 
-void (async () => {
-  await import("../main");
-  if (screen === "search") {
-    // From the welcome screen to the phone search, as a person would.
-    await pause(900);
-    for (const step of [
-      ".welcome-start",
-      ".compact-consent input",
-      ".flow-action .primary",
-    ]) {
-      click(step);
-      await pause(450);
+await import("../main");
+if (screen === "search") {
+  // From the welcome screen to the phone search, as a person would.
+  // One step after another, each a moment after the last.
+  const steps = [
+    ".welcome-start",
+    ".compact-consent input",
+    ".flow-action .primary",
+  ];
+  await steps.reduce(
+    (previous, step) =>
+      previous.then(() => {
+        click(step);
+        return pause(450);
+      }),
+    pause(900),
+  );
+}
+
+if (screen === "finding") {
+  const show = () => {
+    const card = document.querySelector(
+      "details.finding",
+    ) as HTMLDetailsElement | null;
+    if (!card) {
+      setTimeout(show, 150);
+      return;
     }
-  }
+    card.open = true;
+    card.classList.add("shown");
+  };
+  show();
+}
 
-  if (screen === "finding") {
-    const show = () => {
-      const card = document.querySelector(
-        "details.finding",
-      ) as HTMLDetailsElement | null;
-      if (!card) return void setTimeout(show, 150);
-      card.open = true;
-      card.classList.add("shown");
-    };
-    show();
-  }
-
-  // Keep the phone and the figures beside it centred on a point of the page,
-  // for embeds that only show that part of the window.
-  const focus = params.get("focus")?.split(",").map(Number);
-  if (focus?.length === 2) {
-    css(
-      "body * { visibility: hidden; } .phone-stage, .phone-stage * { visibility: visible; }",
-    );
-    let shift = [0, 0];
-    const centre = () => {
-      const stage = document.querySelector(
-        ".phone-stage",
-      ) as HTMLElement | null;
-      const phone = stage?.querySelector(".phone");
-      if (stage && phone) {
-        const box = phone.getBoundingClientRect();
-        let right = box.right;
-        for (const el of stage.querySelectorAll("*")) {
-          if (el.children.length || el.closest(".phone")) continue;
-          const range = document.createRange();
-          range.selectNodeContents(el);
-          const text = range.getBoundingClientRect();
-          if (text.width) right = Math.max(right, text.right);
-        }
-        const next = [
-          Math.round(focus[0] - (box.left - shift[0] + right - shift[0]) / 2),
-          Math.round(focus[1] - (box.top - shift[1] + box.height / 2)),
-        ];
-        if (next[0] !== shift[0] || next[1] !== shift[1]) {
-          shift = next;
-          stage.style.transform = `translate(${shift[0]}px, ${shift[1]}px)`;
-        }
+// Keep the phone and the figures beside it centred on a point of the page,
+// for embeds that only show that part of the window.
+const focus = params.get("focus")?.split(",").map(Number);
+if (focus?.length === 2) {
+  css(
+    "body * { visibility: hidden; } .phone-stage, .phone-stage * { visibility: visible; }",
+  );
+  let shift = [0, 0];
+  const centre = () => {
+    const stage = document.querySelector(".phone-stage") as HTMLElement | null;
+    const phone = stage?.querySelector(".phone");
+    if (stage && phone) {
+      const box = phone.getBoundingClientRect();
+      let right = box.right;
+      for (const el of stage.querySelectorAll("*")) {
+        if (el.children.length || el.closest(".phone")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        if (text.width) right = Math.max(right, text.right);
       }
-      requestAnimationFrame(centre);
-    };
+      const next = [
+        Math.round(focus[0] - (box.left - shift[0] + right - shift[0]) / 2),
+        Math.round(focus[1] - (box.top - shift[1] + box.height / 2)),
+      ];
+      if (next[0] !== shift[0] || next[1] !== shift[1]) {
+        shift = next;
+        stage.style.transform = `translate(${shift[0]}px, ${shift[1]}px)`;
+      }
+    }
     requestAnimationFrame(centre);
-  }
-})();
+  };
+  requestAnimationFrame(centre);
+}

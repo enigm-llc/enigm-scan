@@ -19,7 +19,7 @@ const bytes = readFileSync(INPUT);
 const digest = createHash("sha256").update(bytes).digest("hex");
 const { articles } = JSON.parse(bytes.toString("utf8"));
 
-const APP_ID = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/;
+const APP_ID = /^[A-Za-z]\w*(?:\.\w+)+$/;
 const valid = {
   app_id: (v) => APP_ID.test(v),
   domain: domainShape,

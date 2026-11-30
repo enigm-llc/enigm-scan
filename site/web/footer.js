@@ -33,7 +33,7 @@ const SOCIAL = [
   <div class="f-in">
     <div class="f-top">
       <div class="f-brand">
-        <a class="f-mark" href="${onLanding ? "#descarga" : home}"><img src="/web/assets/enigm-scan-logo-white.svg" alt="Enigm Scan" width="152" height="28"></a>
+        <a class="f-mark" href="${home}"><img src="/web/assets/enigm-scan-logo-white.svg" alt="Enigm Scan" width="152" height="28"></a>
         <p>Comprueba si tu móvil tiene spyware conocido, desde tu ordenador y sin que tus datos salgan de él.</p>
         <ul class="f-certs" aria-label="Certificaciones de Enigm">
           <li tabindex="0" aria-describedby="tip-iso"><img src="/web/assets/cert-iso27001-white.png" alt="ISO/IEC 27001"><span class="tip" id="tip-iso" role="tooltip">ISO/IEC 27001</span></li>

@@ -520,12 +520,14 @@ export function ScanProgress({
     left !== undefined && left >= 60
       ? f.cardLeft.replace("{t}", duration(left, a, language))
       : undefined;
-  const cardLine =
-    PROMPT_PHASES.has(status.phase) || !doing
-      ? elapsedLine
-      : leftLine && now % TURN_MS >= TURN_MS - LEFT_MS
-        ? leftLine
-        : doing;
+  const showsLeft = Boolean(leftLine) && now % TURN_MS >= TURN_MS - LEFT_MS;
+  let cardLine = doing;
+  if (PROMPT_PHASES.has(status.phase) || !doing) cardLine = elapsedLine;
+  else if (showsLeft) cardLine = leftLine;
+  // Which line it is, so the line changes as a whole when it changes kind.
+  let cardKey = cardLine;
+  if (cardLine === elapsedLine) cardKey = "elapsed";
+  else if (cardLine === leftLine) cardKey = "left";
   return (
     <section
       className={`scan-progress scan-cinema ${paused ? "motion-paused" : ""}`}
@@ -697,13 +699,7 @@ export function ScanProgress({
               {/* A new kind of line arrives; a minute more on the same
                   line only changes its number. */}
               <b
-                key={
-                  cardLine === elapsedLine
-                    ? "elapsed"
-                    : cardLine === leftLine
-                      ? "left"
-                      : cardLine
-                }
+                key={cardKey}
                 className="progress-card-line"
               >
                 {cardLine}

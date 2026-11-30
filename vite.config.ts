@@ -7,6 +7,9 @@ export default defineConfig({
     sourcemap: false,
     // The app's own files, kept apart from the website's in the same build.
     assetsDir: "app",
+    // Every webview the app runs in, and every browser the site supports,
+    // has top-level await.
+    target: "es2022",
     // The largest chunk is the PDF export, which embeds the report typeface
     // and loads only when a report is saved.
     chunkSizeWarningLimit: 720,
