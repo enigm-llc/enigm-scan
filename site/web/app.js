@@ -455,14 +455,8 @@ function tick() {
   const fb = finalBanner.getBoundingClientRect();
   header.classList.toggle("solid", past && !(fb.top < 44));
   // The menu's button joins once the compatibility band is behind the menu,
-  // apart from the change of colour; until then it is out of the tab order.
-  const offer = band.getBoundingClientRect().bottom < 80;
-  if (header.classList.contains("cta") !== offer) {
-    header.classList.toggle("cta", offer);
-    const btn = header.querySelector(".btn");
-    btn.tabIndex = offer ? 0 : -1;
-    btn.setAttribute("aria-hidden", String(!offer));
-  }
+  // apart from the change of colour.
+  Menu.offer(band.getBoundingClientRect().bottom < 80);
   cue.classList.toggle("gone", scrollY > 40);
   const p = progress();
   const i = Math.min(STATES.length - 1, Math.floor(p * STATES.length));
@@ -1057,19 +1051,12 @@ items.forEach((d) => {
   const tags = document.getElementById("faq-tags");
   const faq = document.getElementById("faq");
   const list = faq.querySelector(".faq");
-  let mode = false, anim = null;
-  // The pill glides between its two widths instead of jumping.
-  const morph = (on) => {
-    const from = pill.getBoundingClientRect().width;
+  let mode = false;
+  const morph = (on) => Menu.morph(() => {
     pill.classList.toggle("faq-mode", on);
     find.hidden = !on;
     if (!on) { showTags(false); input.blur(); }
-    pill.style.width = "";
-    const to = pill.getBoundingClientRect().width;
-    if (reduce || Math.abs(to - from) < 1) return;
-    anim && anim.cancel();
-    anim = pill.animate([{ width: from + "px" }, { width: to + "px" }], { duration: 520, easing: "cubic-bezier(.22,1,.36,1)" });
-  };
+  });
   const thl = tags.querySelector(".thl");
   const placeTag = (b, now) => {
     if (now) thl.style.transition = "none";

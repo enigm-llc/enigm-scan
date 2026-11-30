@@ -185,11 +185,7 @@ const tick = () => {
   const past = scrollY > turn;
   const offer = scrollY > turn + Math.min(innerHeight * 0.25, Math.max(0, left / 2));
   header.classList.toggle("solid", past);
-  if (header.classList.contains("cta") === offer) return;
-  header.classList.toggle("cta", offer);
-  const btn = header.querySelector(".btn");
-  btn.tabIndex = offer ? 0 : -1;
-  btn.setAttribute("aria-hidden", String(!offer));
+  Menu.offer(offer);
 };
 addEventListener("scroll", tick, { passive: true });
 tick();

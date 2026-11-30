@@ -311,31 +311,23 @@ button {
   background: #070707;
   color: #fff;
 }
-/* On the portada its own big button is enough; the menu's one slides in,
-   widening the pill, once the portada is behind. */
-.pill .btn {
-  overflow: hidden;
-  white-space: nowrap;
-  max-width: 0;
-  padding-inline: 0;
-  margin-left: 0;
-  opacity: 0;
-  filter: blur(4px);
-  transform: scale(0.9);
-  transition: max-width 0.7s var(--ease), padding 0.7s var(--ease), margin 0.7s var(--ease),
-    opacity 0.45s ease 0.18s, filter 0.45s ease 0.18s, transform 0.6s var(--ease) 0.1s,
-    background-color 0.5s, color 0.5s;
+/* On the portada its own big button is enough; the menu's one joins later,
+   the menu widening to take it as it does for the FAQ search (menu.js). */
+.site-header:not(.cta) .pill .btn {
+  display: none;
 }
 .site-header.cta .pill .btn {
-  max-width: 220px;
-  padding-inline: 24px;
   margin-left: 2px;
-  opacity: 1;
-  filter: none;
-  transform: none;
+  animation: find-in 0.5s var(--ease) both;
 }
-.site-header:not(.cta) .pill {
-  padding-right: 8px;
+.site-header.cta .pill .btn.leaving {
+  animation: find-out 0.18s ease both;
+}
+@keyframes find-out {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+  }
 }
 @media (max-width: 1100px) {
   .pill .links .nl.opt {
@@ -3974,11 +3966,8 @@ h2.title {
   font-size: 14px;
   padding: 0 10px;
 }
-/* Long translations: the menu button grows to its words, the share button
-   may take two lines, and the networks fit beside the language on phones. */
-.site-header.cta .pill .btn {
-  max-width: 320px;
-}
+/* Long translations: the share button may take two lines, and the networks
+   fit beside the language on phones. */
 .dl-phone .dl-share {
   white-space: normal;
   text-align: left;
