@@ -174,17 +174,22 @@ requestAnimationFrame(() => desk.classList.add("fitted"));
 $(".dl-go").addEventListener("click", () => setTimeout(() => step("open"), 300));
 $(".dl-change").addEventListener("click", () => { step("get"); osBtn.focus(); });
 
-// The menu, as on the landing: light once the black top is behind, its
-// button joining then, and one highlight gliding between the links.
+// The menu, as on the landing: light once the black top is behind, and one
+// highlight gliding between the links. Its button joins a quarter of a
+// screen later (or halfway through what is left of a short page), so the
+// two changes don't land at once.
 const header = $(".site-header"), hero = $(".dl-hero");
 const tick = () => {
-  const past = scrollY > hero.offsetHeight - 80;
-  if (header.classList.contains("solid") === past) return;
+  const turn = hero.offsetHeight - 80;
+  const left = document.documentElement.scrollHeight - innerHeight - turn;
+  const past = scrollY > turn;
+  const offer = scrollY > turn + Math.min(innerHeight * 0.25, Math.max(0, left / 2));
   header.classList.toggle("solid", past);
-  header.classList.toggle("cta", past);
+  if (header.classList.contains("cta") === offer) return;
+  header.classList.toggle("cta", offer);
   const btn = header.querySelector(".btn");
-  btn.tabIndex = past ? 0 : -1;
-  btn.setAttribute("aria-hidden", String(!past));
+  btn.tabIndex = offer ? 0 : -1;
+  btn.setAttribute("aria-hidden", String(!offer));
 };
 addEventListener("scroll", tick, { passive: true });
 tick();

@@ -387,6 +387,7 @@ hive(document.querySelector(".portada canvas"), { dark: true });
 const header = document.querySelector(".site-header");
 const portada = document.querySelector(".portada");
 const cue = document.querySelector(".cue");
+const band = document.querySelector(".dlband");
 
 /* ---------- The story: scroll plays the app ---------- */
 const story = document.querySelector(".story");
@@ -450,16 +451,17 @@ function setState(i) {
 function tick() {
   const y = scrollY;
   const past = y > portada.offsetHeight - 80;
-  // Over the black Enigm banner the menu turns dark again.
   // Over the black Enigm banner and the black footer the menu turns dark again.
   const fb = finalBanner.getBoundingClientRect();
   header.classList.toggle("solid", past && !(fb.top < 44));
-  if (header.classList.contains("cta") !== past) {
-    header.classList.toggle("cta", past);
-    // Hidden on the portada, the menu's button is also out of the tab order.
+  // The menu's button joins once the compatibility band is behind the menu,
+  // apart from the change of colour; until then it is out of the tab order.
+  const offer = band.getBoundingClientRect().bottom < 80;
+  if (header.classList.contains("cta") !== offer) {
+    header.classList.toggle("cta", offer);
     const btn = header.querySelector(".btn");
-    btn.tabIndex = past ? 0 : -1;
-    btn.setAttribute("aria-hidden", String(!past));
+    btn.tabIndex = offer ? 0 : -1;
+    btn.setAttribute("aria-hidden", String(!offer));
   }
   cue.classList.toggle("gone", scrollY > 40);
   const p = progress();
