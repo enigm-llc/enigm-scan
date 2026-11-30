@@ -5,7 +5,7 @@
   "account_id": "d99d44fd83be9c81fb7687f0ec8ecf58",
   "compatibility_date": "2026-10-25",
   "assets": {
-    "directory": "./dist",
+    "directory": "./dist-web",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // The pages, so visits can be counted; the files they load are served
@@ -19,6 +19,11 @@
       "/como-funciona/",
       "/download",
       "/download/",
+      "/es/*",
+      "/fr/*",
+      "/de/*",
+      "/it/*",
+      "/pt/*",
     ],
   },
   "r2_buckets": [

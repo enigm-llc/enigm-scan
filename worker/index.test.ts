@@ -225,13 +225,21 @@ describe("anonymous statistics", () => {
       worker.fetch(new Request("https://scan.enigm.io" + path, { headers }), e);
     const page = { "Sec-Fetch-Dest": "document", "User-Agent": "Mozilla/5.0" };
     await open("/download/", page);
-    await open("/como-funciona", page);
-    await open("/assets/index.js", { ...page, "Sec-Fetch-Dest": "script" });
+    await open("/es/", page);
+    await open("/de/download", page);
+    await open("/web/app.js", { ...page, "Sec-Fetch-Dest": "script" });
     await open("/", { ...page, "User-Agent": "Googlebot/2.1" });
     await open("/", { "User-Agent": "Mozilla/5.0" });
     const points = e.STATS.writeDataPoint.mock.calls.map((c) => c[0].blobs);
-    expect(points.map((b) => b[1])).toEqual(["download", "how"]);
-    expect(e.ASSETS.fetch).toHaveBeenCalledTimes(5);
+    expect(points.map((b) => b[1])).toEqual(["download", "home", "download"]);
+    expect(e.ASSETS.fetch).toHaveBeenCalledTimes(6);
+  });
+  it("sends the old how-it-works page to its section of the home page", async () => {
+    for (const path of ["/como-funciona", "/how-it-works/"]) {
+      const response = await worker.fetch(new Request("https://scan.enigm.io" + path), env());
+      expect(response.status).toBe(301);
+      expect(response.headers.get("Location")).toBe("https://scan.enigm.io/#como");
+    }
   });
   it("keeps serving downloads when statistics are unavailable", async () => {
     const e = {

@@ -36,3 +36,4 @@ src-tauri/resources/engines/ios-usb.exe
 src-tauri/gen/
 /.release/
 stats-csv/
+dist-web/

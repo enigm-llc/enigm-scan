@@ -46,15 +46,17 @@ function appOf(request) {
 
 // Website pages counted as visits: one per page a browser opens, never the
 // files it loads with it. Crawlers announce themselves and are left out.
+// Each page exists in English at the root and under /es/, /fr/, /de/, /it/
+// and /pt/; the count is per page, whatever the language.
 const PAGES = {
   "/": "home",
-  "/how-it-works": "how",
-  "/como-funciona": "how",
   "/download": "download",
 };
+const LANGUAGE = /^\/(es|fr|de|it|pt)(?=\/|$)/;
 const CRAWLER = /bot|crawl|spider|slurp|preview|monitor|curl|wget|python/i;
 function countVisit(env, request, path) {
-  const page = PAGES[path.length > 1 ? path.replace(/\/$/, "") : path];
+  const bare = path.replace(LANGUAGE, "") || "/";
+  const page = PAGES[bare.length > 1 ? bare.replace(/\/$/, "") : bare];
   if (
     page &&
     request.method === "GET" &&
@@ -69,6 +71,9 @@ function countVisit(env, request, path) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    // The old "how it works" page is now a section of the home page.
+    if (/^\/(how-it-works|como-funciona)\/?$/.test(path))
+      return Response.redirect(new URL("/#como", request.url), 301);
     if (!path.startsWith("/downloads/")) {
       countVisit(env, request, path);
       return env.ASSETS.fetch(request);
