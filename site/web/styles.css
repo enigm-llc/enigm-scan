@@ -173,17 +173,32 @@ button {
   border-radius: 30px;
   max-width: calc(100vw - 24px);
   white-space: nowrap;
+  position: relative;
+  isolation: isolate;
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.08);
+  color: #f5f5f7;
+  transition: box-shadow 0.5s, color 0.5s;
+}
+/* The frosted fill sits on a layer of its own. Safari on iPhone colours its
+   status bar with the background of a fixed bar at the top; with none on
+   the menu itself, it lets the page show through instead. */
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   background: rgb(29 29 31 / 0.72);
   backdrop-filter: blur(20px) saturate(1.6);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 10px 34px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.08);
-  color: #f5f5f7;
-  transition: background-color 0.5s, box-shadow 0.5s, color 0.5s;
+  transition: background-color 0.5s;
 }
 .site-header.solid .pill {
-  background: rgb(255 255 255 / 0.76);
   box-shadow: 0 10px 34px rgb(20 22 30 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.05);
   color: #070707;
+}
+.site-header.solid .pill::before {
+  background: rgb(255 255 255 / 0.76);
 }
 /* Only the Enigm Scan mark: rings of a scanner around the symbol. Its
    rings turn once whenever the page lands on a new section. */
@@ -653,18 +668,15 @@ h2.title {
   line-height: 1.55;
 }
 
-/* ---------- The app in 3D: pinned story ---------- */
+/* ---------- The app in 3D: the story plays in place ---------- */
 .story {
   position: relative;
-  /* About one screen of scrolling per step: enough to read, never stuck. */
-  height: 460vh;
-  /* Room under the pinned window, so its shadow ends before the next section. */
+  /* Room under the window, so its shadow ends before the next section. */
   padding-bottom: clamp(56px, 6vw, 96px);
   box-sizing: content-box;
 }
 .story .stage {
-  position: sticky;
-  top: 0;
+  position: relative;
   height: 100vh;
   height: 100svh;
   display: grid;
@@ -1843,10 +1855,9 @@ h2.title {
   }
 }
 @media (max-width: 860px) {
-  /* Phones: the words sit in the lower half, with clear room above the
-     scroll cue. */
+  /* Phones: the words sit in the middle, with clear room above the scroll
+     cue, in every browser. */
   .portada {
-    justify-content: flex-end;
     padding-bottom: max(150px, 19svh);
   }
   .portada .cue {
@@ -1867,9 +1878,6 @@ h2.title {
   .evidence {
     grid-template-columns: 1fr;
     gap: 22px;
-  }
-  .story {
-    height: 440vh;
   }
   .story .stage {
     grid-template-columns: 1fr;
@@ -3361,9 +3369,8 @@ h2.title {
 .faq details p {
   box-sizing: border-box;
 }
-/* Phones: the pinned step is only as tall as its content, so when the steps
-   end the next section follows at the usual distance, not after the empty
-   rest of a full screen. */
+/* Phones: the story is only as tall as its content, so the next section
+   follows at the usual distance, not after the empty rest of a screen. */
 @media (max-width: 860px) {
   .story .stage {
     height: auto;

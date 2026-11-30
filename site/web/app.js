@@ -201,7 +201,8 @@ document.getElementById("main").innerHTML = `
 /* ---------- The hive ----------
    On the portada the hive hunts: a light hops from cell to cell, checking,
    until it reaches a hidden family; the cell turns red, its name appears and
-   a wave runs through the hive. The red glow stays while the pointer is
+   a wave runs through the hive. On phones the hive stays quiet behind the
+   words, whatever the height of the browser. The red glow stays while the pointer is
    over it. The pointer works as a magnifier over the cells and leaves a warm
    trail; a click or a tap sends a wave of its own. */
 function hive(canvas, { lit = true, at = [0.8, 0.62], size = 112, dark = false, strength = 1 } = {}) {
@@ -212,7 +213,7 @@ function hive(canvas, { lit = true, at = [0.8, 0.62], size = 112, dark = false, 
   const ink = dark ? "255,255,255" : "0,0,0";
   const RED = dark ? "255,92,97" : "227,91,98";
   const backOut = (v) => 1 + 2.70158 * Math.pow(v - 1, 3) + 1.70158 * Math.pow(v - 1, 2);
-  let w, h, d, R, cells = [], origin, mobile = false, visible = true, text = { l: 0, r: 0, t: 0, b: 0 };
+  let w, h, d, R, cells = [], origin, mobile = false, phone = false, visible = true, text = { l: 0, r: 0, t: 0, b: 0 };
   let intro = false;
   let found = null, fading = [], hunt = null, nameI = 1;
   const pings = [];
@@ -226,8 +227,6 @@ function hive(canvas, { lit = true, at = [0.8, 0.62], size = 112, dark = false, 
     pings.push({ x, y, at: performance.now(), k: 0.75 });
   });
 
-  // Where a family may be found: inside the window, clear of the headline
-  // and the menu, and away from the last one.
   // Where a family may be found: fully on screen, below the menu, above the
   // scroll cue, and never over the words or the button, at any size.
   function pick(prev) {
@@ -260,6 +259,7 @@ function hive(canvas, { lit = true, at = [0.8, 0.62], size = 112, dark = false, 
     canvas.width = w * d; canvas.height = h * d;
     // Up to a small laptop the headline spans the width: finds go above it.
     mobile = w < 1100;
+    phone = w <= 860;
     {
       // The words and the button, with a margin, in canvas coordinates.
       const cr = canvas.getBoundingClientRect(), parts = [...canvas.parentElement.querySelectorAll("h1, .go-row > *")].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); });
@@ -281,7 +281,7 @@ function hive(canvas, { lit = true, at = [0.8, 0.62], size = 112, dark = false, 
       c.nb = cells.filter((n) => n !== c && Math.hypot(n.x - c.x, n.y - c.y) < dx * 1.05);
     }
     fading = []; found = null; hunt = null;
-    if (lit && reduce) { const c = pick(null) || origin; found = { cell: c, at: -1e7, name: names[0] }; }
+    if (lit && reduce && !phone) { const c = pick(null) || origin; found = { cell: c, at: -1e7, name: names[0] }; }
   }
   const hex = (x, y, r) => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * Math.PI) / 3; ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); } ctx.closePath(); };
 
@@ -325,7 +325,7 @@ function hive(canvas, { lit = true, at = [0.8, 0.62], size = 112, dark = false, 
       // Opening: a wave from the centre, then the first hunt.
       if (!intro && t > 1150) { intro = true; pings.push({ x: origin.x, y: origin.y, at: now, k: 0.9 }); }
       const since = found ? now - found.at : t - 1500;
-      if (!hunt && t > 1500 && since > (found ? HOLD : 0)) {
+      if (!hunt && !phone && t > 1500 && since > (found ? HOLD : 0)) {
         const from = found ? found.cell : origin, to = pick(found && found.cell);
         if (to) hunt = { steps: path(from, to), at: now };
       }
@@ -389,16 +389,24 @@ const portada = document.querySelector(".portada");
 const cue = document.querySelector(".cue");
 const band = document.querySelector(".dlband");
 
-/* ---------- The story: scroll plays the app ---------- */
+/* ---------- The story: the app plays its four steps ---------- */
 const story = document.querySelector(".story");
 const finalBanner = document.querySelector(".final");
 const frames = [...story.querySelectorAll(".frames .f")];
 const steps = [...story.querySelectorAll(".step")];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let state = -1;
-function progress() {
+// The steps play on their own while the section is on screen, one after
+// another, and wait while it is not. Nothing is pinned: on iPhone, Safari
+// paints its status bar with a bar pinned at the top of the page.
+const STEP_MS = 7000;
+let played = 0, last = performance.now();
+function progress(now) {
+  const dt = Math.min(100, now - last);
+  last = now;
   const b = story.getBoundingClientRect();
-  return clamp(-b.top / Math.max(1, b.height - innerHeight));
+  if (!reduce && b.top < innerHeight * 0.6 && b.bottom > innerHeight * 0.4) played = (played + dt) % (STEP_MS * STATES.length);
+  return played / (STEP_MS * STATES.length);
 }
 const iframes = [...story.querySelectorAll(".frames iframe")];
 // All four screens load as the section approaches, so none is still blank
@@ -448,7 +456,7 @@ function setState(i) {
     subs.forEach((sp, k) => sp.classList.toggle("on", mine[k] === i));
   });
 }
-function tick() {
+function tick(now) {
   const y = scrollY;
   const past = y > portada.offsetHeight - 80;
   // Over the black Enigm banner and the black footer the menu turns dark again.
@@ -458,7 +466,7 @@ function tick() {
   // apart from the change of colour.
   Menu.offer(band.getBoundingClientRect().bottom < 80);
   cue.classList.toggle("gone", scrollY > 40);
-  const p = progress();
+  const p = progress(now);
   const i = Math.min(STATES.length - 1, Math.floor(p * STATES.length));
   setState(i);
   // Each step's line fills while its screens play.
@@ -470,12 +478,11 @@ function tick() {
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-// A step can be chosen: the page scrolls to its first screen.
+// A step can be chosen: the story plays on from its first screen.
 steps.forEach((el, j) => {
   const goTo = () => {
     const first = STATES.findIndex((s) => s.step === j);
-    const top = story.offsetTop + (story.offsetHeight - innerHeight) * ((first + 0.2) / STATES.length);
-    scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    played = (first + (reduce ? 0.999 : 0)) * STEP_MS;
   };
   el.addEventListener("click", goTo);
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goTo(); } });
