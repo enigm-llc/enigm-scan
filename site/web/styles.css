@@ -62,9 +62,10 @@
 *::after {
   box-sizing: border-box;
 }
-/* The page's own background is the colour the browser's bars take on a
-   phone: black at the top (both pages open on black), switched by
-   chrome.js as you scroll. The content carries its own background. */
+/* The browser's bars on a phone are black on every page, the black of the
+   portada: the page's own background, the theme colour, and a band fixed
+   along the top, which Safari on iPhone takes its status bar colour from.
+   The content carries its own background. */
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 90px;
@@ -72,6 +73,20 @@ html {
 }
 main {
   background: var(--bg);
+}
+.top-edge {
+  display: none;
+}
+@media (hover: none) {
+  .top-edge {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: max(env(safe-area-inset-top), 1px);
+    background: #050505;
+    pointer-events: none;
+  }
 }
 body {
   margin: 0;
@@ -668,15 +683,18 @@ h2.title {
   line-height: 1.55;
 }
 
-/* ---------- The app in 3D: the story plays in place ---------- */
+/* ---------- The app in 3D: pinned story ---------- */
 .story {
   position: relative;
-  /* Room under the window, so its shadow ends before the next section. */
+  /* About one screen of scrolling per step: enough to read, never stuck. */
+  height: 460vh;
+  /* Room under the pinned window, so its shadow ends before the next section. */
   padding-bottom: clamp(56px, 6vw, 96px);
   box-sizing: content-box;
 }
 .story .stage {
-  position: relative;
+  position: sticky;
+  top: 0;
   height: 100vh;
   height: 100svh;
   display: grid;
@@ -1878,6 +1896,9 @@ h2.title {
   .evidence {
     grid-template-columns: 1fr;
     gap: 22px;
+  }
+  .story {
+    height: 440vh;
   }
   .story .stage {
     grid-template-columns: 1fr;
@@ -3369,8 +3390,9 @@ h2.title {
 .faq details p {
   box-sizing: border-box;
 }
-/* Phones: the story is only as tall as its content, so the next section
-   follows at the usual distance, not after the empty rest of a screen. */
+/* Phones: the pinned step is only as tall as its content, so when the steps
+   end the next section follows at the usual distance, not after the empty
+   rest of a full screen. */
 @media (max-width: 860px) {
   .story .stage {
     height: auto;

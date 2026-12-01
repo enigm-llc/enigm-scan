@@ -389,24 +389,16 @@ const portada = document.querySelector(".portada");
 const cue = document.querySelector(".cue");
 const band = document.querySelector(".dlband");
 
-/* ---------- The story: the app plays its four steps ---------- */
+/* ---------- The story: scroll plays the app ---------- */
 const story = document.querySelector(".story");
 const finalBanner = document.querySelector(".final");
 const frames = [...story.querySelectorAll(".frames .f")];
 const steps = [...story.querySelectorAll(".step")];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let state = -1;
-// The steps play on their own while the section is on screen, one after
-// another, and wait while it is not. Nothing is pinned: on iPhone, Safari
-// paints its status bar with a bar pinned at the top of the page.
-const STEP_MS = 7000;
-let played = 0, last = performance.now();
-function progress(now) {
-  const dt = Math.min(100, now - last);
-  last = now;
+function progress() {
   const b = story.getBoundingClientRect();
-  if (!reduce && b.top < innerHeight * 0.6 && b.bottom > innerHeight * 0.4) played = (played + dt) % (STEP_MS * STATES.length);
-  return played / (STEP_MS * STATES.length);
+  return clamp(-b.top / Math.max(1, b.height - innerHeight));
 }
 const iframes = [...story.querySelectorAll(".frames iframe")];
 // All four screens load as the section approaches, so none is still blank
@@ -456,7 +448,7 @@ function setState(i) {
     subs.forEach((sp, k) => sp.classList.toggle("on", mine[k] === i));
   });
 }
-function tick(now) {
+function tick() {
   const y = scrollY;
   const past = y > portada.offsetHeight - 80;
   // Over the black Enigm banner and the black footer the menu turns dark again.
@@ -466,7 +458,7 @@ function tick(now) {
   // apart from the change of colour.
   Menu.offer(band.getBoundingClientRect().bottom < 80);
   cue.classList.toggle("gone", scrollY > 40);
-  const p = progress(now);
+  const p = progress();
   const i = Math.min(STATES.length - 1, Math.floor(p * STATES.length));
   setState(i);
   // Each step's line fills while its screens play.
@@ -478,11 +470,12 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-// A step can be chosen: the story plays on from its first screen.
+// A step can be chosen: the page scrolls to its first screen.
 steps.forEach((el, j) => {
   const goTo = () => {
     const first = STATES.findIndex((s) => s.step === j);
-    played = (first + (reduce ? 0.999 : 0)) * STEP_MS;
+    const top = story.offsetTop + (story.offsetHeight - innerHeight) * ((first + 0.2) / STATES.length);
+    scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
   };
   el.addEventListener("click", goTo);
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goTo(); } });
