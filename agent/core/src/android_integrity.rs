@@ -173,6 +173,10 @@ pub struct Recorded {
     /// space and only its record and icon remain until it is restored.
     #[serde(default)]
     pub archived: bool,
+    /// An instant app (Google Play Instant): it runs without being
+    /// installed, and the list of installed apps leaves it out.
+    #[serde(default)]
+    pub instant: bool,
     /// `firstInstallTime`, in the phone's local time.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_install: Option<String>,
@@ -212,6 +216,7 @@ pub fn parse_recorded(text: &str) -> Vec<Recorded> {
             };
             last.installed = last.installed.or(flag("installed="));
             last.hidden = last.hidden.or(flag("hidden="));
+            last.instant |= flag("instant=") == Some(true);
         }
     }
     out
@@ -314,14 +319,15 @@ pub fn integrity_facts(inventory: &Inventory) -> Vec<String> {
     }
     facts
 }
-/// Entries of the temporary folder written by another user than the
-/// debugging shell (2000), with their folders reported once.
+/// Entries of the temporary folder owned by root (0), where only the
+/// debugging shell (2000) writes, with their folders reported once. Files of
+/// other system users are left alone: phone makers' own tools write there.
 fn privileged_temp(inventory: &Inventory) -> Vec<&str> {
     let foreign: Vec<&TempEntry> = inventory
         .hardening
         .temp
         .iter()
-        .filter(|e| e.uid != 2000)
+        .filter(|e| e.uid == 0)
         .collect();
     foreign
         .iter()
@@ -364,7 +370,7 @@ fn room(report: &Report) -> bool {
 }
 /// Whether a record of the system is an app the list of installed apps
 /// rightly leaves out: not installed for the main user, hidden by a device
-/// administrator, a shared library (`name_123`) or part of a system module.
+/// administrator, an instant app, a shared library (`name_123`) or part of a system module.
 fn rightly_unlisted(record: &Recorded) -> bool {
     let static_library = record
         .id
@@ -382,6 +388,7 @@ fn rightly_unlisted(record: &Recorded) -> bool {
     record.installed != Some(true)
         || record.hidden == Some(true)
         || record.archived
+        || record.instant
         || no_code
         || static_library
         || in_apex
@@ -444,7 +451,7 @@ fn root_files(inventory: &Inventory, report: &mut Report) -> usize {
         "high",
         "medium",
         &format!(
-            "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: {}",
+            "The temporary folder of USB debugging holds files written by root on a phone that is not rooted: {}",
             files.into_iter().take(10).collect::<Vec<_>>().join(", ")
         ),
         "Behavioural detection: no published indicator names these files. Only the USB debugging shell writes in this folder; Predator's loader worked as root in /data/local/tmp/wd, and forensic unlocking tools copy their programs there.",
@@ -541,6 +548,7 @@ mod tests {
                 hidden: Some(false),
                 code_path: Some(format!("/data/app/~~x/com.example.app{i}-1")),
                 archived: false,
+                instant: false,
                 first_install: None,
             })
             .collect();
@@ -629,6 +637,7 @@ mod tests {
                 hidden: Some(false),
                 code_path: Some("/data/app/~~x/com.whatsapp-y".into()),
                 archived: false,
+                instant: false,
                 first_install: None,
             }
         );
@@ -707,7 +716,7 @@ mod tests {
             .collect();
         assert_eq!(found, vec![
             ("enigm.behavior.android_hidden_app", "com.jnative.pluginshideapp: an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools (its code is in /data/app/~~q/com.jnative.pluginshideapp-z)"),
-            ("enigm.behavior.android_privileged_temp_files", "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: /data/local/tmp/wd"),
+            ("enigm.behavior.android_privileged_temp_files", "The temporary folder of USB debugging holds files written by root on a phone that is not rooted: /data/local/tmp/wd"),
             ("enigm.heuristic.android_protection_disabled", "Protection against harmful apps is turned off: Google Play Protect does not check apps; apps installed from a computer over USB are not checked; security apps are turned off: com.bitdefender.security"),
         ]);
         assert_eq!(
@@ -739,5 +748,21 @@ mod tests {
         assert!(h.temp.is_empty());
         assert!(parse_recorded("Package [../../x]\nUser 0: installed=true\n").is_empty());
         assert!(parse_restricted_allowed("ACCESS_RESTRICTED_SETTINGS (allow):\n").is_empty());
+    }
+
+    #[test]
+    fn instant_apps_and_files_of_system_users_are_not_tampering() {
+        // A Google Play Instant app is in the records but not in the list;
+        // a phone maker's tool left a file owned by the system user (1000).
+        let text = ORDINARY.replace(
+            "scrcpy-server.jar\n",
+            "scrcpy-server.jar\n-rw-r--r--  1 1000 1000 120 2026-11-27 18:05 factory_check.log\n",
+        );
+        let records = parse_recorded("  Package [com.example.instant] (1a2b3c):\n    codePath=/data/app/~~x==/com.example.instant-1==\n    User 0: ceDataInode=1 installed=true hidden=false suspended=false instant=true\n");
+        assert!(records[0].instant && rightly_unlisted(&records[0]));
+        let inv = inventory(&text, records, vec![package("com.whatsapp")]);
+        let mut report = Report::new("android", 1);
+        analyze(&inv, &mut report);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
     }
 }

@@ -16,8 +16,8 @@
 //!   iVerify's NICKNAME, 2025).
 //! - **Disguised attachments.** FORCEDENTRY sent PDF files named `.gif`, so
 //!   that the image decoder opened them; BLASTPASS sent a Wallet pass
-//!   holding a WebP image. A document named as an image, or a pass with a
-//!   WebP image, is how such exploits are packed (Citizen Lab 2021, 2023).
+//!   holding a WebP image. A document named as a GIF image, or a pass with
+//!   a WebP image, is how such exploits are packed (Citizen Lab 2021, 2023).
 use crate::{
     ios_diagnostics::{finding, parse_crash_report, read_bounded},
     model::{bounded, Report},
@@ -394,7 +394,7 @@ fn disguised_programs(
         let mut item = finding(
             "enigm.heuristic.ios_disguised_program",
             "ios_disguised_program",
-            "high",
+            "medium",
             "medium",
             &format!(
                 "{name}: a program that used the network{span}, attributed by iOS to no service, is named like the iOS program {real}, and no iOS program has its name ({})",
@@ -497,7 +497,7 @@ fn cleared_messages(
         report.findings.push(finding(
             "enigm.heuristic.ios_messages_cleared",
             "ios_messages_cleared",
-            "high",
+            "medium",
             "medium",
             &format!(
                 "Attachment folders of Messages were emptied on {} ({}): {}",
@@ -593,18 +593,17 @@ fn crash_times(diagnostics: &Path) -> Vec<(i64, String)> {
         .collect()
 }
 
-/// What packs a file the way exploits are: a document in a file named as
-/// an image, a Wallet pass holding a WebP image.
+/// What packs a file the way exploits are: a document in a file named as a
+/// GIF image, as FORCEDENTRY sent them, a Wallet pass holding a WebP image.
+/// A document named as another kind of image is most often a file named
+/// carelessly, and is left alone.
 fn disguise(file: &Path, name: &str) -> Option<&'static str> {
     let extension = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase())?;
     let meta = std::fs::symlink_metadata(file).ok()?;
     if !meta.is_file() || meta.len() > 64 * 1024 * 1024 {
         return None;
     }
-    let image = [
-        "gif", "jpg", "jpeg", "png", "heic", "heif", "webp", "tif", "tiff", "bmp",
-    ];
-    if image.contains(&extension.as_str()) {
+    if extension == "gif" {
         let mut head = [0u8; 8];
         let mut reader = std::fs::File::open(file).ok()?;
         let read = reader.read(&mut head).ok()?;

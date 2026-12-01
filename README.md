@@ -66,7 +66,7 @@ prove that a phone is not being spied on, and the report says so.
 - **What spyware did before.** Rules drawn from published investigations:
   programs named like iOS's own (Pegasus) or that iOS no longer has
   (Operation Triangulation), Messages attachments deleted right after a
-  crash of the service that read them, documents disguised as images
+  crash of the service that read them, documents disguised as GIF images
   (FORCEDENTRY) and Wallet passes holding WebP images (BLASTPASS); on Android,
   apps hidden from the list of installed apps and root's files in the
   temporary folder of USB debugging (Predator), libraries added to the

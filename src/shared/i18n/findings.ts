@@ -306,6 +306,14 @@ const labels: Record<string, Record<Language, string>> = {
     it: "Codice iniettato in un processo",
     pt: "Código injetado num processo",
   },
+  ios_frame_outside_images: {
+    es: "Un marco fuera de las bibliotecas",
+    en: "One frame outside every library",
+    fr: "Une trame hors des bibliothèques",
+    de: "Ein Frame außerhalb aller Bibliotheken",
+    it: "Un frame fuori dalle librerie",
+    pt: "Um quadro fora das bibliotecas",
+  },
   ios_development_app: {
     es: "App firmada para desarrollo",
     en: "App signed for development",
@@ -531,6 +539,7 @@ const kindOf: Record<string, keyof typeof kinds> = {
   android_protection_disabled: "system",
   ios_process_started_by_app: "process",
   ios_injected_code: "process",
+  ios_frame_outside_images: "process",
   ios_development_app: "app",
   ios_exploit_crash: "process",
   android_root_exploit: "process",

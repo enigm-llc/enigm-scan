@@ -81,10 +81,14 @@ proof of an infection, and no figure is a probability of infection.
   each running iPhone process was signed and which process started it
   (`taskinfo.txt`), the code each was running and the libraries it had
   loaded (`spindump-nosymbols.txt`) and how the system volume was mounted
-  (`mount.txt`). Detections: code running outside every program and library
-  an Apple process had loaded, as injected code does; a library loaded from a
+  (`mount.txt`). Detections: code running at two places or more outside every
+  program and library an Apple process had loaded, as injected code does (a
+  single frame is a review point: a stack walk that goes astray for one step
+  looks the same, and addresses that cannot hold an instruction are not
+  counted); a library loaded from a
   folder where iOS keeps no code; a program started by an app (App Store apps
-  cannot start programs); a process whose code no longer matches its
+  cannot start programs, and a parent started after its child is another
+  process that reused its ID); a process whose code no longer matches its
   signature, or for which the kernel's code-signing protections are off; an
   app that is not Apple's carrying the signature of Apple's own system.
   Review points: an app signed for development; one crash of a service that
@@ -92,8 +96,11 @@ proof of an infection, and no figure is a probability of infection.
   authentication failure, the trace a failed exploit leaves; a system volume
   that is not sealed and read-only, part of the jailbreak finding. On
   Android, without root, the running processes (`ps -A`) and the identity
-  each app runs with: root inside an app's sandbox, and a system process
-  running a program from storage anyone can write, are detections; a program
+  each app runs with: root inside an app's sandbox (Android's own app domains
+  only, not a phone maker's domain whose name starts the same way), and a
+  system process running a program from storage anyone can write, are
+  detections (a developer debugging their own app through `run-as` is the
+  app's business); a program
   copied over USB debugging and running with its access, and an app
   installed outside the system that runs with the system's identity (signed
   with the phone maker's key, as malware signed with leaked keys was), are
@@ -119,11 +126,11 @@ proof of an infection, and no figure is a probability of infection.
   | Pegasus (Amnesty International, 2021) | Named its programs like iOS's own with a letter changed (`launchafd`, `CommsCenterRootHelper`) | Programs in the backup's network records that iOS attributes to no service and that are named like an iOS program without being one |
   | Operation Triangulation (Kaspersky, 2023) | Deleted the iMessage that carried the exploit, then ran as `BackupAgent`, a program iOS no longer has | Attachment folders of Messages emptied just before a program iOS does not have used the network; that program's name |
   | NICKNAME (iVerify, 2025) | Messages folders emptied 20 seconds after a crash of the iMessage service | Attachment folders emptied within three minutes after a crash of a service that reads Messages |
-  | FORCEDENTRY (Citizen Lab, 2021) | PDF files with a `.gif` name, so the image decoder opened them | Attachments named as images that are PDF or Photoshop documents |
+  | FORCEDENTRY (Citizen Lab, 2021) | PDF files with a `.gif` name, so the image decoder opened them | Attachments named as GIF images that are PDF or Photoshop documents |
   | BLASTPASS (Citizen Lab, Project Zero, 2023) | A Wallet pass holding a WebP image | Wallet passes in Messages that hold a WebP image |
   | iShutdown (Kaspersky, 2024), Pegasus | Processes running from `/private/var/db`, `/private/var/tmp` | Programs and libraries running from folders where iOS keeps no code |
   | Exploits generally (Project Zero, Apple) | Injected code; signing checks turned off; failed attempts crash | Code outside every loaded image, signing anomalies, pointer authentication crashes in exposed services |
-  | Predator (Cisco Talos, 2023) | Root loader in `/data/local/tmp/wd`; apps hidden from the package list | Root's files in the temporary folder of USB debugging; apps in the system's records missing from the list of installed apps |
+  | Predator (Cisco Talos, 2023) | Root loader in `/data/local/tmp/wd`; apps hidden from the package list | Root's files in the temporary folder of USB debugging; apps in the system's records missing from the list of installed apps (instant apps excluded) |
   | Root exploits (Hermit, Chrysaor, Predator) | Root inside an app's process; setuid backdoors | Root processes in an app's sandbox; system processes running programs from writable storage; setuid programs |
   | Triada (Kaspersky, 2025) | A library added to the framework folder of counterfeit phones' firmware | Native libraries in `/system/framework` |
   | NoviSpy (Amnesty International, 2024) | Installed over USB in police custody after turning Play Protect off and allowing restricted settings for accessibility | Play Protect and its check of USB installs; restricted settings allowed for an app from outside the stores, which counts as concealment when Play Protect is off |
@@ -176,9 +183,12 @@ analyses the app runs, with the signed indicators the app ships
 - ordinary phones, which must give no finding beyond the ones they list (the
   kernel's line in the shutdown log, two restarts recorded by a real iPhone
   on iOS 27, 107 processes of a real iPhone on iOS 27 with how each was
-  signed, started and what it ran, Apple's update service running from the
+  signed, started and what it ran, the same iPhone with one frame of
+  SpringBoard's stack outside every library as a review point, Apple's update
+  service running from the
   folder where iOS stages Apple's own services, an Android phone's running
-  processes, an
+  processes, a developer debugging their app and a phone maker's NFC service
+  running as root in a domain of its own, an
   iPhone app signed for development and one pointer authentication crash as
   review points, an ordinary backup's network records and Messages
   attachments, an Android phone's records, temporary folder and Play Protect

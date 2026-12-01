@@ -4,6 +4,7 @@ import { checkDetail, checkName, evidenceText, nativeText } from "./native";
 /** What the integrity rules write (agent/core ios_integrity.rs,
  *  android_processes.rs), as the detection corpus produces it. */
 const EVIDENCE = [
+  "/System/Library/CoreServices/SpringBoard.app/SpringBoard: one frame of an Apple process lay outside the programs and libraries it had loaded (0x2a0c41000)",
   "Suspicious app not installed from the App Store or MDM: com.example",
   "Detected downgrade of package com.example.app from vers 20 to vers 10",
   "Potentially suspicious crash in process 'surfaceflinger' running as UID '1000' in tombstone 'tombstone_03' at 2026-01-01T10:00:00Z",
@@ -16,7 +17,7 @@ const EVIDENCE = [
   "/private/var/db/com.apple.xpc.roleaccountd.staging/exec/16777222.111202533.xpc/com.apple.NRD.UpdateBrainService: a program ran where iOS stages Apple's own services, without Apple's system signature",
   'Configuration profile "Personal certificate" from Example Certification Authority (localhost.1A2B3C4D), installed 2026-04-15T06:20:02Z: installs a certificate, which can decrypt secure connections only if it is a certificate authority turned on in Certificate Trust Settings',
   'Configuration profile "Office" (com.example.office): enrols the iPhone in remote device management; installs a certificate authority, which can decrypt secure connections once it is turned on in Certificate Trust Settings; sends all web traffic through a proxy',
-  "/System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent: an Apple process was running code that is in none of the programs and libraries it had loaded, seen in 2 stack frame(s)",
+  "/System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent: an Apple process was running code that is in none of the programs and libraries it had loaded, at 2 addresses (0x2a0c41000, 0x2a0c41010)",
   "/System/Library/PrivateFrameworks/MessagesBlastDoorSupport.framework/XPCServices/MessagesBlastDoorService.xpc/MessagesBlastDoorService: crashed with a pointer authentication failure on 2026-11-19T22:14:03.00+01:00",
   "/data/local/tmp/wd/loader: a system process (zygote, user root) ran a program from the temporary folder of USB debugging, where Android keeps no system code",
   "/private/var/containers/Bundle/Application/1E5B9C2A-8F3D-4B6E-9A1C-7D2F4E8B3A60/Tracker.app/Tracker: an app signed for development was running; such apps are installed from a computer, not from the App Store",
@@ -41,7 +42,7 @@ const EVIDENCE = [
   "CommsCenterRootHelper: a program that used the network from 2026-11-19T03:12:58Z to 2026-11-19T03:13:30Z, attributed by iOS to no service, is named like the iOS program CommCenterRootHelper, and no iOS program has its name (12 KB)",
   "Protection against harmful apps is turned off: Google Play Protect does not check apps; apps installed from a computer over USB are not checked",
   "System integrity: the system image holds native libraries in its framework folders, where Android keeps none (binder.so), as in firmware built with the Triada backdoor",
-  "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: /data/local/tmp/wd",
+  "The temporary folder of USB debugging holds files written by root on a phone that is not rooted: /data/local/tmp/wd",
   "com.device.assist.service: installed from a computer over USB (ADB), not from an app store; its restricted settings were allowed, which Android blocks for apps from outside the stores; its name uses system-like words (device, service); accessibility service enabled (can read the screen and typing); permissions granted: SMS, microphone",
   "com.jnative.pluginshideapp: an app installed on the phone is missing from the list of installed apps that Android gives to apps and tools (its code is in /data/app/~~q/com.jnative.pluginshideapp-z)",
   "image.gif: an attachment named as an image is a PDF document, the way FORCEDENTRY reached the image decoder; received on 2026-11-17T22:01:00Z",
@@ -55,6 +56,8 @@ const EVIDENCE = [
   "Attachment folders of Messages were emptied on 2026-11-20T10:10:30Z (Library/SMS/Attachments/aa/01): bh, a program iOS attributes to no service and does not have, used the network just before",
 ];
 const TEXTS = [
+  "Review point: a single frame outside every library is most often the phone's own record of the stack going astray for one step, not code. Code injected by an exploit shows at several places.",
+  "Run the check again later. If it appears again, or in other Apple processes, keep the report and ask an expert to review the phone before resetting or updating it.",
   "Review point: the browser kept a visit to the website of a stalkerware or monitoring product. Visiting a website installs nothing; it can also be someone researching such products.",
   "If you did not visit this site, someone else with access to the phone may have. Check the apps installed and the accounts signed in, and ask a support organisation for help if you feel watched.",
   "Review point: this app came with the phone's system, and only its name matches published spyware. Spyware names itself after system components; counterfeit firmware can also ship spyware preinstalled.",
@@ -210,10 +213,12 @@ it("keeps paths and counts as they are, and agrees with them", () => {
   );
   expect(
     evidenceText(
-      "/x: an Apple process was running code that is in none of the programs and libraries it had loaded, seen in 1 stack frame(s)",
+      "/x: one frame of an Apple process lay outside the programs and libraries it had loaded (0x2a0c41000)",
       "es",
     ),
-  ).toMatch(/visto en un marco de pila$/);
+  ).toBe(
+    "/x: un marco de un proceso de Apple quedaba fuera de los programas y bibliotecas que había cargado (0x2a0c41000)",
+  );
   expect(
     checkDetail(
       "ios_code_integrity",

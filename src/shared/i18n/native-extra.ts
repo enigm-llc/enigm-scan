@@ -271,6 +271,28 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
     ),
   ],
   [
+    /^Review point: a single frame outside every library is most often/,
+    t(
+      "Punto a revisar: un único marco fuera de todas las bibliotecas suele ser el propio registro del móvil desviándose un paso al recorrer la pila, no código. El código inyectado por un ataque aparece en varios sitios.",
+      "Review point: a single frame outside every library is most often the phone’s own record of the stack going astray for one step, not code. Code injected by an attack shows at several places.",
+      "Point à vérifier : une seule trame hors de toutes les bibliothèques vient le plus souvent du relevé de la pile par le téléphone, qui s’égare d’un pas, et non de code. Le code injecté par une attaque apparaît à plusieurs endroits.",
+      "Prüfpunkt: Ein einzelner Frame außerhalb aller Bibliotheken ist meist ein Schritt, bei dem das Telefon beim Aufzeichnen des Stacks danebenliegt, kein Code. Von einem Angriff eingeschleuster Code zeigt sich an mehreren Stellen.",
+      "Punto da verificare: un singolo frame fuori da tutte le librerie è quasi sempre il telefono che, registrando lo stack, sbaglia un passo, non codice. Il codice iniettato da un attacco compare in più punti.",
+      "Ponto a rever: um único quadro fora de todas as bibliotecas é quase sempre o registo da pilha feito pelo telemóvel a desviar-se num passo, não código. O código injetado por um ataque aparece em vários sítios.",
+    ),
+  ],
+  [
+    /^Run the check again later\. If it appears again, or in other Apple processes/,
+    t(
+      "Vuelve a hacer la comprobación más tarde. Si aparece otra vez, o en otros procesos de Apple, conserva el informe y pide a un experto que revise el móvil antes de restablecerlo o actualizarlo.",
+      "Run the check again later. If it appears again, or in other Apple processes, keep the report and ask an expert to review the phone before resetting or updating it.",
+      "Refaites la vérification plus tard. Si cela réapparaît, ou dans d’autres processus d’Apple, conservez le rapport et faites examiner le téléphone par un expert avant de le réinitialiser ou de le mettre à jour.",
+      "Wiederholen Sie die Prüfung später. Wenn es erneut oder in anderen Apple-Prozessen auftaucht, bewahren Sie den Bericht auf und lassen Sie das Telefon von einer Fachperson prüfen, bevor Sie es zurücksetzen oder aktualisieren.",
+      "Ripeti il controllo più tardi. Se compare di nuovo, o in altri processi di Apple, conserva il rapporto e fai controllare il telefono da un esperto prima di ripristinarlo o aggiornarlo.",
+      "Repita a verificação mais tarde. Se voltar a aparecer, ou noutros processos da Apple, guarde o relatório e peça a um especialista que reveja o telemóvel antes de o repor ou atualizar.",
+    ),
+  ],
+  [
     /^Behavioural detection: no published indicator names this code\./,
     t(
       "Detección por comportamiento: ningún indicador publicado nombra este código. En un iPhone el código solo se ejecuta desde programas y bibliotecas firmados; código fuera de ellos en un proceso de Apple es la forma en que un ataque ejecuta el código que ha inyectado.",
@@ -1111,14 +1133,14 @@ export const FRAGMENTS: Array<[string, T]> = [
     ),
   ],
   [
-    "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: ",
+    "The temporary folder of USB debugging holds files written by root on a phone that is not rooted: ",
     t(
-      "La carpeta temporal de la depuración USB tiene archivos escritos por el sistema o por root en un móvil que no está rooteado: ",
-      "The temporary folder of USB debugging holds files written by the system or by root on a phone that is not rooted: ",
-      "Le dossier temporaire du débogage USB contient des fichiers écrits par le système ou par root sur un téléphone qui n’est pas rooté : ",
-      "Der temporäre Ordner des USB-Debuggings enthält Dateien, die das System oder Root auf einem nicht gerooteten Gerät geschrieben hat: ",
-      "La cartella temporanea del debug USB contiene file scritti dal sistema o da root su un telefono che non ha il root: ",
-      "A pasta temporária da depuração USB tem ficheiros escritos pelo sistema ou por root num telemóvel que não tem root: ",
+      "La carpeta temporal de la depuración USB tiene archivos escritos por root en un móvil que no está rooteado: ",
+      "The temporary folder of USB debugging holds files written by root on a phone that is not rooted: ",
+      "Le dossier temporaire du débogage USB contient des fichiers écrits par root sur un téléphone qui n’est pas rooté : ",
+      "Der temporäre Ordner des USB-Debuggings enthält Dateien, die Root auf einem nicht gerooteten Gerät geschrieben hat: ",
+      "La cartella temporanea del debug USB contiene file scritti da root su un telefono che non ha il root: ",
+      "A pasta temporária da depuração USB tem ficheiros escritos por root num telemóvel que não tem root: ",
     ),
   ],
   [
@@ -1295,6 +1317,17 @@ export const FRAGMENTS: Array<[string, T]> = [
       "die Codesignaturprüfung des Kernels war für ihn ausgeschaltet",
       "il controllo delle firme di codice del kernel era disattivato per lui",
       "a verificação de assinaturas de código do kernel estava desativada para ele",
+    ),
+  ],
+  [
+    ": one frame of an Apple process lay outside the programs and libraries it had loaded",
+    t(
+      ": un marco de un proceso de Apple quedaba fuera de los programas y bibliotecas que había cargado",
+      ": one frame of an Apple process lay outside the programs and libraries it had loaded",
+      " : une trame d’un processus d’Apple se trouvait hors des programmes et bibliothèques qu’il avait chargés",
+      ": ein Frame eines Apple-Prozesses lag außerhalb der Programme und Bibliotheken, die er geladen hatte",
+      ": un frame di un processo di Apple si trovava fuori dai programmi e dalle librerie che aveva caricato",
+      ": um quadro de um processo da Apple ficava fora dos programas e bibliotecas que tinha carregado",
     ),
   ],
   [
@@ -2820,14 +2853,14 @@ export const PATTERNS: Array<[RegExp, T]> = [
     ),
   ],
   [
-    /, seen in (\d+) stack frame\(s\)/,
+    /, at (\d+) addresses \(/,
     t(
-      ", visto en {1?un marco de pila|$1 marcos de pila}",
-      ", seen in {1?one stack frame|$1 stack frames}",
-      ", vu dans {1?une trame de pile|$1 trames de pile}",
-      ", gesehen in {1?einem Stack-Frame|$1 Stack-Frames}",
-      ", visto in {1?un frame dello stack|$1 frame dello stack}",
-      ", visto em {1?um quadro da pilha|$1 quadros da pilha}",
+      ", en $1 direcciones (",
+      ", at $1 addresses (",
+      ", à $1 adresses (",
+      ", an $1 Adressen (",
+      ", in $1 indirizzi (",
+      ", em $1 endereços (",
     ),
   ],
   [

@@ -49,6 +49,9 @@ pub struct Task {
     pub pid: u32,
     /// The process that started it (1 is `launchd`).
     pub parent: Option<u32>,
+    /// Its unique ID, which grows with each process the phone starts, so
+    /// that a parent started after it is another process with a reused ID.
+    pub unique: Option<u64>,
     /// Code-signing flags; `None` when the line is missing or unreadable.
     pub flags: Option<u32>,
 }
@@ -102,7 +105,8 @@ pub fn parse_taskinfo(text: &str) -> Vec<Task> {
         let Some(task) = tasks.last_mut().filter(|_| current) else {
             continue;
         };
-        if line.starts_with("unique ID/version:") {
+        if let Some(rest) = line.strip_prefix("unique ID/version:") {
+            task.unique = rest.split_whitespace().next().and_then(|u| u.parse().ok());
             task.parent = line
                 .split_once("parent:")
                 .and_then(|(_, p)| p.split_whitespace().next())
@@ -126,8 +130,9 @@ pub struct Sample {
     /// Paths of the libraries it had loaded (programs and libraries whose
     /// path the spindump names; it leaves many unnamed).
     pub images: Vec<String>,
-    /// Frames it was running in user space that lie in no loaded image.
-    pub unbacked: u32,
+    /// Addresses of the frames it was running in user space that lie in no
+    /// loaded image, each once (the first few).
+    pub unbacked_at: Vec<u64>,
 }
 
 /// The spindump's header: which iOS ran (`OS Version: iPhone OS 27.0 …`).
@@ -194,32 +199,36 @@ pub fn parse_spindump(text: &str) -> Vec<Sample> {
             {
                 sample.images.push(bounded(path, 1024));
             }
-        } else if unbacked_frame(line) {
-            sample.unbacked += 1;
+        } else if let Some(address) = unbacked_frame(line) {
+            if !sample.unbacked_at.contains(&address) && sample.unbacked_at.len() < 8 {
+                sample.unbacked_at.push(address);
+            }
         }
     }
     samples
 }
-/// A user-space frame that lies in no loaded image: `8  ??? [0x1a2b3c]`.
-/// Frames in an image read `??? (Name + 12) [0x…]` or `??? (<UUID> + 12)
-/// [0x…]`; kernel frames start with `*`.
-fn unbacked_frame(line: &str) -> bool {
-    let frame = line.trim_start();
-    let Some(rest) = frame
+/// A user-space frame that lies in no loaded image, `8  ??? [0x1a2b3c]`,
+/// with its address. Frames in an image read `??? (Name + 12) [0x…]` or
+/// `??? (<UUID> + 12) [0x…]`; kernel frames start with `*`.
+fn unbacked_frame(line: &str) -> Option<u64> {
+    let rest = line
+        .trim_start()
         .split_once(char::is_whitespace)
         .filter(|(count, _)| !count.is_empty() && count.bytes().all(|c| c.is_ascii_digit()))
-        .map(|(_, rest)| rest.trim_start())
-    else {
-        return false;
-    };
-    let Some(address) = rest
+        .map(|(_, rest)| rest.trim_start())?;
+    let address = rest
         .strip_prefix("??? [0x")
         .and_then(|a| a.split(']').next())
-    else {
-        return false;
-    };
-    // An address of zero ends a broken stack walk; it is not code.
-    u64::from_str_radix(address, 16).is_ok_and(|a| a >= 0x1000)
+        .and_then(|a| u64::from_str_radix(a, 16).ok())?;
+    code_address(address).then_some(address)
+}
+/// Whether an address can hold an instruction a process ran: on an iPhone
+/// every instruction is four bytes and aligned, and a process's memory lies
+/// below 2^47. Anything else (zero, which ends a broken stack walk, an odd
+/// value, a pointer still carrying its signature bits) is a stack walk gone
+/// astray, not code.
+fn code_address(address: u64) -> bool {
+    (0x1000..1 << 47).contains(&address) && address.is_multiple_of(4)
 }
 
 /// One line of `mount.txt`: `/dev/disk2s1 on / (apfs, sealed, local, read-only)`.
@@ -586,6 +595,13 @@ fn started_by_apps(scene: &Scene, report: &mut Report, outcome: &mut Outcome) ->
         if parent.platform() || parent.flags.is_none_or(|f| f == 0) || !room(report) {
             continue;
         }
+        // A parent started after the process is another one that reused
+        // the ID of the one that started it.
+        if let (Some(parent_unique), Some(unique)) = (parent.unique, task.unique) {
+            if parent_unique >= unique {
+                continue;
+            }
+        }
         let (Some(child_path), Some(parent_path)) = (scene.path_of(task), scene.path_of(parent))
         else {
             continue;
@@ -655,7 +671,8 @@ fn staged_without_signature(scene: &Scene, report: &mut Report) -> usize {
     for task in scene
         .tasks
         .iter()
-        .filter(|t| t.flags.is_some() && !t.platform())
+        // Zero is a process the kernel is still starting or ending.
+        .filter(|t| t.pid != 0 && t.flags.is_some_and(|f| f != 0) && !t.platform())
     {
         let Some(path) = scene.sample_of(task).and_then(|s| s.path.as_deref()) else {
             continue;
@@ -676,24 +693,50 @@ fn staged_without_signature(scene: &Scene, report: &mut Report) -> usize {
     signs
 }
 /// Code running outside every program and library loaded: in memory no
-/// file on the phone holds, as code injected by an exploit is.
+/// file on the phone holds, as code injected by an exploit is. One address
+/// alone is a point to review: a stack walk that goes astray for one frame
+/// gives the same picture, more so in a process caught mid-way through
+/// handling the buttons that start the sysdiagnose (SpringBoard). Injected
+/// code that runs shows at two places or more.
 fn code_outside_images(scene: &Scene, report: &mut Report) -> usize {
     let mut signs = 0;
-    for sample in scene.samples.iter().filter(|s| s.unbacked > 0) {
+    for sample in scene.samples.iter().filter(|s| !s.unbacked_at.is_empty()) {
         if !scene.platform(sample) || compiles_code(sample) || !room(report) {
             continue;
         }
         let shown = sample.path.clone().unwrap_or_else(|| sample.name.clone());
-        signs += 1;
-        let mut item = scene.detection(
-            "enigm.behavior.ios_code_outside_loaded_images",
-            "ios_injected_code",
-            &format!(
-                "{shown}: an Apple process was running code that is in none of the programs and libraries it had loaded, seen in {} stack frame(s)",
-                sample.unbacked
-            ),
-            "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
-        );
+        let at = sample
+            .unbacked_at
+            .iter()
+            .take(3)
+            .map(|a| format!("0x{a:x}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut item = if sample.unbacked_at.len() >= 2 {
+            signs += 1;
+            scene.detection(
+                "enigm.behavior.ios_code_outside_loaded_images",
+                "ios_injected_code",
+                &format!(
+                    "{shown}: an Apple process was running code that is in none of the programs and libraries it had loaded, at {} addresses ({at})",
+                    sample.unbacked_at.len()
+                ),
+                "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
+            )
+        } else {
+            finding(
+                "enigm.heuristic.ios_code_outside_loaded_images",
+                "ios_frame_outside_images",
+                "medium",
+                "low",
+                &format!(
+                    "{shown}: one frame of an Apple process lay outside the programs and libraries it had loaded ({at})"
+                ),
+                scene.created.clone(),
+                "Review point: a single frame outside every library is most often the phone's own record of the stack going astray for one step, not code. Code injected by an exploit shows at several places.",
+                "Run the check again later. If it appears again, or in other Apple processes, keep the report and ask an expert to review the phone before resetting or updating it.",
+            )
+        };
         item.subject = subject(&shown);
         report.findings.push(item);
     }
@@ -853,6 +896,7 @@ mod tests {
                 name: "launchd".into(),
                 pid: 1,
                 parent: Some(0),
+                unique: Some(1),
                 flags: Some(0x2600_3301)
             }
         );
@@ -863,7 +907,7 @@ mod tests {
         assert_eq!(samples.len(), 5);
         // The kernel frame and the kernel image are not the process's code;
         // images the spindump leaves unnamed are ordinary.
-        assert_eq!(samples[0].unbacked, 0);
+        assert!(samples[0].unbacked_at.is_empty());
         assert_eq!(samples[0].images, vec!["/sbin/launchd"]);
         assert_eq!(samples[2].images, vec!["/usr/lib/dyld"]);
         assert_eq!(
@@ -939,7 +983,7 @@ mod tests {
             vec!["/private/var/tmp/bh: started by the app /private/var/containers/Bundle/Application/BB/WhatsApp.app/WhatsApp; App Store apps cannot start other programs"]
         );
         assert!(evidence("enigm.behavior.ios_code_outside_loaded_images")[0]
-            .ends_with("seen in 2 stack frame(s)"));
+            .ends_with("at 2 addresses (0x2a0c41000, 0x2a0c41010)"));
         let library = evidence("enigm.behavior.ios_library_unusual_location")[0];
         assert!(
             library.contains("a library was loaded from a system database folder"),
@@ -1028,10 +1072,17 @@ mod tests {
         assert_eq!(tasks[0].flags, None);
         let many = "process: \"x\" [5]\n".repeat(MAX_PROCESSES + 10);
         assert_eq!(parse_taskinfo(&many).len(), MAX_PROCESSES);
-        assert!(!unbacked_frame("  8  ??? [0x0]"));
-        assert!(!unbacked_frame("  *8  ??? [0x2a0c41000]"));
-        assert!(!unbacked_frame("  <patched truncated backtrace>"));
-        assert!(unbacked_frame("      8  ??? [0x2a0c41000]"));
+        assert_eq!(unbacked_frame("  8  ??? [0x0]"), None);
+        assert_eq!(unbacked_frame("  *8  ??? [0x2a0c41000]"), None);
+        assert_eq!(unbacked_frame("  <patched truncated backtrace>"), None);
+        assert_eq!(
+            unbacked_frame("      8  ??? [0x2a0c41000]"),
+            Some(0x2a0c41000)
+        );
+        // Not an instruction: misaligned, or a pointer with its signature.
+        assert_eq!(unbacked_frame("  1  ??? [0x2a0c41003]"), None);
+        assert_eq!(unbacked_frame("  1  ??? [0x8b1e00019c9f3a48]"), None);
+        assert_eq!(unbacked_frame("  1  ??? [0x1000000280a1c040]"), None);
         assert!(parse_mounts("garbage\n( on )\n").is_empty());
         // Unknown flags are not judged.
         let (report, _) = run(
@@ -1041,5 +1092,53 @@ mod tests {
             &[],
         );
         assert!(report.findings.is_empty());
+    }
+
+    #[test]
+    fn one_frame_outside_every_library_is_a_point_to_review() {
+        // SpringBoard caught mid-way through the buttons that start the
+        // sysdiagnose: one frame of its stack walk lands nowhere.
+        let extra = "\nProcess:          SpringBoard [37]\nPath:             /System/Library/CoreServices/SpringBoard.app/SpringBoard\n\n  Thread 0x7    1 sample\n  1  ??? (libsystem_pthread.dylib + 2332) [0x184c1b91c]\n    1  ??? [0x2a0c41000]\n      1  ??? (libsystem_kernel.dylib + 16392) [0x23a434008]\n\n  Thread 0x8    8 samples\n  8  ??? [0x2a0c41000]\n\n  Binary Images:\n           0x184c1b000 -        0x184c26f7f  libsystem_pthread.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4731> /usr/lib/system/libsystem_pthread.dylib\n";
+        let taskinfo = format!(
+            "{TASKINFO}process: \"SpringBoard\" [37]\nunique ID/version: 37 / 141, parent: 1 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\n"
+        );
+        let (report, _) = run(&taskinfo, &spindump(extra), MOUNTS, &[]);
+        let found: Vec<(&str, &str)> = report
+            .findings
+            .iter()
+            .map(|f| (f.rule.as_str(), f.severity.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            vec![("enigm.heuristic.ios_code_outside_loaded_images", "medium")]
+        );
+        assert!(report.findings[0].evidence.ends_with("(0x2a0c41000)"));
+        assert!(report
+            .checks
+            .iter()
+            .any(|c| c.id == "ios_code_integrity" && c.detail.contains(" 0 sign(s)")));
+    }
+
+    #[test]
+    fn a_parent_started_after_its_child_reused_the_id() {
+        // The program was started by a process long gone; an app that
+        // started later was given the same ID.
+        let taskinfo = format!(
+            "{TASKINFO}process: \"mobileassetd\" [901]\nunique ID/version: 650 / 3, parent: 800 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\n"
+        );
+        let extra =
+            "\nProcess:          mobileassetd [901]\nPath:             /usr/libexec/mobileassetd\n";
+        let (report, _) = run(&taskinfo, &spindump(extra), MOUNTS, &[]);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn a_process_still_starting_has_no_signature_to_judge() {
+        let taskinfo = format!(
+            "{TASKINFO}process: \"com.apple.NRD.UpdateBrainService\" [904]\nunique ID/version: 904 / 3, parent: 1 / 1 / 1\ncs_flags (0x0):\n"
+        );
+        let extra = "\nProcess:          com.apple.NRD.UpdateBrainService [904]\nPath:             /private/var/db/com.apple.xpc.roleaccountd.staging/exec/16777222.111202533.xpc/com.apple.NRD.UpdateBrainService\n";
+        let (report, _) = run(&taskinfo, &spindump(extra), MOUNTS, &[]);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
     }
 }

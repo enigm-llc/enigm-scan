@@ -70,7 +70,12 @@ pub fn parse_processes(text: &str) -> Vec<RunningProcess> {
 }
 
 /// The sandboxes of apps, the system's own apps included: nothing in them
-/// runs as root, and what an app runs from its own folders is its business.
+/// runs as root, and what an app runs from its own folders is its business
+/// (`runas_app` is an app's identity taken by a developer's debugger).
+/// Android adds a version (`untrusted_app_32`, `sdk_sandbox_34`) or `_all`,
+/// `_audit` or `_next` to some of them; a
+/// phone maker's own domain that merely starts with the same word is not an
+/// app's.
 fn app_domain(domain: &str) -> bool {
     [
         "untrusted_app",
@@ -90,9 +95,19 @@ fn app_domain(domain: &str) -> bool {
         "mediaprovider_app",
         "permissioncontroller_app",
         "secure_element",
+        "runas_app",
     ]
     .iter()
-    .any(|d| domain == *d || domain.strip_prefix(d).is_some_and(|r| r.starts_with('_')))
+    .any(|d| {
+        domain == *d
+            || domain
+                .strip_prefix(d)
+                .and_then(|r| r.strip_prefix('_'))
+                .is_some_and(|v| {
+                    ["all", "audit", "next"].contains(&v)
+                        || (!v.is_empty() && v.bytes().all(|c| c.is_ascii_digit()))
+                })
+    })
 }
 /// The domains of rooting tools (Magisk, KernelSU, APatch) and of `su`.
 fn root_domain(domain: &str) -> bool {
@@ -225,7 +240,7 @@ pub fn analyze(inventory: &crate::android::Inventory, report: &mut Report) {
         let mut item = finding(
             "enigm.heuristic.android_app_with_system_identity",
             "android_system_identity",
-            "high",
+            "medium",
             "low",
             &format!(
                 "{}: an app installed outside the system runs with the identity of Android's own system (user ID {uid})",
@@ -334,8 +349,17 @@ u:r:shell:s0                   shell         7002  7001 ps
         assert!(parse_processes("garbage\nu:r:x:s0 root 1\n").is_empty());
         assert!(
             app_domain("untrusted_app_27")
+                && app_domain("untrusted_app_all")
+                && app_domain("sdk_sandbox_next")
                 && app_domain("isolated_app")
+                && app_domain("runas_app")
                 && !app_domain("untrusted_apple")
+        );
+        // Phone makers' own domains that start like an app's are not apps.
+        assert!(
+            !app_domain("nfc_hal")
+                && !app_domain("radio_daemon")
+                && !app_domain("system_app_service")
         );
     }
 
@@ -420,5 +444,16 @@ u:r:su:s0                      root           8500  8400 /data/local/tmp/frida-s
         let mut report = Report::new("android", 1);
         analyze(&Inventory::default(), &mut report);
         assert!(report.checks.is_empty());
+    }
+
+    #[test]
+    fn a_developer_debugging_an_app_from_its_folder_is_its_business() {
+        // Android Studio starts lldb-server with the app's identity (run-as).
+        let text = format!(
+            "{ORDINARY}u:r:runas_app:s0:c181,c257,c512,c768 u0_a181 9100 9090 /data/data/com.example.dev/lldb/bin/lldb-server\nu:r:nfc_hal:s0 root 9200 1 /vendor/bin/hw/vendor.nfc-service\n"
+        );
+        let mut report = Report::new("android", 1);
+        analyze(&inventory(&text, Vec::new()), &mut report);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
     }
 }

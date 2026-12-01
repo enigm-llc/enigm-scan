@@ -1,0 +1,9 @@
+{
+  "device": "android",
+  "about": "The ordinary running processes, while a developer debugs their own app from Android Studio (lldb-server from the app's folder, with the app's identity through run-as) and a phone maker's NFC service runs as root in a domain of its own whose name starts like an app's. Neither is a compromised system.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [],
+  "allow": []
+}

@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.3 — 1 December 2026
+
+Fewer false alarms from our own rules, after a review of every one of them.
+
+- iPhone: a single frame of an Apple process outside every library it had
+  loaded is a point to review with low confidence, not a detection. It was
+  reported on a real iPhone in SpringBoard, which handles the buttons that
+  start the sysdiagnose and can be caught mid-way: one step of its stack walk
+  went astray. Code outside the libraries is a detection when it shows at two
+  addresses or more, and the finding now names them. Addresses that cannot
+  hold an instruction (misaligned, or a pointer still carrying its signature
+  bits) are no longer counted.
+- iPhone: a program started by an app is no longer reported when the "app"
+  was started after it, which means another process reused the ID of the one
+  that really started it. A process still starting or ending, which has no
+  signature flags yet, is no longer judged in the folder where iOS stages
+  Apple's services.
+- iPhone: only an attachment named as a GIF image that is a PDF or Photoshop
+  document is a detection, as FORCEDENTRY sent them; a document named as
+  another kind of image is most often a file named carelessly. A program
+  named like an iOS one and Messages attachment folders emptied next to a
+  crash are review points, now shown with medium severity instead of high.
+- Android: root inside an app's sandbox counts Android's own app domains
+  only, not a phone maker's domain whose name starts the same way (such as
+  an NFC service of its own). A developer debugging their own app from
+  Android Studio (lldb-server through run-as) is the app's business, not a
+  system process running from an app's folder. Instant apps are no longer
+  taken for apps hidden from the list. In the temporary folder of USB
+  debugging, only root's files are a detection; makers' tools write there as
+  other system users. An app running with the system's identity is a review
+  point shown with medium severity.
+
 ## 1.1.2 — 30 November 2026
 
 - New Enigm Scan mark: the Enigm symbol inside a hexagon, its upper-right
