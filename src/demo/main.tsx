@@ -84,6 +84,19 @@ const iPhoneSigns = [
 ];
 const onAndroid = screen === "finding";
 const sample = onAndroid ? androidSigns : iPhoneSigns;
+const reviewPoint = onAndroid
+  ? {
+      limitation:
+        "Installing outside an app store is common for legitimate apps too. This is a point to review, not an indicator of infection.",
+      recommendation:
+        "Check that you recognise every app listed. Uninstall any you did not install yourself.",
+    }
+  : {
+      limitation:
+        "Review point: the domain imitates a trusted brand, is a bare address or is on a free service that hides who runs it. Spyware and phishing are often delivered this way, but this alone does not show that the link was opened or that anything was installed.",
+      recommendation:
+        "Do not open the link. If you opened it, note when, keep the phone as it is and ask an expert to review the device; the date helps them look for traces.",
+    };
 
 const report = {
   schemaVersion: 1,
@@ -138,18 +151,12 @@ const report = {
       rule,
       ruleVersion: "2026112501",
       limitations: review
-        ? [
-            onAndroid
-              ? "Installing outside an app store is common for legitimate apps too. This is a point to review, not an indicator of infection."
-              : "Review point: the domain imitates a trusted brand, is a bare address or is on a free service that hides who runs it. Spyware and phishing are often delivered this way, but this alone does not show that the link was opened or that anything was installed.",
-          ]
+        ? [reviewPoint.limitation]
         : [
             "Published indicator: 2026-10-20. Historical infrastructure may have changed ownership. A match alone does not prove infection.",
           ],
       recommendation: review
-        ? onAndroid
-          ? "Check that you recognise every app listed. Uninstall any you did not install yourself."
-          : "Do not open the link. If you opened it, note when, keep the phone as it is and ask an expert to review the device; the date helps them look for traces."
+        ? reviewPoint.recommendation
         : "Preserve the report and consult a qualified incident responder before modifying the device.",
     };
   }),
