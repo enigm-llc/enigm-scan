@@ -138,7 +138,7 @@ document.getElementById("main").innerHTML = `
     </div>
 
     <div class="finding-block">
-      <p class="fb-lead rv"><span>Así se ve un indicio</span> Si una comprobación encuentra algo, el informe lo explica así. Un indicio no confirma una infección: te dice qué hacer sin borrar las pruebas.</p>
+      <p class="fb-lead rv"><span>Así se ve un indicio.</span> Si una comprobación encuentra algo, el informe lo explica así. Un indicio no confirma una infección: te dice qué hacer sin borrar las pruebas.</p>
       <div class="anatomy rv" style="--i:2">
         <ul class="guides" aria-label="Partes de un indicio">
           <li style="--y:0.14"><b>Qué es y cuánto preocupa</b><span>Gravedad, confianza y lo encontrado</span></li>
