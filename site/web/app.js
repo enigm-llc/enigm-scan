@@ -31,7 +31,7 @@ const meta = `<div class="meta"><b>${S.hero.note}</b><span>${os("apple")}iPhone<
 // page's language, so every animation is the app's own.
 const LANG = document.documentElement.lang || "en";
 const APP = "/demo";
-const appSrc = (s) => `${APP}?theme=dark&lang=${LANG}&${s.q}${innerWidth <= 860 ? "&focus=850,358" : ""}`;
+const appSrc = (s) => `${APP}?theme=dark&lang=${LANG}&${s.q}${innerWidth <= 860 ? "&focus=767,358" : ""}`;
 const screen = (s, on) => `<div class="f${on ? " on" : ""}" data-kind="${s.img}"><iframe title="${s.alt}" data-src="${appSrc(s)}" tabindex="-1"></iframe></div>`;
 const CLIP = { x: 639, y: 154, h: 460 };
 

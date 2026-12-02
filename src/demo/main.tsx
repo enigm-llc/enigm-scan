@@ -6,7 +6,8 @@
  *
  *   demo.html?screen=<welcome|search|copy|analysis|report|finding>
  *            &lang=<es|en|fr|de|it|pt>&theme=<light|dark>
- *            &focus=<x>,<y>   keep the phone and its figures centred on a point
+ *            &focus=<x>,<y>   show only the phone, its centre on a point, and
+ *                             the figures beside it
  */
 import { keepSettingsInMemory } from "../shared/settings";
 
@@ -17,9 +18,9 @@ const screen = (params.get("screen") ?? "welcome") as Screen;
 const startedAt = Date.now();
 const now = new Date();
 
-// A sample Android report: a stalkerware app, its file and its server, plus
+// The signs of a sample Android report: a stalkerware app, its file and its server, plus
 // the kind of review point an ordinary phone can show.
-const sample = [
+const androidSigns = [
   [
     "high",
     "known_appid_indicator",
@@ -50,11 +51,45 @@ const sample = [
   ],
 ];
 
+// The same on an iPhone, for the report the website's scan ends in.
+const iPhoneSigns = [
+  [
+    "high",
+    "known_processname_indicator",
+    "shutdown.log: com.example.agent",
+    "mvt.4f0c2a91-7d1e-4b8a-9c11-2e5d0b7a6f31",
+    "https://github.com/AmnestyTech/investigations",
+  ],
+  [
+    "high",
+    "known_filename_indicator",
+    "Library/Caches/com.example.agent.plist",
+    "mvt.8a7b6c5d-1e2f-4a3b-8c9d-0e1f2a3b4c5d",
+    "https://github.com/AmnestyTech/investigations",
+  ],
+  [
+    "medium",
+    "known_domain_indicator",
+    "Library/Preferences/com.example.reader.plist: api.track-device.example",
+    "mvt.1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5e",
+    "https://github.com/AmnestyTech/investigations",
+  ],
+  [
+    "low",
+    "suspicious_link",
+    "apple-id-verify.com: apple-id-verify.com combines the name apple with other words but is not owned by apple. Seen 1 time(s) in SMS or iMessage on 2026-11-01T10:00:00+00:00, e.g. https://apple-id-verify.com/a",
+    "enigm.heuristic.suspicious_link",
+    "https://github.com/enigm-llc/enigm-scan",
+  ],
+];
+const onAndroid = screen === "finding";
+const sample = onAndroid ? androidSigns : iPhoneSigns;
+
 const report = {
   schemaVersion: 1,
   startedAt: new Date(now.getTime() - 23 * 60_000).toISOString(),
   finishedAt: now.toISOString(),
-  device: "android",
+  device: onAndroid ? "android" : "ios",
   artifactsAnalyzed: 4182,
   networkConnections: 37,
   checks: [
@@ -84,7 +119,9 @@ const report = {
       "skipped",
       "Extraction: skipped; indicator matching: skipped.",
     ],
-  ].map(([id, status, detail]) => ({ id, name: id, status, detail })),
+  ]
+    .filter(([id]) => onAndroid || !/android|tombstones/.test(id))
+    .map(([id, status, detail]) => ({ id, name: id, status, detail })),
   findings: sample.map(([severity, category, evidence, rule, source], i) => {
     const review = rule.includes("heuristic");
     return {
@@ -102,20 +139,23 @@ const report = {
       ruleVersion: "2026112501",
       limitations: review
         ? [
-            "Installing outside an app store is common for legitimate apps too. This is a point to review, not an indicator of infection.",
+            onAndroid
+              ? "Installing outside an app store is common for legitimate apps too. This is a point to review, not an indicator of infection."
+              : "Review point: the domain imitates a trusted brand, is a bare address or is on a free service that hides who runs it. Spyware and phishing are often delivered this way, but this alone does not show that the link was opened or that anything was installed.",
           ]
         : [
             "Published indicator: 2026-10-20. Historical infrastructure may have changed ownership. A match alone does not prove infection.",
           ],
       recommendation: review
-        ? "Check that you recognise every app listed. Uninstall any you did not install yourself."
+        ? onAndroid
+          ? "Check that you recognise every app listed. Uninstall any you did not install yourself."
+          : "Do not open the link. If you opened it, note when, keep the phone as it is and ask an expert to review the device; the date helps them look for traces."
         : "Preserve the report and consult a qualified incident responder before modifying the device.",
     };
   }),
   limitations: ["Sample data, shown on the website."],
   engines: [
-    { name: "mvt-android", version: "2026.10.12" },
-    { name: "adb", version: "37.0.1" },
+    { name: onAndroid ? "mvt-android" : "mvt-ios", version: "2026.10.12" },
   ],
   ruleBundleVersion: "2026112501",
   cleanup: "completed",
@@ -229,7 +269,9 @@ if (screen === "finding") {
   css(`html.only-card, html.only-card body { background: transparent; overflow: hidden; }
 html.only-card body * { visibility: hidden; animation: none !important; }
 html.only-card details.finding.shown, html.only-card details.finding.shown * { visibility: visible; opacity: 1; }
-html.only-card details.finding.shown { position: fixed; inset: 0 auto auto 0; width: 100vw; margin: 0; z-index: 1; }`);
+html.only-card details.finding.shown { position: fixed; inset: 0 auto auto 0; width: 100vw; margin: 0; z-index: 1; }
+/* Narrow, on phones: without its number, everything on one left edge. */
+@media (max-width: 600px) { html.only-card .finding-index { display: none; } }`);
   document.documentElement.classList.add("only-card");
 }
 
@@ -267,8 +309,9 @@ if (screen === "finding") {
   show();
 }
 
-// Keep the phone and the figures beside it centred on a point of the page,
-// for embeds that only show that part of the window.
+// Keep the phone's centre on a point of the page, for embeds that only show
+// that part of the window: from one screen to the next only what the phone
+// and the figures beside it say changes.
 const focus = params.get("focus")?.split(",").map(Number);
 if (focus?.length === 2) {
   css(
@@ -280,16 +323,8 @@ if (focus?.length === 2) {
     const phone = stage?.querySelector(".phone");
     if (stage && phone) {
       const box = phone.getBoundingClientRect();
-      let right = box.right;
-      for (const el of stage.querySelectorAll("*")) {
-        if (el.children.length || el.closest(".phone")) continue;
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const text = range.getBoundingClientRect();
-        if (text.width) right = Math.max(right, text.right);
-      }
       const next = [
-        Math.round(focus[0] - (box.left - shift[0] + right - shift[0]) / 2),
+        Math.round(focus[0] - (box.left - shift[0] + box.width / 2)),
         Math.round(focus[1] - (box.top - shift[1] + box.height / 2)),
       ];
       if (next[0] !== shift[0] || next[1] !== shift[1]) {
