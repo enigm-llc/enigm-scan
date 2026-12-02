@@ -20,7 +20,7 @@
 
   // The page: text and readable attributes, now and whenever they change.
   const ATTRS = ["alt", "title", "aria-label", "placeholder"];
-  const skip = (el) => el && el.closest && el.closest("script, style, code");
+  const skip = (el) => el && el.closest && el.closest("script, style, code, [translate=no]");
   const doText = (n) => {
     if (skip(n.parentElement)) return;
     const v = n.nodeValue, t = tr(v);

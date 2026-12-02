@@ -1519,9 +1519,67 @@ h2.title {
   max-width: none;
   padding-right: 56px;
 }
-.faq .none {
+/* The words of a search, in the questions and their answers. */
+.faq mark {
+  padding: 0.04em 0.16em;
+  margin: 0 -0.16em;
+  border-radius: 0.28em;
+  background: rgb(0 0 0 / 0.09);
+  color: var(--text);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: mark-in 0.3s ease;
+}
+@keyframes mark-in {
+  from {
+    background: transparent;
+  }
+}
+/* A short list keeps the page from jumping under the search. */
+.faq.searching {
+  min-height: 52svh;
+}
+/* Nothing found: as far from the heading as any section's content. */
+.faq .none h3 {
+  margin: 0;
+  font-size: clamp(20px, 1.8vw, 24px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
   color: var(--tone);
-  padding: 22px 0;
+  overflow-wrap: anywhere;
+}
+.faq .none b {
+  font-weight: inherit;
+  color: var(--text);
+}
+.faq .none p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.faq .none button {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 5px;
+  cursor: pointer;
+  transition: text-decoration-color 0.2s;
+}
+.faq .none button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .faq .none button:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 /* ---------- Final call ---------- */
@@ -2120,7 +2178,8 @@ h2.title {
   outline: 0;
   background: none;
   font: inherit;
-  font-size: 15.5px;
+  /* Safari on iPhone zooms the page into a field with smaller text. */
+  font-size: 16px;
   color: inherit;
 }
 .site-header.solid .pill .find input {

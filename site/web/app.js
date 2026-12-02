@@ -186,7 +186,7 @@ document.getElementById("main").innerHTML = `
 <section class="sec" id="faq">
   <div class="wrap">
     <div class="head"><h2 class="title rv">${S.faqTitle}</h2><p class="lede rv" style="--i:1">${S.faqSub}</p></div>
-    <div class="faq">${S.faq.map(([q, a], i) => `<details data-g="${GROUP[i]}"><summary>${q}<i aria-hidden="true"></i></summary><p>${a}</p></details>`).join("")}<p class="none" hidden>Ninguna pregunta coincide. Prueba con otra palabra.</p></div>
+    <div class="faq">${S.faq.map(([q, a], i) => `<details data-g="${GROUP[i]}"><summary><span>${q}</span><i aria-hidden="true"></i></summary><p>${a}</p></details>`).join("")}<div class="none" role="status" hidden><h3><span>Sin resultados para</span> <b translate="no"></b></h3><p>Prueba con otra palabra o mira todas las preguntas.</p><button type="button">Ver todas las preguntas</button></div></div>
   </div>
 </section>
 
@@ -974,41 +974,135 @@ const none = document.querySelector(".faq .none");
 const input = document.querySelector(".pill .find input");
 let group = "todas";
 const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const wordsOf = (s) => norm(s).split(/\s+/).filter(Boolean);
+// Where the words appear in a text, whatever its accents and capitals, in
+// order and with those that overlap as one.
+function matches(text, words) {
+  let plain = "";
+  const at = [];
+  [...text].reduce((pos, ch) => {
+    const n = norm(ch);
+    for (let k = 0; k < n.length; k++) at.push([pos, pos + ch.length]);
+    plain += n;
+    return pos + ch.length;
+  }, 0);
+  const found = words.flatMap((w) => {
+    const out = [];
+    for (let k = plain.indexOf(w); k >= 0; k = plain.indexOf(w, k + w.length)) out.push([at[k][0], at[k + w.length - 1][1]]);
+    return out;
+  }).sort((a, b) => a[0] - b[0]);
+  return found.reduce((out, [from, to]) => {
+    const prev = out[out.length - 1];
+    if (prev && from <= prev[1]) prev[1] = Math.max(prev[1], to);
+    else out.push([from, to]);
+    return out;
+  }, []);
+}
+// Marks the words in the questions shown and their answers.
+let marked = "";
+function mark(words, shown) {
+  const now = words.join(" ") + "|" + shown.map((d) => items.indexOf(d)).join();
+  if (now === marked) return;
+  marked = now;
+  listBox.querySelectorAll("mark").forEach((m) => {
+    const parent = m.parentNode;
+    m.replaceWith(m.textContent);
+    parent.normalize();
+  });
+  if (!words.length) return;
+  for (const d of shown) {
+    const walk = document.createTreeWalker(d, NodeFilter.SHOW_TEXT), texts = [];
+    while (walk.nextNode()) texts.push(walk.currentNode);
+    for (const n of texts) {
+      // From the last to the first, so the earlier places stay right.
+      for (const [from, to] of matches(n.data, words).reverse()) {
+        const r = new Range(), m = document.createElement("mark");
+        r.setStart(n, from);
+        r.setEnd(n, to);
+        m.translate = false;
+        r.surroundContents(m);
+      }
+    }
+  }
+}
 // Filtering changes the list in one calm movement: the questions fade out,
 // the new set is put in place, and the list eases to its new height while it
-// fades back in. Nothing below jumps.
+// fades back in. Nothing below jumps. While the set stays the same, only the
+// marks follow the typing.
 const EASE = "cubic-bezier(.22,1,.36,1)";
 const listBox = document.querySelector(".faq");
+const opened = new Set(); // Answers a search opened; they close with it.
 let shownKey = items.map(() => 1).join(""), busy = null;
-function filter() {
-  const q = norm(input.value.trim());
-  const want = items.map((d) => (group === "todas" || d.dataset.g === group) && (!q || norm(d.textContent).includes(q)));
+function unfold(d) {
+  const body = d.querySelector("p");
+  body._a && body._a.cancel();
+  d.open = true;
+  d.classList.remove("closing");
+  if (reduce) return;
+  const pad = getComputedStyle(body).paddingBottom;
+  body._a = body.animate([{ height: "0px", paddingBottom: "0px", opacity: 0, transform: "translateY(-4px)" }, { height: body.offsetHeight + "px", paddingBottom: pad, opacity: 1, transform: "none" }], { duration: 420, easing: EASE });
+  body._a.onfinish = () => (body._a = null);
+}
+function instantly(d, open) {
+  d.classList.add("instant");
+  d.open = open;
+  requestAnimationFrame(() => requestAnimationFrame(() => d.classList.remove("instant")));
+}
+// At once (now) when nobody is looking at the list.
+function filter(now = false) {
+  const words = wordsOf(input.value);
+  const has = (text) => { const n = norm(text); return words.every((w) => n.includes(w)); };
+  const want = items.map((d) => (group === "todas" || d.dataset.g === group) && has(d.textContent));
+  const shown = items.filter((_, i) => want[i]);
+  // An answer opens when the words are in it and not all in its question.
+  const toOpen = words.join("").length < 2 ? [] : shown.filter((d) => !has(d.querySelector("summary").textContent));
   const key = want.map(Number).join("");
-  if (key === shownKey && !q) return;
+  const texts = () => {
+    if (!shown.length) none.querySelector("b").textContent = input.value.trim();
+    mark(words.filter((w) => w.length > 1), shown);
+  };
+  const tidy = () => {
+    opened.forEach((d) => { if (!toOpen.includes(d)) { instantly(d, false); opened.delete(d); } });
+    listBox.classList.toggle("searching", words.length > 0);
+  };
+  if (key === shownKey && !now) {
+    if (!busy?.leaving) tidy();
+    toOpen.filter((d) => !d.open).forEach((d) => { opened.add(d); unfold(d); });
+    if (busy?.leaving) busy.after = texts;
+    else texts();
+    return;
+  }
   shownKey = key;
   const apply = () => {
-    want.forEach((ok, i) => {
-      const d = items[i];
-      d.hidden = !ok;
-      // Found by a search: shown already open.
-      if (q && ok && !d.open) { d.classList.add("instant"); d.open = true; requestAnimationFrame(() => requestAnimationFrame(() => d.classList.remove("instant"))); }
-    });
-    none.hidden = want.some(Boolean);
+    items.forEach((d, i) => { d.hidden = !want[i]; });
+    tidy();
+    toOpen.filter((d) => !d.open).forEach((d) => { opened.add(d); instantly(d, true); });
+    none.hidden = shown.length > 0;
+    (busy?.after ?? texts)();
   };
-  if (reduce) return apply();
-  busy && busy.forEach((a) => a.cancel());
-  const from = listBox.offsetHeight;
-  const out = listBox.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" });
-  busy = [out];
+  if (reduce || now) {
+    busy?.all.forEach((a) => a.cancel());
+    busy = null;
+    listBox.style.height = listBox.style.overflow = "";
+    return apply();
+  }
+  // A change half-way carries on from what is on screen.
+  const from = listBox.getBoundingClientRect().height, dim = getComputedStyle(listBox).opacity;
+  busy?.all.forEach((a) => a.cancel());
+  listBox.style.height = from + "px";
+  listBox.style.overflow = "hidden";
+  const out = listBox.animate([{ opacity: dim }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" });
+  const run = { all: [out], leaving: true };
+  busy = run;
   out.onfinish = () => {
+    run.leaving = false;
     apply();
     listBox.style.height = "";
     const to = listBox.offsetHeight;
     out.cancel();
-    listBox.style.overflow = "hidden";
-    const h = listBox.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 560, easing: "cubic-bezier(.45, 0, .25, 1)" });
-    const f = listBox.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 60, easing: EASE, fill: "backwards" });
-    busy = [h, f];
+    const h = listBox.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 460, easing: EASE });
+    const f = listBox.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: EASE, fill: "backwards" });
+    run.all = [h, f];
     h.onfinish = () => { listBox.style.overflow = ""; busy = null; };
   };
 }
@@ -1019,14 +1113,12 @@ items.forEach((d) => {
   sum.addEventListener("click", (e) => {
     if (reduce) return;
     e.preventDefault();
-    body._a && body._a.cancel();
-    const pad = getComputedStyle(body).paddingBottom;
-    if (!d.open) {
-      d.open = true; d.classList.remove("closing");
-      const h = body.offsetHeight;
-      body._a = body.animate([{ height: "0px", paddingBottom: "0px", opacity: 0, transform: "translateY(-4px)" }, { height: h + "px", paddingBottom: pad, opacity: 1, transform: "none" }], { duration: 420, easing: EASE });
-      body._a.onfinish = () => (body._a = null);
+    opened.delete(d);
+    if (!d.open || d.classList.contains("closing")) {
+      unfold(d);
     } else {
+      body._a && body._a.cancel();
+      const pad = getComputedStyle(body).paddingBottom;
       const h = body.offsetHeight;
       d.classList.add("closing");
       // Closing mirrors the opening: the text fades first, then the space
@@ -1076,22 +1168,48 @@ items.forEach((d) => {
       placeTag(chosen(), true);
     }
   };
+  // Away from the questions the search starts over: the menu is the usual
+  // one again and, once the page is still, every question is back. If they
+  // are above, the page keeps its place.
+  let idle = 0;
+  const restore = () => {
+    const above = list.getBoundingClientRect().bottom < innerHeight * 0.5, before = list.offsetHeight;
+    filter(true);
+    if (above) scrollBy({ top: list.offsetHeight - before, behavior: "instant" });
+  };
+  const startOver = () => {
+    clearTimeout(typing);
+    if (!input.value && group === "todas") return;
+    input.value = "";
+    choose(tags.querySelector('[data-g="todas"]'));
+    idle = setTimeout(() => { idle = 0; restore(); }, 180);
+  };
   addEventListener("scroll", () => {
-    const r = faq.getBoundingClientRect();
-    const inside = r.top < 150 && r.bottom > innerHeight * 0.3;
-    // While someone is typing, the search stays.
-    const on = inside || document.activeElement === input || !!input.value;
-    if (on !== mode) { mode = on; morph(on); }
+    if (idle) { clearTimeout(idle); idle = setTimeout(() => { idle = 0; restore(); }, 180); }
+    // It leaves a little later than it comes, so it never flickers at the
+    // edge, and later still while the search is in use.
+    const r = faq.getBoundingClientRect(), used = document.activeElement === input || !!input.value;
+    const top = !mode ? 150 : used ? innerHeight * 0.5 : 220;
+    const on = r.top < top && r.bottom > innerHeight * (mode ? 0.22 : 0.3);
+    if (on === mode) return;
+    mode = on;
+    morph(on);
+    if (!on) startOver();
   }, { passive: true });
-  filt.addEventListener("click", (e) => { e.stopPropagation(); showTags(tags.hidden); });
+  // Reading the results puts the keyboard away.
+  addEventListener("touchmove", (e) => { if (document.activeElement === input && !pill.contains(e.target)) input.blur(); }, { passive: true });
+  filt.addEventListener("click", (e) => { e.stopPropagation(); input.blur(); showTags(tags.hidden); });
   document.addEventListener("click", (e) => { if (!tags.hidden && !tags.contains(e.target)) showTags(false); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !tags.hidden) { showTags(false); filt.focus(); } });
-  tags.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+  const choose = (b) => {
     group = b.dataset.g;
     tags.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
     tag.textContent = group === "todas" ? "" : b.textContent;
     filt.classList.toggle("set", group !== "todas");
     placeTag(b);
+  };
+  tags.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    choose(b);
     setTimeout(() => showTags(false), reduce ? 0 : 260);
     filter();
     bringList();
@@ -1104,4 +1222,11 @@ items.forEach((d) => {
   // Typing settles before the list changes, so it moves once, not per key.
   let typing = 0;
   input.addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { filter(); bringList(); }, 180); });
+  // From no results, back to every question.
+  none.querySelector("button").addEventListener("click", () => {
+    clearTimeout(typing);
+    input.value = "";
+    if (group === "todas") { filter(); bringList(); }
+    else tags.querySelector('[data-g="todas"]').click();
+  });
 }
