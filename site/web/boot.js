@@ -1,7 +1,6 @@
 /* Runs first, in the head of every page. */
 (function () {
   var root = document.documentElement;
-  root.dataset.theme = "light";
 
   // A first visit to the English pages goes to the browser's language, if
   // the site has it. A language chosen in the footer is remembered and wins.

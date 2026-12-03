@@ -27,6 +27,16 @@ const faq = JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("
 const url = (lang, page) => `${SITE}/${lang === "en" ? "" : lang + "/"}${PAGES[page]}`;
 const escape = (s) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 
+// How the page meets the browser, the same on every page. The site has one
+// theme, a light one, and the colour of the bars comes from the stylesheet.
+const styles = readFileSync("site/web/styles.css", "utf8");
+const barColour = /--browser:\s*(#[0-9a-f]{6});/.exec(styles)[1];
+const browser = [
+  `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`,
+  `<meta name="color-scheme" content="light">`,
+  `<meta name="theme-color" content="${barColour}">`,
+].join("\n");
+
 const meta = JSON.parse(readFileSync("site/pages/meta.json", "utf8"));
 
 function head(lang, page) {
@@ -130,9 +140,12 @@ for (const page of Object.keys(PAGES)) {
   for (const lang of LANGS) {
     const html = versioned(source
       .replace('<html lang="es">', `<html lang="${lang}">`)
+      .replace("{{browser}}", browser)
       .replace("{{head}}", head(lang, page))
       .replaceAll("{{lang}}", lang)
       .replaceAll("{{home}}", lang === "en" ? "/" : `/${lang}/`));
+    for (const name of ["viewport", "color-scheme", "theme-color", "description"])
+      if (html.split(`<meta name="${name}"`).length !== 2) throw new Error(`${lang}/${page}: one <meta name="${name}"> expected`);
     const dir = lang === "en" ? out : `${out}/${lang}`;
     mkdirSync(dir, { recursive: true });
     writeFileSync(`${dir}/${page}.html`, html);

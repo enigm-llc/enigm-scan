@@ -16,77 +16,39 @@
   --line: #e2e2e2;
   --line-strong: #cfcfcf;
   --danger: #c8102e;
-  --danger-line: #e35b62;
-  --danger-fill: rgb(200 16 46 / 0.12);
   --success: #0b7a3e;
-  --win: #ececec;
-  --win-bar: #dcdcdc;
-  --win-dot: #bdbdbd;
-  --win-shadow: 0 2px 6px rgb(0 0 0 / 0.06), 0 50px 100px -40px rgb(0 0 0 / 0.38);
   --go-bg: #070707;
   --go-text: #ffffff;
-  --hex: 0 0 0;
-  --hex-a: 0.07;
-  --pad: clamp(22px, 5vw, 80px);
+  /* The black of the portada, for the browser's own bars: the page's
+     background and, through the build, theme-color. */
+  --browser: #050505;
+  /* The parts of the screen a notch or the home indicator take. Only here:
+     everything else uses these. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --pad: max(clamp(22px, 5vw, 80px), var(--safe-side));
   --wrap: 1240px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
-:root[data-theme="dark"] {
-  --bg: #050505;
-  --raised: #111112;
-  --sunk: #0b0b0c;
-  --text: #ffffff;
-  --muted: #b0b0b0;
-  --tone: #8a8a92;
-  --line: #222224;
-  --line-strong: #3a3a3a;
-  --danger: #ff5c61;
-  --danger-line: #ff5c61;
-  --danger-fill: rgb(200 16 46 / 0.55);
-  --success: #3ad884;
-  --win: #1e1e1e;
-  --win-bar: #2a2a2a;
-  --win-dot: #4a4a4a;
-  --win-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), 0 60px 120px -40px rgb(0 0 0 / 0.95);
-  --go-bg: #ffffff;
-  --go-text: #050505;
-  --hex: 255 255 255;
-  --hex-a: 0.085;
-  color-scheme: dark;
-}
-
 /* ---------- Base ---------- */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
-/* The browser's bars on a phone are black on every page, the black of the
-   portada: the page's own background, the theme colour, and a band fixed
-   along the top, which Safari on iPhone takes its status bar colour from.
-   The content carries its own background. */
+/* The browser's bars on a phone are black on every page. Safari 26 and
+   later shades its bars with the page's own background, read as the page
+   loads; browsers that paint their bars take theme-color. Both are the black
+   of the portada. The content carries its own background. */
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: 90px;
-  background: #050505;
+  scroll-padding-top: calc(90px + var(--safe-top));
+  background: var(--browser);
 }
 main {
   background: var(--bg);
-}
-.top-edge {
-  display: none;
-}
-@media (hover: none) {
-  .top-edge {
-    display: block;
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 60;
-    height: max(env(safe-area-inset-top), 1px);
-    background: #050505;
-    pointer-events: none;
-  }
 }
 body {
   margin: 0;
@@ -128,15 +90,6 @@ button {
 .tone {
   color: var(--tone);
 }
-.only-dark {
-  display: none;
-}
-:root[data-theme="dark"] .only-dark {
-  display: block;
-}
-:root[data-theme="dark"] .only-light {
-  display: none;
-}
 .skip {
   position: absolute;
   left: -9999px;
@@ -172,12 +125,17 @@ button {
 /* ---------- Header: a floating pill, dark over the black top, light below ---------- */
 .site-header {
   position: fixed;
-  inset: 14px 0 auto;
+  --menu: #1d1d1f;
+  --menu-glass: rgb(29 29 31 / 0.72);
+  inset: calc(14px + var(--safe-top)) 0 auto;
   z-index: 40;
   display: flex;
   justify-content: center;
   pointer-events: none;
-  background: none !important;
+}
+.site-header.solid {
+  --menu: #fff;
+  --menu-glass: rgb(255 255 255 / 0.76);
 }
 .pill {
   pointer-events: auto;
@@ -186,7 +144,7 @@ button {
   height: 60px;
   padding: 0 8px;
   border-radius: 30px;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 24px - 2 * var(--safe-side));
   white-space: nowrap;
   position: relative;
   isolation: isolate;
@@ -194,26 +152,27 @@ button {
   color: #f5f5f7;
   transition: box-shadow 0.5s, color 0.5s;
 }
-/* The frosted fill sits on a layer of its own. Safari on iPhone colours its
-   status bar with the background of a fixed bar at the top; with none on
-   the menu itself, it lets the page show through instead. */
+/* The fill, on a layer of its own: solid, and frosted where the browser can
+   blur what is behind (Safari before 18 only with the prefix). */
 .pill::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: rgb(29 29 31 / 0.72);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  background: var(--menu);
   transition: background-color 0.5s;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .pill::before {
+    background: var(--menu-glass);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
 }
 .site-header.solid .pill {
   box-shadow: 0 10px 34px rgb(20 22 30 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.05);
   color: #070707;
-}
-.site-header.solid .pill::before {
-  background: rgb(255 255 255 / 0.76);
 }
 /* Only the Enigm Scan mark: rings of a scanner around the symbol. Its
    rings turn once whenever the page lands on a new section. */
@@ -520,7 +479,7 @@ button {
 .cue {
   position: absolute;
   left: 50%;
-  bottom: 28px;
+  bottom: calc(28px + var(--safe-bottom));
   z-index: 1;
   transform: translateX(-50%);
   display: grid;
@@ -694,9 +653,12 @@ h2.title {
 }
 .story .stage {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+  /* Clear of both edges: Safari takes the colour of its bars from what is
+     fixed a few pixels inside them, so the pinned steps would tint them as
+     they change. */
+  top: 24px;
+  height: calc(100vh - 48px);
+  height: calc(100svh - 48px);
   display: grid;
   grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.5fr);
   gap: clamp(40px, 5vw, 88px);
@@ -1537,6 +1499,7 @@ h2.title {
 }
 /* A short list keeps the page from jumping under the search. */
 .faq.searching {
+  min-height: 52vh;
   min-height: 52svh;
 }
 /* Nothing found: as far from the heading as any section's content. */
@@ -1681,7 +1644,7 @@ h2.title {
   background: #000;
   color: #8a8a8f;
   font-size: 14.5px;
-  padding: clamp(64px, 7vw, 96px) var(--pad) 28px;
+  padding: clamp(64px, 7vw, 96px) var(--pad) calc(28px + var(--safe-bottom));
 }
 .site-footer::before {
   content: "";
@@ -1935,7 +1898,7 @@ h2.title {
     padding-bottom: max(150px, 19svh);
   }
   .portada .cue {
-    bottom: max(30px, 4svh);
+    bottom: calc(max(30px, 4svh) + var(--safe-bottom));
   }
   .portada h1 {
     font-size: clamp(32px, 8.6vw, 44px);
@@ -2251,19 +2214,24 @@ h2.title {
 /* The tags open under the right end of the menu. */
 .tags {
   position: fixed;
-  top: 84px;
-  right: var(--r, 24px);
+  top: calc(84px + var(--safe-top));
+  right: max(var(--r, 24px), var(--safe-side));
   pointer-events: auto;
   display: flex;
   gap: 4px;
   padding: 6px;
   border-radius: 26px;
-  background: rgb(255 255 255 / 0.9);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  background: #fff;
   box-shadow: 0 14px 40px rgb(20 22 30 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.06);
   transform-origin: top right;
   animation: tags-in 0.32s var(--ease);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .tags {
+    background: rgb(255 255 255 / 0.9);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
 }
 .tags[hidden] {
   display: none;
@@ -2333,7 +2301,7 @@ h2.title {
     box-shadow: none;
   }
   .tags {
-    top: 76px;
+    top: calc(76px + var(--safe-top));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2505,7 +2473,6 @@ h2.title {
 
 /* The laptop of the download screen, in black. */
 .lap {
-  --lw: 100%;
   position: relative;
   width: 100%;
   max-width: 640px;
@@ -4205,5 +4172,51 @@ h2.title {
   .dl-swap > [data-step][aria-hidden] {
     transform: none;
     transition-duration: 0.01s;
+  }
+}
+
+/* ---------- The visitor's own preferences ---------- */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .pill::before,
+  .tags {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .pill::before {
+    background: var(--menu);
+  }
+  .tags {
+    background: #fff;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --tone: var(--muted);
+    --line: var(--line-strong);
+  }
+  .site-header .pill,
+  .site-header.solid .pill,
+  .tags {
+    box-shadow: 0 0 0 1.5px currentColor;
+  }
+}
+/* The system's colours: the edges drawn with shadows become borders, and the
+   marks drawn with a mask keep a colour to be seen. */
+@media (forced-colors: active) {
+  .pill,
+  .tags,
+  .go,
+  .faq .none button {
+    outline: 1px solid ButtonBorder;
+  }
+  .pill .mk,
+  .os-icon {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .faq mark {
+    forced-color-adjust: none;
+    background: Mark;
+    color: MarkText;
   }
 }
