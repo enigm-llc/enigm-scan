@@ -12,8 +12,11 @@ Canonical files:
 
 - `assets/brand/logo/enigm-logo-black.svg`
 - `assets/brand/logo/enigm-logo-white.svg`
-- `assets/brand/logo/enigm-logo-black.png`
-- `assets/brand/logo/enigm-logo-white.png`
+- `assets/brand/logo/enigm-logo.svg` (takes the current text colour, for web pages)
+- `assets/brand/logo/enigm-logo-black.png` (2400 px wide)
+- `assets/brand/logo/enigm-logo-white.png` (2400 px wide)
+
+The black and white files carry their colour in the file, so design tools that do not know the current text colour show them as they are. The wordmark is drawn in outlines with the weight of the original Enigm logo; it needs no font.
 
 Use the complete logo when brand recognition matters and there is enough horizontal space for the wordmark to remain legible.
 
@@ -25,8 +28,9 @@ Canonical files:
 
 - `assets/brand/symbol/enigm-symbol-black.svg`
 - `assets/brand/symbol/enigm-symbol-white.svg`
-- `assets/brand/symbol/enigm-symbol-black.png`
-- `assets/brand/symbol/enigm-symbol-white.png`
+- `assets/brand/symbol/enigm-symbol.svg` (takes the current text colour)
+- `assets/brand/symbol/enigm-symbol-black.png` (1024 px wide)
+- `assets/brand/symbol/enigm-symbol-white.png` (1024 px wide)
 
 Use the symbol for compact, square, app icon, favicon, launch, avatar, loading, product-switcher, and system-level contexts where the complete logo would be too small or too wide.
 
@@ -34,12 +38,7 @@ Use the symbol for compact, square, app icon, favicon, launch, avatar, loading, 
 
 The official Enigm favicon uses the Enigm symbol artwork. scan.enigm.io uses the Enigm Scan mark instead (see below), from `public/brand/favicon.svg`, which follows the browser's light or dark theme.
 
-Canonical files:
-
-- `assets/brand/favicon/favicon.svg`
-- `assets/brand/favicon/favicon.png`
-
-The SVG favicon is copied from the official black symbol SVG artwork and is the authoritative favicon vector source. The PNG favicon is the provided raster fallback.
+Files: `public/brand/favicon.svg`, which follows the browser's light or dark theme, and the PNG fallbacks beside it.
 
 ## Enigm Scan Mark
 
@@ -58,9 +57,13 @@ Use it for the Enigm Scan app icon, the scan.enigm.io favicon and the app's own 
 
 Do not redraw the piece, change its angle, or detach it from the symbol. Do not add the old radar rings or sweep.
 
-The full lockup, the mark beside the words Enigm Scan in Poppins Bold as the Enigm logo, is in `assets/brand/scan/enigm-scan-logo.svg` (also `-black` and `-white`).
+The full lockup, the mark beside the words Enigm Scan drawn as the Enigm logo's wordmark, is in `assets/brand/scan/enigm-scan-logo.svg` (takes the current text colour), `-black.svg` and `-white.svg` (their colour in the file), and `-black.png` and `-white.png` (2400 px wide).
 
 The app icons in `assets/brand/app-icons/` are exported from these SVGs, the mark in white on a black plate shaped for each system: macOS on Apple's grid (an 824 px rounded square in a 1024 px canvas), Windows as a rounded square almost to the edge, Linux as a rounded square with a small margin. At 16 to 32 px the mark is larger, and at 16 and 24 px the small version is used. `scripts/package-brand-icons.py` packs them into `src-tauri/icons/`.
+
+## Where the app takes them from
+
+The app and the website load copies from `public/brand/` and `site/web/assets/`. When a master here changes, copy it there too; the files keep the same names.
 
 ## Allowed Formats
 
