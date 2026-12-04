@@ -38,10 +38,11 @@
 *::after {
   box-sizing: border-box;
 }
-/* The browser's bars on a phone are black on every page. Safari 26 and
-   later shades its bars with the page's own background, read as the page
-   loads; browsers that paint their bars take theme-color. Both are the black
-   of the portada. The content carries its own background. */
+/* The browser's bars on a phone are black on every page. Browsers that
+   paint their bars take theme-color; Safari 26 and later takes the colour of
+   a bar fixed at the top edge (.top-edge), or else the page's own
+   background. All three are the black of the portada. The content carries
+   its own background. */
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(90px + var(--safe-top));
@@ -49,6 +50,26 @@ html {
 }
 main {
   background: var(--bg);
+}
+/* Safari 26 colours its status bar from a fixed bar within 4px of the top
+   edge, over 10px tall and as wide as the page, taking its CSS background.
+   This one starts above the edge, and its mask paints nothing: no browser
+   shows it, Safari only reads its colour. */
+.top-edge {
+  display: none;
+}
+@media (hover: none) {
+  .top-edge {
+    display: block;
+    position: fixed;
+    inset: -10px 0 auto;
+    z-index: 60;
+    height: calc(18px + var(--safe-top));
+    background: var(--browser);
+    -webkit-mask: linear-gradient(transparent, transparent);
+    mask: linear-gradient(transparent, transparent);
+    pointer-events: none;
+  }
 }
 body {
   margin: 0;
