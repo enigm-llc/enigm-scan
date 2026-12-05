@@ -856,25 +856,7 @@ fn parse_alerts_with_rules(
         // heuristics (unusual settings, sideloaded or rooting apps…) are
         // review points under `mvt.heuristic.*` with low confidence.
         let historical = evidence_class == Some(enigm_scan_core::rules::Evidence::Historical);
-        // A stalkerware or monitoring product's domain seen only in what the
-        // browser kept (history, site data, favicons): someone visited its
-        // website, which installs nothing. Its servers in connections or apps
-        // stay detections, and so does any mercenary spyware domain, which in
-        // the history is the trace of an exploit link.
-        let visited = visited_product_site(evidence_class, &a.module, family.as_deref());
-        // The same product's domain only in a message (SMS, iMessage,
-        // WhatsApp): someone wrote or sent its name, which installs nothing
-        // either. A mercenary spyware link in a message stays a detection:
-        // that is how such spyware is delivered.
-        let mentioned =
-            !visited && mentioned_product_site(evidence_class, &a.module, family.as_deref());
-        let site = if visited {
-            Site::Visited
-        } else if mentioned {
-            Site::Mentioned
-        } else {
-            Site::Neither
-        };
+        let site = product_site(evidence_class, &a.module, family.as_deref());
         let (rule, confidence, limitation, recommendation) =
             framing(matched_rule, site, historical, rule_confidence, &hash);
         // Alerts about an app name its package: grouped with the app's other findings.
@@ -896,18 +878,10 @@ fn parse_alerts_with_rules(
         }
         findings.push(Finding {
             id: format!("mvt.{hash}"),
-            category: if historical {
-                "historical_indicator".into()
-            } else if visited {
-                "visited_stalkerware_site".into()
-            } else if mentioned {
-                "mentioned_indicator".into()
-            } else {
-                bounded(&format!("MVT {}", a.module), 200)
-            },
+            category: category(historical, site, &a.module),
             source: "https://github.com/mvt-project/mvt".into(),
             evidence,
-            severity: if historical || visited || mentioned {
+            severity: if historical || site != Site::Neither {
                 "low".into()
             } else {
                 severity
@@ -947,6 +921,15 @@ enum Site {
     Visited,
     Mentioned,
     Neither,
+}
+/// The report's category of an MVT alert.
+fn category(historical: bool, site: Site, module: &str) -> String {
+    match site {
+        _ if historical => "historical_indicator".into(),
+        Site::Visited => "visited_stalkerware_site".into(),
+        Site::Mentioned => "mentioned_indicator".into(),
+        Site::Neither => bounded(&format!("MVT {module}"), 200),
+    }
 }
 fn framing(
     matched_rule: Option<String>,
@@ -1025,26 +1008,29 @@ impl Repeats {
         false
     }
 }
-/// A recent stalkerware or monitoring domain matched only in what a browser
-/// kept: a visit to the product's website.
-fn visited_product_site(
+/// A recent stalkerware or monitoring product's domain seen only where it
+/// installs nothing. In what a browser kept (history, site data, favicons),
+/// someone visited its website; in a message (SMS, iMessage, WhatsApp),
+/// someone wrote or sent its name. Its servers in connections or apps stay
+/// detections, and so does any mercenary spyware domain, which in the
+/// history or a message is the trace of an exploit link: that is how such
+/// spyware is delivered.
+fn product_site(
     class: Option<enigm_scan_core::rules::Evidence>,
     module: &str,
     family: Option<&str>,
-) -> bool {
-    class == Some(enigm_scan_core::rules::Evidence::Network)
-        && browser_module(module)
-        && family.is_some_and(|f| f.ends_with("(stalkerware)") || f.ends_with("(watchware)"))
-}
-/// A recent stalkerware or monitoring domain matched only in messages.
-fn mentioned_product_site(
-    class: Option<enigm_scan_core::rules::Evidence>,
-    module: &str,
-    family: Option<&str>,
-) -> bool {
-    class == Some(enigm_scan_core::rules::Evidence::Network)
-        && message_module(module)
-        && family.is_some_and(|f| f.ends_with("(stalkerware)") || f.ends_with("(watchware)"))
+) -> Site {
+    let product = class == Some(enigm_scan_core::rules::Evidence::Network)
+        && family.is_some_and(|f| f.ends_with("(stalkerware)") || f.ends_with("(watchware)"));
+    if !product {
+        Site::Neither
+    } else if browser_module(module) {
+        Site::Visited
+    } else if message_module(module) {
+        Site::Mentioned
+    } else {
+        Site::Neither
+    }
 }
 /// MVT modules that read messages: SMS and iMessage, WhatsApp, their
 /// attachments' names.

@@ -190,22 +190,7 @@ pub fn parse_spindump(text: &str) -> Vec<Sample> {
         } else if line.trim().is_empty() {
             in_images = false;
         } else if in_images {
-            // Kernel images are marked `*`; images without a path are many
-            // and ordinary (the spindump does not name every image).
-            let entry = line.trim_start();
-            if entry.starts_with('*') || sample.images.len() >= MAX_IMAGES {
-                continue;
-            }
-            if let Some(path) = entry
-                .split_once('>')
-                .map(|(_, rest)| rest.trim())
-                .filter(|p| p.starts_with('/'))
-            {
-                sample.images.push(bounded(path, 1024));
-                if let Some(range) = library_range(entry) {
-                    sample.libraries_at.push(range);
-                }
-            }
+            add_image(sample, line.trim_start());
         } else if let Some(address) = unbacked_frame(line) {
             if !sample.unbacked_at.contains(&address) && sample.unbacked_at.len() < 64 {
                 sample.unbacked_at.push(address);
@@ -213,6 +198,24 @@ pub fn parse_spindump(text: &str) -> Vec<Sample> {
         }
     }
     samples
+}
+/// One line of a process's `Binary Images:` list. Kernel images are marked
+/// `*`; images without a path are many and ordinary (the spindump does not
+/// name every image).
+fn add_image(sample: &mut Sample, entry: &str) {
+    if entry.starts_with('*') || sample.images.len() >= MAX_IMAGES {
+        return;
+    }
+    if let Some(path) = entry
+        .split_once('>')
+        .map(|(_, rest)| rest.trim())
+        .filter(|p| p.starts_with('/'))
+    {
+        sample.images.push(bounded(path, 1024));
+        if let Some(range) = library_range(entry) {
+            sample.libraries_at.push(range);
+        }
+    }
 }
 /// A user-space frame that lies in no loaded image, `8  ??? [0x1a2b3c]`,
 /// with its address. Frames in an image read `??? (Name + 12) [0x…]` or
