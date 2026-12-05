@@ -4,7 +4,8 @@ Usage: python scripts/release-manifest.py ARTIFACT_DIRECTORY COMMIT RUN > manife
 Reads the four portable packages the desktop workflow keeps, checks each
 against the SHA-256 written next to it, and prints the manifest the download
 server ships: name, bucket key, size, SHA-256 and the ETag R2 gives a single
-upload (its MD5). The version is the one in package.json.
+upload (its MD5). The version is the one in the packages' names, the same
+for all four.
 """
 import hashlib
 import json
@@ -12,13 +13,24 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
 PACKAGES = [
     ('macOS', 'arm64', 'macos-arm64.dmg'),
     ('macOS', 'x64', 'macos-x86_64.dmg'),
     ('Windows', 'x64', 'windows-x64.zip'),
     ('Linux', 'x64', 'linux-x64.AppImage'),
 ]
+
+
+def package_version(source):
+    names = [p.name for p in source.rglob('enigm-scan-*') if p.is_file()]
+    versions = set()
+    for _, _, suffix in PACKAGES:
+        for name in names:
+            if name.endswith('-' + suffix):
+                versions.add(name[len('enigm-scan-'):-len(suffix) - 1])
+    if len(versions) != 1 or not re.fullmatch(r'\d+\.\d+\.\d+', next(iter(versions))):
+        raise SystemExit('Expected one version in the packages, found ' + ', '.join(sorted(versions)))
+    return versions.pop()
 
 
 def main():
@@ -28,7 +40,7 @@ def main():
     commit, run = sys.argv[2], sys.argv[3]
     if not re.fullmatch(r'[0-9a-f]{40}', commit) or not run.isdigit():
         raise SystemExit(__doc__)
-    version = json.loads((ROOT / 'package.json').read_text())['version']
+    version = package_version(source)
     files = []
     for platform, arch, suffix in PACKAGES:
         built = f'enigm-scan-{version}-{suffix}'

@@ -37,9 +37,9 @@ jobs:
           [ "$branch" = "main" ] && [ "$event" = "workflow_dispatch" ] || { echo "Not built from main"; exit 1; }
           [ "$conclusion" = "success" ] || { echo "The build did not succeed"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      # The publishing scripts of main; the packages carry their own version.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ steps.build.outputs.sha }}
           persist-credentials: false
       - name: Download the packages
         env:
