@@ -14,6 +14,10 @@ pub struct Report {
     pub engines: Vec<Engine>,
     pub rule_bundle_version: String,
     pub cleanup: String,
+    /// Every file where each indicator finding was seen (by finding ID),
+    /// while the analysis runs: the report itself names the first.
+    #[serde(skip)]
+    pub places: std::collections::BTreeMap<String, Vec<String>>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -76,7 +80,7 @@ impl Report {
             artifacts_analyzed:0, network_connections:0, checks:vec![], findings:vec![],
             limitations:vec!["Only authorized, accessible artifacts were checked. No findings do not guarantee safety. A match is not a confirmed infection.".into()],
             engines:vec![Engine{name:"enigm-scan".into(),version:env!("CARGO_PKG_VERSION").into()}],
-            rule_bundle_version:bundle_version.to_string(),cleanup:"not_started".into()}
+            rule_bundle_version:bundle_version.to_string(),cleanup:"not_started".into(),places:Default::default()}
     }
     pub fn check(&mut self, id: &str, status: &str, detail: &str) {
         self.checks.push(Check {

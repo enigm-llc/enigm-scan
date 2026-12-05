@@ -271,6 +271,28 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
     ),
   ],
   [
+    /^Review point: the name appears only in what was written or read in an app/,
+    t(
+      "Punto a revisar: el nombre solo aparece en algo que se escribió o se leyó en una app (una conversación, una nota, una página guardada en caché, un documento o algo recibido), no en un ajuste ni en una conexión. Puede que alguien leyera o preguntara sobre él; el spyware deja sus direcciones en los ajustes, las conexiones y los registros del sistema, que se revisaron por separado.",
+      "Review point: the name appears only in what was written or read in an app (a conversation, a note, a page kept in a cache, a document or something received), not in a setting or a connection. Someone may have read or asked about it; spyware leaves its addresses in settings, connections and the system’s records, which were checked separately.",
+      "Point à vérifier : le nom n’apparaît que dans ce qui a été écrit ou lu dans une application (une conversation, une note, une page gardée en cache, un document ou quelque chose de reçu), pas dans un réglage ni dans une connexion. Quelqu’un l’a peut-être lu ou s’est renseigné ; un logiciel espion laisse ses adresses dans les réglages, les connexions et les journaux du système, vérifiés à part.",
+      "Prüfpunkt: Der Name kommt nur in etwas vor, das in einer App geschrieben oder gelesen wurde (ein Chat, eine Notiz, eine im Cache gespeicherte Seite, ein Dokument oder etwas Empfangenes), nicht in einer Einstellung oder Verbindung. Vielleicht hat jemand darüber gelesen oder danach gefragt; Spyware hinterlässt ihre Adressen in Einstellungen, Verbindungen und Systemprotokollen, die separat geprüft wurden.",
+      "Punto da verificare: il nome compare solo in qualcosa scritto o letto in un’app (una conversazione, una nota, una pagina salvata in cache, un documento o qualcosa ricevuto), non in un’impostazione né in una connessione. Qualcuno potrebbe averne letto o chiesto; lo spyware lascia i suoi indirizzi nelle impostazioni, nelle connessioni e nei registri del sistema, controllati a parte.",
+      "Ponto a rever: o nome só aparece em algo que se escreveu ou leu numa app (uma conversa, uma nota, uma página guardada em cache, um documento ou algo recebido), não numa definição nem numa ligação. Alguém pode ter lido ou perguntado sobre ele; o spyware deixa os seus endereços nas definições, nas ligações e nos registos do sistema, que foram verificados à parte.",
+    ),
+  ],
+  [
+    /^If you do not remember reading or writing about it, keep the report/,
+    t(
+      "Si no recuerdas haber leído o escrito sobre ello, conserva el informe y pide a un experto que revise el móvil.",
+      "If you do not remember reading or writing about it, keep the report and ask an expert to review the phone.",
+      "Si vous ne vous souvenez pas d’avoir lu ou écrit à ce sujet, conservez le rapport et faites examiner le téléphone par un expert.",
+      "Wenn Sie sich nicht erinnern, darüber gelesen oder geschrieben zu haben, bewahren Sie den Bericht auf und lassen Sie das Telefon von einer Fachperson prüfen.",
+      "Se non ricordi di averne letto o scritto, conserva il rapporto e fai controllare il telefono da un esperto.",
+      "Se não se lembra de ter lido ou escrito sobre isso, guarde o relatório e peça a um especialista que reveja o telemóvel.",
+    ),
+  ],
+  [
     /^Review point: a single frame outside every library is most often/,
     t(
       "Punto a revisar: un único marco fuera de todas las bibliotecas suele ser el propio registro del móvil desviándose un paso al recorrer la pila, no código. El código inyectado por un ataque aparece en varios sitios.",

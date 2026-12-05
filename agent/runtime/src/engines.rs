@@ -862,8 +862,21 @@ fn parse_alerts_with_rules(
         // stay detections, and so does any mercenary spyware domain, which in
         // the history is the trace of an exploit link.
         let visited = visited_product_site(evidence_class, &a.module, family.as_deref());
+        // The same product's domain only in a message (SMS, iMessage,
+        // WhatsApp): someone wrote or sent its name, which installs nothing
+        // either. A mercenary spyware link in a message stays a detection:
+        // that is how such spyware is delivered.
+        let mentioned =
+            !visited && mentioned_product_site(evidence_class, &a.module, family.as_deref());
+        let site = if visited {
+            Site::Visited
+        } else if mentioned {
+            Site::Mentioned
+        } else {
+            Site::Neither
+        };
         let (rule, confidence, limitation, recommendation) =
-            framing(matched_rule, visited, historical, rule_confidence, &hash);
+            framing(matched_rule, site, historical, rule_confidence, &hash);
         // Alerts about an app name its package: grouped with the app's other findings.
         let subject = a
             .event
@@ -875,7 +888,7 @@ fn parse_alerts_with_rules(
             &mut findings,
             &rule,
             &a.matched_indicator,
-            visited,
+            site,
             historical,
             &evidence,
         ) {
@@ -887,12 +900,14 @@ fn parse_alerts_with_rules(
                 "historical_indicator".into()
             } else if visited {
                 "visited_stalkerware_site".into()
+            } else if mentioned {
+                "mentioned_indicator".into()
             } else {
                 bounded(&format!("MVT {}", a.module), 200)
             },
             source: "https://github.com/mvt-project/mvt".into(),
             evidence,
-            severity: if historical || visited {
+            severity: if historical || visited || mentioned {
                 "low".into()
             } else {
                 severity
@@ -925,15 +940,29 @@ fn readable(message: &str, indicator: &serde_json::Value) -> String {
 }
 /// How an alert reads: its rule, confidence, limitation and recommendation,
 /// from whether it matched a signed indicator and what kind of sighting it is.
+/// How a stalkerware or monitoring product's own domain was seen, when it
+/// was seen only where it installs nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Site {
+    Visited,
+    Mentioned,
+    Neither,
+}
 fn framing(
     matched_rule: Option<String>,
-    visited: bool,
+    site: Site,
     historical: bool,
     rule_confidence: &'static str,
     hash: &str,
 ) -> (String, &'static str, &'static str, &'static str) {
     match matched_rule {
-        Some(rule) if visited => (
+        Some(rule) if site == Site::Mentioned => (
+            rule,
+            "low",
+            enigm_scan_core::ios_backup::MENTION_LIMITATION,
+            enigm_scan_core::ios_backup::MENTION_RECOMMENDATION,
+        ),
+        Some(rule) if site == Site::Visited => (
             rule,
             "low",
             "Review point: the browser kept a visit to the website of a stalkerware or monitoring product. Visiting a website installs nothing; it can also be someone researching such products.",
@@ -974,7 +1003,7 @@ impl Repeats {
         findings: &mut [Finding],
         rule: &str,
         indicator: &serde_json::Value,
-        visited: bool,
+        site: Site,
         historical: bool,
         evidence: &str,
     ) -> bool {
@@ -985,7 +1014,7 @@ impl Repeats {
         if value.is_empty() {
             return false;
         }
-        let key = format!("{rule}\0{value}\0{visited}\0{historical}");
+        let key = format!("{rule}\0{value}\0{site:?}\0{historical}");
         if let Some((index, base, more)) = self.0.get_mut(&key) {
             *more += 1;
             findings[*index].evidence = bounded(&format!("{base}; seen {more} more time(s)"), 1800);
@@ -1006,6 +1035,24 @@ fn visited_product_site(
     class == Some(enigm_scan_core::rules::Evidence::Network)
         && browser_module(module)
         && family.is_some_and(|f| f.ends_with("(stalkerware)") || f.ends_with("(watchware)"))
+}
+/// A recent stalkerware or monitoring domain matched only in messages.
+fn mentioned_product_site(
+    class: Option<enigm_scan_core::rules::Evidence>,
+    module: &str,
+    family: Option<&str>,
+) -> bool {
+    class == Some(enigm_scan_core::rules::Evidence::Network)
+        && message_module(module)
+        && family.is_some_and(|f| f.ends_with("(stalkerware)") || f.ends_with("(watchware)"))
+}
+/// MVT modules that read messages: SMS and iMessage, WhatsApp, their
+/// attachments' names.
+fn message_module(module: &str) -> bool {
+    let module = module.to_ascii_lowercase();
+    ["sms", "imessage", "whatsapp", "message"]
+        .iter()
+        .any(|part| module.contains(part))
 }
 /// MVT modules that read what a browser kept: visits, site data, favicons.
 fn browser_module(module: &str) -> bool {
@@ -1213,6 +1260,10 @@ mod tests {
             {"level":"HIGH","module":"datausage","message":"server","event":{},
              "matched_indicator":{"type":"domains","value":stalkerware}},
             {"level":"HIGH","module":"safari_history","message":"exploit link","event":{},
+             "matched_indicator":{"type":"domains","value":mercenary}},
+            {"level":"HIGH","module":"sms","message":"named in a message","event":{},
+             "matched_indicator":{"type":"domains","value":stalkerware}},
+            {"level":"HIGH","module":"sms","message":"exploit link in a message","event":{},
              "matched_indicator":{"type":"domains","value":mercenary}}
         ]);
         let findings = parse_alerts_with_rules(
@@ -1229,6 +1280,11 @@ mod tests {
         assert_ne!(findings[1].category, "visited_stalkerware_site");
         assert_ne!(findings[2].category, "visited_stalkerware_site");
         assert_ne!(findings[2].severity, "low");
+        assert_eq!(findings[3].category, "mentioned_indicator");
+        assert_eq!(findings[3].severity, "low");
+        // The mercenary link in a message joins its detection.
+        assert_eq!(findings.len(), 4);
+        assert!(findings[2].evidence.ends_with("seen 1 more time(s)"));
     }
 
     #[test]

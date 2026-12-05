@@ -1,0 +1,5 @@
+[
+  {"file_id": "aa3c5e7d9f1b2a4c6e8d0f1a3b5c7d9e1f2a4b6c", "domain": "AppDomain-com.openai.chat", "relative_path": "Library/Application Support/conversations-v3-x/7d1c0e2a.json", "flags": 1, "modified": "2026-11-30 20:41:00.000000"},
+  {"file_id": "bb7e2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b", "domain": "AppDomain-com.example.reader", "relative_path": "Library/Preferences/com.example.reader.plist", "flags": 1, "modified": "2026-11-30 20:50:00.000000"},
+  {"file_id": "cc1f3a5b7d9e2c4a6f8b0d2e4c6a8f0b2d4e6a8c", "domain": "AppDomainGroup-group.com.example.chat", "relative_path": "Library/Caches/thread-91ab.json", "flags": 1, "modified": "2026-11-30 21:04:00.000000"}
+]

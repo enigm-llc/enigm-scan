@@ -1,0 +1,12 @@
+{
+  "device": "ios",
+  "about": "The ordinary iOS 27 case, with one unnamed frame in four of Apple's daemons, each inside a system library that another process of the same phone lists (ANEServices, AnimationKit, BlockMonitoring, BoardServices) but the daemon itself does not: iOS shares its libraries between processes, so the frame is Apple's code. Seen on a real iPhone on iOS 26.5.",
+  "inputs": [
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [],
+  "allow": []
+}

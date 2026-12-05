@@ -18,8 +18,14 @@ and how we check that it detects what it should and warns about nothing else.
   deleted next to an attack, protections against harmful apps turned off,
   known monitoring apps such as parental-control apps, a system
   without its latest security updates (`enigm.heuristic.*`, `mvt.heuristic.*`,
-  `watchware.<uuid>`), and spyware domains and addresses published years ago
-  (category `historical_*`), which may belong to someone else today.
+  `watchware.<uuid>`), spyware domains and addresses published years ago
+  (category `historical_*`), which may belong to someone else today, and the
+  website of a stalkerware product visited in a browser
+  (`visited_stalkerware_site`) or only named in what was written or read in
+  an app or a message, such as a conversation with a chatbot
+  (`mentioned_indicator`). A mercenary spyware domain in a message or a
+  browser's history stays a detection: that is how such spyware is
+  delivered.
 
 Findings about the same app or process are shown together, led by the
 strongest.
@@ -85,7 +91,9 @@ proof of an infection, and no figure is a probability of infection.
   program and library an Apple process had loaded, as injected code does (a
   single frame is a review point: a stack walk that goes astray for one step
   looks the same, and addresses that cannot hold an instruction are not
-  counted); a library loaded from a
+  counted, nor those inside a system library that another process of the
+  same phone lists, because iOS shares its libraries between processes and
+  a process does not always list each one it runs); a library loaded from a
   folder where iOS keeps no code; a program started by an app (App Store apps
   cannot start programs, and a parent started after its child is another
   process that reused its ID); a process whose code no longer matches its
@@ -184,7 +192,10 @@ analyses the app runs, with the signed indicators the app ships
   kernel's line in the shutdown log, two restarts recorded by a real iPhone
   on iOS 27, 107 processes of a real iPhone on iOS 27 with how each was
   signed, started and what it ran, the same iPhone with one frame of
-  SpringBoard's stack outside every library as a review point, Apple's update
+  SpringBoard's stack outside every library as a review point and with frames
+  of four daemons inside libraries that only other processes list, a
+  stalkerware website named in a chatbot conversation as a review point next
+  to Predator links that stay detections, Apple's update
   service running from the
   folder where iOS stages Apple's own services, an Android phone's running
   processes, a developer debugging their app and a phone maker's NFC service

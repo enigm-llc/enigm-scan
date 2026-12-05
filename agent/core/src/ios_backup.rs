@@ -20,7 +20,7 @@
 //!   a WebP image, is how such exploits are packed (Citizen Lab 2021, 2023).
 use crate::{
     ios_diagnostics::{finding, parse_crash_report, read_bounded},
-    model::{bounded, Report},
+    model::{bounded, Finding, Report},
 };
 use serde::Deserialize;
 use std::{
@@ -286,7 +286,72 @@ fn name_backup_files(manifest: &[ManifestEntry], report: &mut Report) {
             finding.evidence = format!("{name}: {rest}");
         }
     }
+    // Where each indicator was seen, by name: only written about, when every
+    // place is what people write and read in their apps. Only the websites
+    // and servers of stalkerware sold to the public, which people look up and
+    // talk about: a link of mercenary spyware arrives in a message to infect
+    // the phone, so a message that holds one stays a detection.
+    let mut mentioned = Vec::new();
+    for finding in &report.findings {
+        let Some(places) = report.places.get(&finding.id) else {
+            continue;
+        };
+        let named: Option<Vec<&String>> = places
+            .iter()
+            .map(|place| {
+                let file = place.rsplit('/').next()?;
+                names.get(file)
+            })
+            .collect();
+        if named.is_some_and(|named| !named.is_empty() && named.iter().all(|n| app_content(n)))
+            && written_indicator(&finding.category)
+            && finding.evidence.ends_with("(stalkerware)")
+        {
+            mentioned.push(finding.id.clone());
+        }
+    }
+    for finding in report
+        .findings
+        .iter_mut()
+        .filter(|f| mentioned.contains(&f.id))
+    {
+        mention(finding);
+    }
 }
+/// What a person writes or reads in an app, rather than a setting or a trace
+/// of what the phone did: the files of apps (conversations, notes, pages
+/// kept in a cache, documents), outside their settings, and what Messages
+/// received. Settings of an app (`Library/Preferences`) and the system's own
+/// domains are traces of use.
+fn app_content(name: &str) -> bool {
+    let Some((domain, path)) = name.split_once('/') else {
+        return false;
+    };
+    (domain.starts_with("AppDomain") && !path.starts_with("Library/Preferences/"))
+        || domain == "MediaDomain"
+}
+/// Indicators that text can name: a domain, an address or an email.
+fn written_indicator(category: &str) -> bool {
+    [
+        "known_domain_indicator",
+        "known_ip_indicator",
+        "known_email_indicator",
+        "historical_domain_indicator",
+        "historical_ip_indicator",
+    ]
+    .contains(&category)
+}
+/// An indicator found only in what people write and read: a point to review.
+fn mention(finding: &mut Finding) {
+    finding.category = "mentioned_indicator".into();
+    finding.severity = "low".into();
+    finding.confidence = "low".into();
+    finding.limitations.insert(0, MENTION_LIMITATION.into());
+    finding.recommendation = MENTION_RECOMMENDATION.into();
+}
+/// Why a stalkerware address only written about is a point to review.
+pub const MENTION_LIMITATION: &str = "Review point: the name appears only in what was written or read in an app (a conversation, a note, a page kept in a cache, a document or something received), not in a setting or a connection. Someone may have read or asked about it; spyware leaves its addresses in settings, connections and the system's records, which were checked separately.";
+pub const MENTION_RECOMMENDATION: &str = "If you do not remember reading or writing about it, keep the report and ask an expert to review the phone.";
 pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Report) {
     let programs = Programs::load(Some(diagnostics));
     let usage: Vec<DataUsage> = read(mvt, "datausage.json");

@@ -1,0 +1,16 @@
+{
+  "device": "ios",
+  "about": "A stalkerware website named in a ChatGPT conversation: someone asked about it, a point to review. A Predator domain in an app's settings and a Predator link received in a chat stay detections: a mercenary link arrives in a message to infect the phone.",
+  "inputs": [
+    "evidence/aa/aa3c5e7d9f1b2a4c6e8d0f1a3b5c7d9e1f2a4b6c",
+    "evidence/bb/bb7e2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b",
+    "evidence/cc/cc1f3a5b7d9e2c4a6f8b0d2e4c6a8f0b2d4e6a8c",
+    "mvt/manifest.json"
+  ],
+  "expect": [
+    "category:mentioned_ | clevguard.com",
+    "category:known_ | kathimerini.news",
+    "category:known_ | egypt-post.com"
+  ],
+  "allow": []
+}

@@ -56,6 +56,8 @@ const EVIDENCE = [
   "Attachment folders of Messages were emptied on 2026-11-20T10:10:30Z (Library/SMS/Attachments/aa/01): bh, a program iOS attributes to no service and does not have, used the network just before",
 ];
 const TEXTS = [
+  "Review point: the name appears only in what was written or read in an app (a conversation, a note, a page kept in a cache, a document or something received), not in a setting or a connection. Someone may have read or asked about it; spyware leaves its addresses in settings, connections and the system's records, which were checked separately.",
+  "If you do not remember reading or writing about it, keep the report and ask an expert to review the phone.",
   "Review point: a single frame outside every library is most often the phone's own record of the stack going astray for one step, not code. Code injected by an exploit shows at several places.",
   "Run the check again later. If it appears again, or in other Apple processes, keep the report and ask an expert to review the phone before resetting or updating it.",
   "Review point: the browser kept a visit to the website of a stalkerware or monitoring product. Visiting a website installs nothing; it can also be someone researching such products.",

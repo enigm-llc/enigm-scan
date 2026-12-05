@@ -133,6 +133,10 @@ pub struct Sample {
     /// Addresses of the frames it was running in user space that lie in no
     /// loaded image, each once (the first few).
     pub unbacked_at: Vec<u64>,
+    /// Where the system libraries it lists lie in memory (start and end).
+    /// iOS maps its shared libraries at the same addresses in every process
+    /// that uses the same copy of them.
+    pub libraries_at: Vec<(u64, u64)>,
 }
 
 /// The spindump's header: which iOS ran (`OS Version: iPhone OS 27.0 …`).
@@ -198,9 +202,12 @@ pub fn parse_spindump(text: &str) -> Vec<Sample> {
                 .filter(|p| p.starts_with('/'))
             {
                 sample.images.push(bounded(path, 1024));
+                if let Some(range) = library_range(entry) {
+                    sample.libraries_at.push(range);
+                }
             }
         } else if let Some(address) = unbacked_frame(line) {
-            if !sample.unbacked_at.contains(&address) && sample.unbacked_at.len() < 8 {
+            if !sample.unbacked_at.contains(&address) && sample.unbacked_at.len() < 64 {
                 sample.unbacked_at.push(address);
             }
         }
@@ -222,6 +229,27 @@ fn unbacked_frame(line: &str) -> Option<u64> {
         .and_then(|a| u64::from_str_radix(a, 16).ok())?;
     code_address(address).then_some(address)
 }
+/// Where a system library of the shared cache lies: `0x1b2832000 -
+/// 0x1b287769f  libdispatch.dylib <UUID> /usr/lib/system/libdispatch.dylib`.
+/// Only Apple's libraries, from the shared region upwards, with both ends.
+fn library_range(entry: &str) -> Option<(u64, u64)> {
+    let mut words = entry.split_whitespace();
+    let hex = |w: Option<&str>| {
+        w.and_then(|w| w.strip_prefix("0x"))
+            .and_then(|w| u64::from_str_radix(w, 16).ok())
+    };
+    let start = hex(words.next())?;
+    let _dash = words.next().filter(|w| *w == "-")?;
+    let end = hex(words.next())?;
+    let path = entry.split_once('>')?.1.trim();
+    let apple = ["/usr/lib/", "/System/Library/"]
+        .iter()
+        .any(|p| path.starts_with(p));
+    (apple && start >= SHARED_REGION && end > start).then_some((start, end))
+}
+/// Where iOS maps its shared libraries on 64-bit iPhones.
+const SHARED_REGION: u64 = 0x1_8000_0000;
+
 /// Whether an address can hold an instruction a process ran: on an iPhone
 /// every instruction is four bytes and aligned, and a process's memory lies
 /// below 2^47. Anything else (zero, which ends a broken stack walk, an odd
@@ -700,26 +728,45 @@ fn staged_without_signature(scene: &Scene, report: &mut Report) -> usize {
 /// code that runs shows at two places or more.
 fn code_outside_images(scene: &Scene, report: &mut Report) -> usize {
     let mut signs = 0;
-    for sample in scene.samples.iter().filter(|s| !s.unbacked_at.is_empty()) {
-        if !scene.platform(sample) || compiles_code(sample) || !room(report) {
+    // A frame the sysdiagnose did not name can still lie in one of Apple's
+    // shared libraries: another process names the library at that address.
+    let mut libraries: Vec<(u64, u64)> = scene
+        .samples
+        .iter()
+        .flat_map(|s| s.libraries_at.iter().copied())
+        .collect();
+    libraries.sort_unstable();
+    libraries.dedup();
+    let in_library = |a: u64| {
+        libraries
+            .iter()
+            .any(|(start, end)| (*start..=*end).contains(&a))
+    };
+    for sample in scene.samples.iter() {
+        let outside: Vec<u64> = sample
+            .unbacked_at
+            .iter()
+            .copied()
+            .filter(|a| !in_library(*a))
+            .collect();
+        if outside.is_empty() || !scene.platform(sample) || compiles_code(sample) || !room(report) {
             continue;
         }
         let shown = sample.path.clone().unwrap_or_else(|| sample.name.clone());
-        let at = sample
-            .unbacked_at
+        let at = outside
             .iter()
             .take(3)
             .map(|a| format!("0x{a:x}"))
             .collect::<Vec<_>>()
             .join(", ");
-        let mut item = if sample.unbacked_at.len() >= 2 {
+        let mut item = if outside.len() >= 2 {
             signs += 1;
             scene.detection(
                 "enigm.behavior.ios_code_outside_loaded_images",
                 "ios_injected_code",
                 &format!(
                     "{shown}: an Apple process was running code that is in none of the programs and libraries it had loaded, at {} addresses ({at})",
-                    sample.unbacked_at.len()
+                    outside.len()
                 ),
                 "Behavioural detection: no published indicator names this code. On an iPhone, code runs only from signed programs and libraries; code outside them in an Apple process is how exploits run code they have injected.",
             )
@@ -1140,5 +1187,49 @@ mod tests {
         let extra = "\nProcess:          com.apple.NRD.UpdateBrainService [904]\nPath:             /private/var/db/com.apple.xpc.roleaccountd.staging/exec/16777222.111202533.xpc/com.apple.NRD.UpdateBrainService\n";
         let (report, _) = run(&taskinfo, &spindump(extra), MOUNTS, &[]);
         assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn a_frame_in_a_system_library_another_process_names_is_apples_code() {
+        // Seven Apple processes each show one frame the sysdiagnose did not
+        // name; all of them lie in libraries of the shared cache that other
+        // processes list. A frame in a process's memory stays a review point.
+        let mut extra = String::new();
+        let mut taskinfo = TASKINFO.to_string();
+        for (i, at) in [
+            0x184c1b9a0u64,
+            0x184c78010,
+            0x1851b6100,
+            0x184cd9200,
+            0x2a0c41000,
+        ]
+        .iter()
+        .enumerate()
+        {
+            let pid = 950 + i;
+            extra += &format!("\nProcess:          daemon{i} [{pid}]\nPath:             /usr/libexec/daemon{i}\n\n  Thread 0x9    1 sample\n  1  ??? [0x{at:x}]\n");
+            taskinfo += &format!("process: \"daemon{i}\" [{pid}]\nunique ID/version: {pid} / 1, parent: 1 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\n");
+        }
+        extra += "\nProcess:          lister [990]\nPath:             /usr/libexec/lister\n\n  Binary Images:\n           0x184c1b000 -        0x184c26f7f  libsystem_pthread.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4731> /usr/lib/system/libsystem_pthread.dylib\n           0x184c78000 -        0x184cd8fff  libxpc.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4735> /usr/lib/system/libxpc.dylib\n           0x1851b6000 -        0x18560ffff  Foundation <B8939ED8-A6EF-3354-B958-AC22F6FD4736> /System/Library/Frameworks/Foundation.framework/Foundation\n           0x184cd9000 -        0x1851b5fff  CoreFoundation <B8939ED8-A6EF-3354-B958-AC22F6FD4737> /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation\n";
+        let (report, _) = run(&taskinfo, &spindump(&extra), MOUNTS, &[]);
+        let found: Vec<&str> = report
+            .findings
+            .iter()
+            .map(|f| f.evidence.as_str())
+            .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("/usr/libexec/daemon4:") && found[0].ends_with("(0x2a0c41000)"),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn a_library_range_is_read_only_for_apples_shared_libraries() {
+        assert_eq!(library_range("0x1b2832000 -        0x1b287769f  libdispatch.dylib <67F50546-FC75-37F1-B3BD-5397CAA54F63> /usr/lib/system/libdispatch.dylib"), Some((0x1b2832000, 0x1b287769f)));
+        // An app's own code, a library outside the shared region, no end.
+        assert_eq!(library_range("0x1b2832000 -        0x1b287769f  Helper <67F50546-FC75-37F1-B3BD-5397CAA54F63> /private/var/containers/Bundle/Application/A/Helper.app/Helper"), None);
+        assert_eq!(library_range("0x10051c000 -        0x10052ffff  Plugin <67F50546-FC75-37F1-B3BD-5397CAA54F63> /System/Library/Frameworks/X.framework/X"), None);
+        assert_eq!(library_range("0x1020fc000 -                ???  launchd <4388D937-4D35-306E-AA1F-847581693329>  /sbin/launchd"), None);
     }
 }

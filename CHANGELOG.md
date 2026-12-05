@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.4 — 5 December 2026
+
+Two more false alarms from a real iPhone report, and the same kind looked for
+across the whole engine.
+
+- iPhone: a stalkerware website named only in what was written or read in an
+  app (a chatbot conversation, a note, a page kept in a cache) or in a message
+  is a point to review, not a detection: someone asked about it, which
+  installs nothing. It was reported on a real iPhone, where the name of a
+  stalkerware product appeared in a ChatGPT conversation. The same name in an
+  app's settings or a connection stays a detection, and so does a mercenary
+  spyware link anywhere, since that is how such spyware is delivered.
+- iPhone: a frame of an Apple process inside a system library that another
+  process of the same phone lists is Apple's code, not code outside every
+  library. iOS shares its libraries between processes and a process does not
+  always list each one it runs; it was reported on a real iPhone on iOS 26.5
+  in seven of Apple's services.
+
 ## 1.1.3 — 1 December 2026
 
 Fewer false alarms from our own rules, after a review of every one of them.

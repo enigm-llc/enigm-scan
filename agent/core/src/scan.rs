@@ -72,6 +72,12 @@ impl<'a> Matches<'a> {
         }
         let group = format!("{}\0{}", rule.id, value);
         if self.regroup(report, &group) {
+            if let Some((id, _, _)) = self.groups.get(&group) {
+                let places = report.places.entry(id.clone()).or_default();
+                if places.len() < 200 {
+                    places.push(bounded(artifact, 500));
+                }
+            }
             return;
         }
         if report.findings.len() >= 500 {
@@ -125,6 +131,9 @@ impl<'a> Matches<'a> {
         };
         let evidence = bounded(&evidence, 1800);
         self.groups.insert(group, (id.clone(), evidence.clone(), 0));
+        report
+            .places
+            .insert(id.clone(), vec![bounded(artifact, 500)]);
         report.findings.push(Finding {
             id,
             category,

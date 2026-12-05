@@ -20,6 +20,8 @@ export function isReviewPoint(finding: Finding) {
     finding.category.startsWith("preinstalled_") ||
     // The website of a stalkerware product, visited in the browser.
     finding.category.startsWith("visited_") ||
+    // A spyware address only written about in an app (a chat, a note).
+    finding.category.startsWith("mentioned_") ||
     finding.rule.startsWith("mvt.heuristic.") ||
     finding.rule.startsWith("enigm.heuristic.") ||
     finding.rule.startsWith("watchware.") ||

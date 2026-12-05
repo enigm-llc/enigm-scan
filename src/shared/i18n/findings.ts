@@ -42,6 +42,14 @@ const labels: Record<string, Record<Language, string>> = {
     it: "Indirizzo di spyware pubblicato anni fa",
     pt: "Endereço de spyware publicado há anos",
   },
+  mentioned_indicator: {
+    es: "Spyware mencionado en una app",
+    en: "Spyware named in an app",
+    fr: "Logiciel espion mentionné dans une application",
+    de: "Spyware in einer App erwähnt",
+    it: "Spyware citato in un’app",
+    pt: "Spyware mencionado numa app",
+  },
   visited_stalkerware_site: {
     es: "Web de un stalkerware visitada",
     en: "Stalkerware website visited",
@@ -506,6 +514,7 @@ const kindOf: Record<string, keyof typeof kinds> = {
   historical_indicator: "domain",
   preinstalled_appid_indicator: "app",
   visited_stalkerware_site: "domain",
+  mentioned_indicator: "domain",
   known_sha256_indicator: "file",
   known_processname_indicator: "process",
   known_email_indicator: "account",
