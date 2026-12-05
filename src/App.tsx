@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Github } from "lucide-react";
+import { GithubMark } from "./components/GithubMark";
 import { seo } from "./shared/i18n/seo";
 import { siteCopy } from "./shared/i18n/site";
 import { useI18N } from "./shared/i18n/i18n";
@@ -134,7 +134,7 @@ export default function App() {
             {t.docs}
           </a>
           <a className="icon-link" href={repo} aria-label="GitHub">
-            <Github size={19} />
+            <GithubMark size={19} />
           </a>
         </nav>
       </header>
