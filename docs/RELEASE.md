@@ -79,19 +79,29 @@ and replace the secrets.
 Packages live in a private Cloudflare R2 bucket; the download server only
 serves files listed in [releases/manifest.json](../releases/manifest.json).
 
-1. Add the four packages to `releases/manifest.json`, with their size,
-   SHA-256 and MD5 (the R2 ETag), under a key that includes the commit. Keys
-   are never reused for different bytes.
-2. Upload them with an R2 API token limited to the releases bucket (object
-   read and write), kept outside the repository:
+1. Run the **Publish installers** workflow with the ID of a successful
+   **Build desktop app** run on `main`. It runs in the `release-r2`
+   environment, which needs a maintainer's approval and holds R2's S3 keys
+   (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) for a token limited to the
+   releases bucket (object read and write).
+
+   The workflow writes the manifest for that build's four packages (size,
+   SHA-256 and MD5, the R2 ETag, under a key that includes the commit; keys
+   are never reused for different bytes) with `scripts/release-manifest.py`,
+   uploads them with `scripts/upload-installers.py` through R2's S3 API, with
+   each file's SHA-256 signed into the request so R2 refuses different bytes,
+   then downloads each one again and checks its SHA-256. It keeps the
+   manifest as the `release-manifest` artifact.
+
+   The same scripts work from a maintainer's computer, with the keys in the
+   environment or an R2 API token on standard input:
 
    ```sh
-   python scripts/upload-installers.py ARTIFACT_DIRECTORY < TOKEN_FILE
+   python scripts/release-manifest.py ARTIFACT_DIRECTORY COMMIT RUN > manifest.json
+   python scripts/upload-installers.py ARTIFACT_DIRECTORY manifest.json < TOKEN_FILE
    ```
 
-   The script uploads only files that match the manifest through R2's S3
-   API, with each file's SHA-256 signed into the request so R2 refuses
-   different bytes, then downloads each one again and checks its SHA-256.
+2. Review the manifest and copy it to `releases/manifest.json`.
 3. Push the manifest to `main`. Cloudflare Workers Builds deploys the website,
    which then offers the new packages.
 4. Download each package from scan.enigm.io and compare its SHA-256.

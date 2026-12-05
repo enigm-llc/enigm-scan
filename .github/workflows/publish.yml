@@ -1,0 +1,64 @@
+name: Publish installers
+# Uploads the packages of a finished desktop build to the private R2 bucket
+# and keeps the manifest that matches them. The download server only serves
+# them once that manifest is committed to main.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: ID of the successful "Build desktop app" run on main
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # R2's S3 keys for a token limited to the releases bucket; each run
+    # needs the owner's approval.
+    environment: release-r2
+    steps:
+      - name: Check the build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "Not a run ID"; exit 1; }
+          info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" \
+            --jq '[.path, .head_branch, .event, .conclusion, .head_sha] | @tsv')
+          IFS=$'\t' read -r path branch event conclusion sha <<< "$info"
+          [ "$path" = ".github/workflows/desktop.yml" ] || { echo "Not a desktop build"; exit 1; }
+          [ "$branch" = "main" ] && [ "$event" = "workflow_dispatch" ] || { echo "Not built from main"; exit 1; }
+          [ "$conclusion" = "success" ] || { echo "The build did not succeed"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.build.outputs.sha }}
+          persist-credentials: false
+      - name: Download the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'portable-candidate-*' --dir "$RUNNER_TEMP/packages"
+      - name: Write the manifest
+        env:
+          RUN: ${{ inputs.run }}
+          SHA: ${{ steps.build.outputs.sha }}
+        run: python3 scripts/release-manifest.py "$RUNNER_TEMP/packages" "$SHA" "$RUN" > "$RUNNER_TEMP/manifest.json"
+      - name: Upload to R2 and verify
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python3 scripts/upload-installers.py "$RUNNER_TEMP/packages" "$RUNNER_TEMP/manifest.json" < /dev/null
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-manifest
+          path: ${{ runner.temp }}/manifest.json
+          if-no-files-found: error
+          retention-days: 30

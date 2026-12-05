@@ -1,15 +1,19 @@
-"""Occasional release upload. Credentials stay local; never needed in GitHub.
+"""Release upload to the private R2 bucket.
 
-Usage: python scripts/upload-installers.py ARTIFACT_DIRECTORY < TOKEN_FILE
-The token is an R2 API token limited to the releases bucket (object read and
-write). It is read from standard input, so it never appears in the command.
-Uploads only files matching the reviewed manifest, then verifies remote SHA-256.
-Publish the matching manifest/site only after this command succeeds.
+Usage: python scripts/upload-installers.py ARTIFACT_DIRECTORY [MANIFEST]
+Credentials are R2's S3 keys for a token limited to the releases bucket
+(object read and write), in R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, as the
+Publish installers workflow passes them. Without them, an R2 API token is read
+from standard input, so it never appears in the command.
+Uploads only files matching the manifest (releases/manifest.json by default),
+then verifies remote SHA-256. Publish the matching manifest/site only after
+this command succeeds.
 """
 import datetime
 import hashlib
 import hmac
 import json
+import os
 import pathlib
 import re
 import sys
@@ -42,14 +46,26 @@ def token_id(token):
     return result['id']
 
 
+def credentials():
+    """R2's S3 access key and secret: given as such, or derived from an API
+    token (key = the token's ID, secret = the SHA-256 of its value)."""
+    key_id = os.environ.get('R2_ACCESS_KEY_ID', '').strip()
+    secret = os.environ.get('R2_SECRET_ACCESS_KEY', '').strip()
+    if key_id and secret:
+        return key_id, secret
+    token = sys.stdin.readline().strip()
+    if not token:
+        raise SystemExit(__doc__)
+    return token_id(token), hashlib.sha256(token.encode()).hexdigest()
+
+
 class Bucket:
     """Signed S3 requests to the R2 bucket (AWS Signature Version 4)."""
 
-    def __init__(self, account, key_id, token):
+    def __init__(self, account, key_id, secret):
         self.host = account + '.r2.cloudflarestorage.com'
         self.key_id = key_id
-        # R2's S3 secret access key is the SHA-256 of the token value.
-        self.secret = hashlib.sha256(token.encode()).hexdigest()
+        self.secret = secret
 
     def request(self, method, key, payload_sha256, body=None, length=None):
         path = '/' + BUCKET + '/' + urllib.parse.quote(key, safe='/-_.~')
@@ -79,15 +95,13 @@ class Bucket:
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         raise SystemExit(__doc__)
     source = pathlib.Path(sys.argv[1]).resolve(strict=True)
     if not source.is_dir():
         raise SystemExit(__doc__)
-    token = sys.stdin.readline().strip()
-    if not token:
-        raise SystemExit(__doc__)
-    manifest = json.loads((ROOT / 'releases/manifest.json').read_text())
+    manifest_path = pathlib.Path(sys.argv[2]) if len(sys.argv) == 3 else ROOT / 'releases/manifest.json'
+    manifest = json.loads(manifest_path.read_text())
     matches = []
     # Check the complete set before writing any object.
     for item in manifest['files']:
@@ -96,7 +110,7 @@ def main():
         if match is None:
             raise SystemExit('Missing or changed artifact: ' + item['filename'])
         matches.append((item, match))
-    bucket = Bucket(cloudflare_account(), token_id(token), token)
+    bucket = Bucket(cloudflare_account(), *credentials())
     for item, path in matches:
         # The signed SHA-256 makes R2 refuse a body that differs from the
         # manifest; a single PUT keeps the reviewed single-part ETag (MD5).
