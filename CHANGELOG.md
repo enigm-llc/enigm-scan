@@ -17,6 +17,8 @@ across the whole engine.
   library. iOS shares its libraries between processes and a process does not
   always list each one it runs; it was reported on a real iPhone on iOS 26.5
   in seven of Apple's services.
+- Windows: a finding in an iPhone backup names the app and file it was
+  found in, as on macOS and Linux, instead of the backup's coded file name.
 
 ## 1.1.3 — 1 December 2026
 

@@ -274,7 +274,7 @@ fn name_backup_files(manifest: &[ManifestEntry], report: &mut Report) {
         let Some((place, rest)) = finding.evidence.split_once(": ") else {
             continue;
         };
-        let mut parts = place.rsplit('/');
+        let mut parts = place.rsplit(['/', '\\']);
         let (Some(file), Some(folder)) = (parts.next(), parts.next()) else {
             continue;
         };
@@ -299,7 +299,7 @@ fn name_backup_files(manifest: &[ManifestEntry], report: &mut Report) {
         let named: Option<Vec<&String>> = places
             .iter()
             .map(|place| {
-                let file = place.rsplit('/').next()?;
+                let file = place.rsplit(['/', '\\']).next()?;
                 names.get(file)
             })
             .collect();
@@ -725,6 +725,37 @@ mod tests {
             .evidence
             .starts_with("AppDomain-com.example.browser/"));
         assert!(report.findings[2].evidence.starts_with("aa/"));
+    }
+
+    #[test]
+    fn windows_paths_name_backup_files_and_mentions_too() {
+        let manifest = vec![ManifestEntry {
+            file_id: Some("d739edd2a2a8cecb4d8339bc5026f17b3e038b96".into()),
+            domain: Some("AppDomain-com.openai.chat".into()),
+            relative_path: Some("Library/Application Support/chat.json".into()),
+            flags: Some(1),
+            modified: None,
+        }];
+        let place = "backup\\d7\\d739edd2a2a8cecb4d8339bc5026f17b3e038b96";
+        let mut report = Report::new("ios", 1);
+        let mut named = finding(
+            "mvt.x",
+            "known_domain_indicator",
+            "high",
+            "medium",
+            &format!("{place}: vendor.example — Vendor (stalkerware)"),
+            None,
+            "",
+            "",
+        );
+        named.id = "ioc.1".into();
+        report.findings.push(named);
+        report.places.insert("ioc.1".into(), vec![place.into()]);
+        name_backup_files(&manifest, &mut report);
+        assert!(report.findings[0]
+            .evidence
+            .starts_with("AppDomain-com.openai.chat/Library/Application Support/chat.json: "));
+        assert_eq!(report.findings[0].category, "mentioned_indicator");
     }
 
     fn programs() -> Programs {

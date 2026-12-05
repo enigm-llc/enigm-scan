@@ -238,6 +238,9 @@ else:
     with tempfile.TemporaryDirectory(prefix='enigm-appimage-') as staging:
         subprocess.run([str(source), '--appimage-extract'], cwd=staging, check=True, stdout=subprocess.DEVNULL)
         appdir = pathlib.Path(staging) / 'squashfs-root'
+        # The extracted root keeps the private mode of a temporary folder;
+        # appimagetool refuses an AppDir that other users cannot open.
+        appdir.chmod(0o755)
         catalogs = list(appdir.rglob('resources/engines/manifest.json'))
         if len(catalogs) != 1:
             raise SystemExit('Ambiguous engine resource directory in AppImage')
