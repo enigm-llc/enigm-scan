@@ -1,6 +1,6 @@
 /** GitHub's mark in Lucide's outline style (Lucide, ISC licence), drawn
  * here since Lucide no longer ships brand icons. */
-export function GithubMark({ size = 24 }: { size?: number }) {
+export function GithubMark({ size = 24 }: Readonly<{ size?: number }>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
