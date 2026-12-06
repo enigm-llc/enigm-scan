@@ -188,6 +188,80 @@ fn signing_block(file: &mut File, cd_offset: u64) -> Option<CertificateCollector
     Some(certificates)
 }
 
+/// What the v1 signature files of one APK may cost to read: how many, and
+/// their compressed and inflated bytes.
+#[derive(Default)]
+struct JarBudget {
+    entries: usize,
+    compressed: u64,
+    inflated: u64,
+}
+
+impl JarBudget {
+    /// Admits one signature file and returns the inflated bytes still
+    /// allowed, or `None` once a budget is reached.
+    fn admit(&mut self, method: u16, compressed: u64, uncompressed: u64) -> Option<u64> {
+        self.entries = self.entries.checked_add(1)?;
+        let next = self.compressed.checked_add(compressed)?;
+        let remaining = MAX_JAR_SIGNATURE_BYTES.checked_sub(self.inflated)?;
+        let claimed = if method == 0 {
+            compressed
+        } else {
+            uncompressed
+        };
+        if self.entries > MAX_JAR_SIGNATURE_ENTRIES
+            || next > MAX_JAR_SIGNATURE_BYTES
+            || claimed > remaining
+        {
+            return None;
+        }
+        self.compressed = next;
+        Some(remaining)
+    }
+
+    /// Counts what one file inflated to; false when it went past the budget.
+    fn inflated(&mut self, bytes: u64, remaining: u64) -> bool {
+        if bytes > remaining {
+            return false;
+        }
+        self.inflated += bytes;
+        true
+    }
+}
+
+/// `META-INF/*.RSA`, `.DSA` or `.EC`, directly in `META-INF`.
+fn signature_file(name: &[u8]) -> bool {
+    let name = String::from_utf8_lossy(name).to_ascii_uppercase();
+    name.starts_with("META-INF/")
+        && !name[9..].contains('/')
+        && [".RSA", ".DSA", ".EC"].iter().any(|e| name.ends_with(e))
+}
+
+/// The bytes of one stored or deflated signature file, inflated within
+/// `remaining`, or `None` if it cannot be read.
+fn jar_entry(
+    file: &mut File,
+    local: u64,
+    method: u16,
+    compressed: u64,
+    remaining: u64,
+) -> Option<Vec<u8>> {
+    let header = read_at(file, local, 30).ok()?;
+    if u32_at(&header, 0)? != LOCAL {
+        return None;
+    }
+    let skip = 30 + u64::from(u16_at(&header, 26)?) + u64::from(u16_at(&header, 28)?);
+    let data = read_at(file, local + skip, compressed).ok()?;
+    match method {
+        0 => Some(data),
+        _ => miniz_oxide::inflate::decompress_to_vec_with_limit(
+            &data,
+            usize::try_from(remaining.min(MAX_SIGNATURE_FILE)).ok()?,
+        )
+        .ok(),
+    }
+}
+
 /// Certificates of the v1 signature: `META-INF/*.RSA`, `.DSA` or `.EC`, a
 /// PKCS #7 SignedData structure, stored or deflated.
 fn jar_signature(
@@ -199,9 +273,7 @@ fn jar_signature(
     let cd = read_at(file, cd_offset, cd_size).ok()?;
     let mut at = 0;
     let mut entries = 0usize;
-    let mut signature_entries = 0usize;
-    let mut compressed_bytes = 0u64;
-    let mut inflated_bytes = 0u64;
+    let mut budget = JarBudget::default();
     let mut local_offsets = HashSet::new();
     let mut certificates = known.clone();
     while u32_at(&cd, at) == Some(CENTRAL) && !certificates.is_full() {
@@ -220,67 +292,27 @@ fn jar_signature(
         let local = u64::from(u32_at(&cd, at + 42)?);
         let name = cd.get(at + 46..at + 46 + name_len)?;
         at += 46 + name_len + extra_len + comment_len;
-        let name = String::from_utf8_lossy(name).to_ascii_uppercase();
-        let signature = name.starts_with("META-INF/")
-            && !name[9..].contains('/')
-            && [".RSA", ".DSA", ".EC"].iter().any(|e| name.ends_with(e));
-        if !signature {
+        if !signature_file(name)
+            || compressed > MAX_SIGNATURE_FILE
+            || uncompressed > MAX_SIGNATURE_FILE
+            || !matches!(method, 0 | 8)
+        {
             continue;
         }
-        if compressed > MAX_SIGNATURE_FILE || uncompressed > MAX_SIGNATURE_FILE {
-            continue;
-        }
-        if !matches!(method, 0 | 8) {
-            continue;
-        }
-        signature_entries = signature_entries.checked_add(1)?;
-        if signature_entries > MAX_JAR_SIGNATURE_ENTRIES {
+        let Some(remaining) = budget.admit(method, compressed, uncompressed) else {
             break;
-        }
-        let next_compressed = compressed_bytes.checked_add(compressed)?;
-        if next_compressed > MAX_JAR_SIGNATURE_BYTES {
-            break;
-        }
-        let remaining_inflated = MAX_JAR_SIGNATURE_BYTES.checked_sub(inflated_bytes)?;
-        let claimed_inflated = if method == 0 {
-            compressed
-        } else {
-            uncompressed
         };
-        if claimed_inflated > remaining_inflated {
-            break;
-        }
-        // An entry that cannot be read is skipped, never the ones before it.
-        let Ok(header) = read_at(file, local, 30) else {
-            continue;
-        };
-        if u32_at(&header, 0) != Some(LOCAL) {
-            continue;
-        }
-        // An entry pointing at data already read adds nothing.
+        // An entry that cannot be read, or that points at data already read,
+        // is skipped, never the ones before it.
         if !local_offsets.insert(local) {
             continue;
         }
-        let skip = 30 + u64::from(u16_at(&header, 26)?) + u64::from(u16_at(&header, 28)?);
-        let Ok(data) = read_at(file, local + skip, compressed) else {
+        let Some(pkcs7) = jar_entry(file, local, method, compressed, remaining) else {
             continue;
         };
-        compressed_bytes = next_compressed;
-        let pkcs7 = match method {
-            0 => data,
-            _ => match miniz_oxide::inflate::decompress_to_vec_with_limit(
-                &data,
-                usize::try_from(remaining_inflated.min(MAX_SIGNATURE_FILE)).ok()?,
-            ) {
-                Ok(inflated) => inflated,
-                Err(_) => continue,
-            },
-        };
-        let inflated = u64::try_from(pkcs7.len()).ok()?;
-        if inflated > remaining_inflated {
+        if !budget.inflated(pkcs7.len() as u64, remaining) {
             break;
         }
-        inflated_bytes = inflated_bytes.checked_add(inflated)?;
         if let Some(parsed) = pkcs7_certificates(&pkcs7, &certificates) {
             certificates = parsed;
         }
