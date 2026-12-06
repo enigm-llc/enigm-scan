@@ -22,7 +22,9 @@ with tempfile.TemporaryDirectory(prefix='enigm-python-') as folder:
 venv = pathlib.Path('.local-tools/macos-python').resolve()
 subprocess.run(['/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14', '-m', 'venv', str(venv)], check=True)
 python = str(venv / 'bin/python')
-subprocess.run([python, '-m', 'pip', 'install', 'certifi==2026.10.19'], check=True)
+certifi_lock = pathlib.Path(__file__).with_name('certifi.lock').resolve()
+subprocess.run([python, '-m', 'pip', 'install', '--require-hashes', '--no-deps',
+                '--only-binary=:all:', '-r', str(certifi_lock)], check=True)
 cert = subprocess.check_output([python, '-c', 'import certifi; print(certifi.where())'], text=True).strip()
 with open(os.environ['GITHUB_PATH'], 'a') as output: output.write(str(venv / 'bin') + '\n')
 with open(os.environ['GITHUB_ENV'], 'a') as output: output.write('SSL_CERT_FILE=' + cert + '\n')
