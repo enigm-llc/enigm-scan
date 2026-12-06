@@ -32,7 +32,9 @@ use time::{format_description::well_known::Rfc3339, OffsetDateTime, PrimitiveDat
 
 const MAX_JSON: u64 = 256 * 1024 * 1024;
 const MAX_RECORDS: usize = 500_000;
-const MAX_RETAINED_NODES: usize = 12_000_000;
+/// Values kept across all records: room for every record at its usual size,
+/// so the budget grows with the record limit.
+const MAX_RETAINED_NODES: usize = MAX_RECORDS * 32;
 const MAX_RECORD_NODES: usize = 20_000;
 const MAX_RECORD_STRING_BYTES: usize = 1024 * 1024;
 const MAX_REPORTS: usize = 3000;
