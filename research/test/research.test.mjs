@@ -286,3 +286,13 @@ describe("a run", () => {
     expect(status.found).toBe(1);
   });
 });
+
+describe("the published report's cache", () => {
+  it("uses one entry for the report, whatever query or fragment follows", async () => {
+    const { reportCacheKey } = await import("../src/http.mjs");
+    const plain = reportCacheKey("https://intel.example/latest.json");
+    expect(reportCacheKey("https://intel.example/latest.json?v=2")).toBe(plain);
+    expect(reportCacheKey("https://intel.example/latest.json#top")).toBe(plain);
+    expect(reportCacheKey(new URL("https://intel.example/latest.json?a=1&b=2"))).toBe(plain);
+  });
+});
