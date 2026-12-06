@@ -42,6 +42,9 @@ DISCOVERY_SECONDS = 12
 PROBE_SECONDS = 4
 # How long the phone may show "Trust This Computer?" before we give up.
 TRUST_SECONDS = 180
+# A full 2 TB iPhone takes about two days to back up over USB; the runtime
+# stops the adapter at 72 hours, this ends it just before.
+BACKUP_SECONDS = 72 * 60 * 60 - 30
 # Copies restarted when the phone dropped an unanswered passcode prompt.
 PASSCODE_RETRIES = 2
 PASSCODE_RETRY_PAUSE = 5
@@ -1121,7 +1124,7 @@ async def main(args):
         hold = len(args) == 5 and args[4] == "hold"
         await asyncio.wait_for(unless_parent_exits(
             acquire(args[1], work, args[2] == "encrypted", args[3] == "network", deep, hold), work),
-            4 * 60 * 60 - 30)
+            BACKUP_SECONDS)
     else:
         raise ValueError("invalid_operation")
 
