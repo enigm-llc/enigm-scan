@@ -114,6 +114,7 @@ jobs:
       - run: python -m pip install --require-hashes --no-deps -r scripts/engines/pymobiledevice3.lock
       - run: python scripts/engines/test_ios_entry.py
       - run: python scripts/engines/test_mvt_entry.py
+      - run: python scripts/engines/test_locks.py
       # The auditor gets its own environment, installed from hashes, so it
       # cannot change what the engines' tests ran with.
       - name: Python advisories
