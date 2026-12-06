@@ -32,6 +32,9 @@ use time::{format_description::well_known::Rfc3339, OffsetDateTime, PrimitiveDat
 
 const MAX_JSON: u64 = 256 * 1024 * 1024;
 const MAX_RECORDS: usize = 500_000;
+const MAX_RETAINED_NODES: usize = 12_000_000;
+const MAX_RECORD_NODES: usize = 20_000;
+const MAX_RECORD_STRING_BYTES: usize = 1024 * 1024;
 const MAX_REPORTS: usize = 3000;
 const BUILT_IN: &str = include_str!("ios_programs.txt");
 /// The file, in the diagnostics folder, of the programs this iPhone ran from
@@ -171,24 +174,20 @@ struct Attachment {
 
 fn read<T: for<'de> Deserialize<'de>>(dir: &Path, name: &str) -> Vec<T> {
     let path = dir.join(name);
-    let Ok(meta) = std::fs::symlink_metadata(&path) else {
-        return Vec::new();
-    };
-    if !meta.is_file() || meta.len() > MAX_JSON {
-        return Vec::new();
-    }
-    let Ok(bytes) = std::fs::read(&path) else {
-        return Vec::new();
-    };
     // Records that do not have the expected shape are skipped one by one.
-    let Ok(values) = serde_json::from_slice::<Vec<serde_json::Value>>(&bytes) else {
-        return Vec::new();
-    };
-    values
-        .into_iter()
-        .take(MAX_RECORDS)
-        .filter_map(|v| serde_json::from_value(v).ok())
-        .collect()
+    crate::bounded_json::read_array(
+        &path,
+        crate::bounded_json::Limits {
+            max_file_bytes: MAX_JSON,
+            max_records: MAX_RECORDS,
+            max_retained_nodes: MAX_RETAINED_NODES,
+            max_retained_string_bytes: MAX_JSON as usize,
+            max_record_nodes: MAX_RECORD_NODES,
+            max_record_string_bytes: MAX_RECORD_STRING_BYTES,
+        },
+        crate::bounded_json::InvalidRecord::Skip,
+    )
+    .unwrap_or_default()
 }
 /// MVT's dates (`2022-09-13 10:04:54.000000`, UTC) and RFC 3339 dates, in
 /// seconds since 1970.

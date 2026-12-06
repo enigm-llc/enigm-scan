@@ -11,13 +11,20 @@ use crate::{
     links::{self, Context},
     model::{bounded, Finding, Report},
 };
-use serde::Deserialize;
+use serde::{
+    de::{DeserializeSeed, IgnoredAny, MapAccess, SeqAccess, Visitor},
+    Deserialize, Deserializer,
+};
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, fmt, path::Path};
 
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 const MAX_RECORDS: usize = 200_000;
+const MAX_RETAINED_NODES: usize = 4_000_000;
+const MAX_RECORD_NODES: usize = 20_000;
+const MAX_RECORD_STRING_BYTES: usize = 1024 * 1024;
 const MAX_LINK_FINDINGS: usize = 30;
+const MAX_PROFILE_PAYLOADS: usize = 100;
 
 #[derive(Deserialize)]
 struct UrlRecord {
@@ -45,22 +52,249 @@ struct ManifestRecord {
 #[derive(Deserialize)]
 struct ProfileRecord {
     #[serde(default)]
-    plist: serde_json::Value,
+    plist: Option<ProfilePlist>,
     #[serde(default)]
     install_date: Option<String>,
+}
+#[derive(Deserialize)]
+struct ProfilePlist {
+    #[serde(
+        default,
+        rename = "PayloadDisplayName",
+        deserialize_with = "optional_string"
+    )]
+    display_name: Option<String>,
+    #[serde(
+        default,
+        rename = "PayloadIdentifier",
+        deserialize_with = "optional_string"
+    )]
+    identifier: Option<String>,
+    #[serde(
+        default,
+        rename = "PayloadOrganization",
+        deserialize_with = "optional_string"
+    )]
+    organisation: Option<String>,
+    #[serde(
+        default,
+        rename = "PayloadContent",
+        deserialize_with = "profile_payloads"
+    )]
+    contents: Vec<ProfilePayload>,
+}
+struct ProfilePayload {
+    kind: Option<String>,
+}
+
+fn optional_string<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    OptionalStringSeed.deserialize(deserializer)
+}
+
+struct OptionalStringSeed;
+impl<'de> DeserializeSeed<'de> for OptionalStringSeed {
+    type Value = Option<String>;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_any(OptionalStringVisitor)
+    }
+}
+
+struct OptionalStringVisitor;
+impl<'de> Visitor<'de> for OptionalStringVisitor {
+    type Value = Option<String>;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a string or an ignored value")
+    }
+
+    fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<Self::Value, E> {
+        Ok(Some(value.to_owned()))
+    }
+
+    fn visit_string<E: serde::de::Error>(self, value: String) -> Result<Self::Value, E> {
+        Ok(Some(value))
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self::Value, A::Error> {
+        while sequence.next_element::<IgnoredAny>()?.is_some() {}
+        Ok(None)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+        while map.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+        Ok(None)
+    }
+
+    fn visit_bool<E: serde::de::Error>(self, _value: bool) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+
+    fn visit_i64<E: serde::de::Error>(self, _value: i64) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+
+    fn visit_u64<E: serde::de::Error>(self, _value: u64) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+
+    fn visit_f64<E: serde::de::Error>(self, _value: f64) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+
+    fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+
+    fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+}
+
+struct ProfilePayloadSeed;
+impl<'de> DeserializeSeed<'de> for ProfilePayloadSeed {
+    type Value = ProfilePayload;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_any(ProfilePayloadVisitor)
+    }
+}
+
+struct ProfilePayloadVisitor;
+impl<'de> Visitor<'de> for ProfilePayloadVisitor {
+    type Value = ProfilePayload;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a configuration profile payload")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+        let mut kind = None;
+        while let Some(key) = map.next_key::<String>()? {
+            if key == "PayloadType" {
+                kind = map.next_value_seed(OptionalStringSeed)?;
+            } else {
+                map.next_value::<IgnoredAny>()?;
+            }
+        }
+        Ok(ProfilePayload { kind })
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self::Value, A::Error> {
+        while sequence.next_element::<IgnoredAny>()?.is_some() {}
+        Ok(ProfilePayload { kind: None })
+    }
+
+    fn visit_bool<E: serde::de::Error>(self, _value: bool) -> Result<Self::Value, E> {
+        Ok(ProfilePayload { kind: None })
+    }
+
+    fn visit_i64<E: serde::de::Error>(self, _value: i64) -> Result<Self::Value, E> {
+        Ok(ProfilePayload { kind: None })
+    }
+
+    fn visit_u64<E: serde::de::Error>(self, _value: u64) -> Result<Self::Value, E> {
+        Ok(ProfilePayload { kind: None })
+    }
+
+    fn visit_f64<E: serde::de::Error>(self, _value: f64) -> Result<Self::Value, E> {
+        Ok(ProfilePayload { kind: None })
+    }
+
+    fn visit_str<E: serde::de::Error>(self, _value: &str) -> Result<Self::Value, E> {
+        Ok(ProfilePayload { kind: None })
+    }
+
+    fn visit_string<E: serde::de::Error>(self, _value: String) -> Result<Self::Value, E> {
+        Ok(ProfilePayload { kind: None })
+    }
+
+    fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+        Ok(ProfilePayload { kind: None })
+    }
+
+    fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+        Ok(ProfilePayload { kind: None })
+    }
+}
+
+fn profile_payloads<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<ProfilePayload>, D::Error> {
+    struct PayloadVisitor;
+    impl<'de> Visitor<'de> for PayloadVisitor {
+        type Value = Vec<ProfilePayload>;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("an array of configuration profile payloads")
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self::Value, A::Error> {
+            let mut payloads = Vec::new();
+            for _ in 0..MAX_PROFILE_PAYLOADS {
+                let Some(payload) = sequence.next_element_seed(ProfilePayloadSeed)? else {
+                    return Ok(payloads);
+                };
+                payloads.push(payload);
+            }
+            while sequence.next_element::<IgnoredAny>()?.is_some() {}
+            Ok(payloads)
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            while map.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+            Ok(Vec::new())
+        }
+
+        fn visit_bool<E: serde::de::Error>(self, _value: bool) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+
+        fn visit_i64<E: serde::de::Error>(self, _value: i64) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+
+        fn visit_u64<E: serde::de::Error>(self, _value: u64) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+
+        fn visit_f64<E: serde::de::Error>(self, _value: f64) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+
+        fn visit_str<E: serde::de::Error>(self, _value: &str) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+
+        fn visit_string<E: serde::de::Error>(self, _value: String) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+
+        fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+
+        fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+    }
+    deserializer.deserialize_any(PayloadVisitor)
 }
 
 fn read<T: for<'de> Deserialize<'de>>(dir: &Path, name: &str) -> Option<Vec<T>> {
     let path = dir.join(name);
-    let meta = std::fs::symlink_metadata(&path).ok()?;
-    if !meta.is_file() || meta.len() > MAX_FILE {
-        return None;
-    }
-    let bytes = std::fs::read(&path).ok()?;
-    serde_json::from_slice::<Vec<T>>(&bytes).ok().map(|mut v| {
-        v.truncate(MAX_RECORDS);
-        v
-    })
+    crate::bounded_json::read_array(
+        &path,
+        crate::bounded_json::Limits {
+            max_file_bytes: MAX_FILE,
+            max_records: MAX_RECORDS,
+            max_retained_nodes: MAX_RETAINED_NODES,
+            max_retained_string_bytes: MAX_FILE as usize,
+            max_record_nodes: MAX_RECORD_NODES,
+            max_record_string_bytes: MAX_RECORD_STRING_BYTES,
+        },
+        crate::bounded_json::InvalidRecord::Reject,
+    )
 }
 /// Names of the files in the iPhone backup (MVT's `manifest.json`) compared
 /// with the file names published for spyware. Paths are matched by MVT; a
@@ -334,23 +568,13 @@ const RISKY_PAYLOADS: &[(&str, &str, bool)] = &[
     ),
 ];
 fn profile(record: &ProfileRecord) -> Option<(String, &'static str)> {
-    let plist = &record.plist;
-    let text = |v: &serde_json::Value, key: &str| {
-        v.get(key)
-            .and_then(|x| x.as_str())
-            .map(|s| bounded(s, 120))
-            .filter(|s| !s.is_empty())
-    };
+    let plist = record.plist.as_ref()?;
+    let text = |value: Option<&str>| value.map(|s| bounded(s, 120)).filter(|s| !s.is_empty());
     let mut powers: Vec<&str> = Vec::new();
     let mut certificate = false;
     let mut interception = false;
-    let contents = plist
-        .get("PayloadContent")
-        .and_then(|c| c.as_array())
-        .cloned()
-        .unwrap_or_default();
-    for payload in contents.iter().take(100) {
-        let Some(kind) = payload.get("PayloadType").and_then(|t| t.as_str()) else {
+    for payload in &plist.contents {
+        let Some(kind) = payload.kind.as_deref() else {
             continue;
         };
         if let Some((_, power, is_cert)) = RISKY_PAYLOADS.iter().find(|(t, _, _)| *t == kind) {
@@ -364,9 +588,9 @@ fn profile(record: &ProfileRecord) -> Option<(String, &'static str)> {
     if powers.is_empty() {
         return None;
     }
-    let name = text(plist, "PayloadDisplayName").unwrap_or_else(|| "unnamed profile".into());
-    let identifier = text(plist, "PayloadIdentifier").unwrap_or_default();
-    let organisation = text(plist, "PayloadOrganization")
+    let name = text(plist.display_name.as_deref()).unwrap_or_else(|| "unnamed profile".into());
+    let identifier = text(plist.identifier.as_deref()).unwrap_or_default();
+    let organisation = text(plist.organisation.as_deref())
         .map(|o| format!(" from {o}"))
         .unwrap_or_default();
     let installed = record

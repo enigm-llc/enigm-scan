@@ -152,6 +152,7 @@ pub mod android_integrity;
 pub mod android_processes;
 pub mod apk;
 pub mod behavior;
+mod bounded_json;
 pub mod extractions;
 pub mod infrastructure;
 pub mod ios_backup;
