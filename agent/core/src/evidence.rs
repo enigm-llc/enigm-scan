@@ -25,6 +25,18 @@ pub const COPY_LIMITS: Limits = Limits {
     entries: 1_000_000,
     duration: Duration::from_secs(2 * 3600),
 };
+/// Safety bounds for metadata work over adapter-created evidence. Unlike a
+/// copied snapshot, reaching any bound rejects and removes the private tree.
+struct SanitizeLimits {
+    entries: usize,
+    depth: usize,
+    duration: Duration,
+}
+const SANITIZE_LIMITS: SanitizeLimits = SanitizeLimits {
+    entries: COPY_LIMITS.entries,
+    depth: 40,
+    duration: COPY_LIMITS.duration,
+};
 /// The destination must be a new directory in the agent's private workspace.
 /// No symlinks, special files, arbitrary archive extraction or source writes.
 pub fn snapshot(
@@ -158,32 +170,66 @@ pub fn snapshot_within(
 /// content is still untrusted: remove anything that is not a regular file or
 /// directory, so parsers never follow links or open special files.
 pub fn sanitize_in_place(root: &Path, cancel: &AtomicBool) -> Result<Snapshot, String> {
+    sanitize_within(root, cancel, &SANITIZE_LIMITS)
+}
+fn sanitize_within(
+    root: &Path,
+    cancel: &AtomicBool,
+    limits: &SanitizeLimits,
+) -> Result<Snapshot, String> {
     let meta = fs::symlink_metadata(root).map_err(|_| "evidence_unavailable")?;
     if !meta.is_dir() {
         return Err("evidence_not_directory".into());
     }
-    let mut result = Snapshot {
-        files: 0,
-        skipped: 0,
-        truncated: false,
-    };
-    for entry in walkdir::WalkDir::new(root).follow_links(false) {
-        if cancel.load(Ordering::SeqCst) {
-            return Err("cancelled".into());
+    let outcome = (|| -> Result<Option<Snapshot>, String> {
+        let started = Instant::now();
+        let mut entries = walkdir::WalkDir::new(root)
+            .follow_links(false)
+            .max_depth(limits.depth.saturating_add(1))
+            .into_iter();
+        let mut visited = 0usize;
+        let mut result = Snapshot {
+            files: 0,
+            skipped: 0,
+            truncated: false,
+        };
+        loop {
+            if cancel.load(Ordering::SeqCst) {
+                return Err("cancelled".into());
+            }
+            if visited >= limits.entries || started.elapsed() >= limits.duration {
+                return Ok(None);
+            }
+            let Some(entry) = entries.next() else {
+                return Ok(Some(result));
+            };
+            if started.elapsed() >= limits.duration {
+                return Ok(None);
+            }
+            visited += 1;
+            let entry = entry.map_err(|_| "evidence_unavailable")?;
+            if entry.depth() > limits.depth {
+                return Ok(None);
+            }
+            let kind = entry.file_type();
+            if kind.is_dir() {
+                continue;
+            }
+            if kind.is_file() {
+                result.files += 1;
+                continue;
+            }
+            fs::remove_file(entry.path()).map_err(|_| "evidence_sanitize_failed")?;
+            result.skipped += 1;
         }
-        let entry = entry.map_err(|_| "evidence_unavailable")?;
-        let kind = entry.file_type();
-        if kind.is_dir() {
-            continue;
-        }
-        if kind.is_file() {
-            result.files += 1;
-            continue;
-        }
-        fs::remove_file(entry.path()).map_err(|_| "evidence_sanitize_failed")?;
-        result.skipped += 1;
+    })()?;
+    if let Some(result) = outcome {
+        return Ok(result);
     }
-    Ok(result)
+    // A bounded walk cannot prove that unvisited content is parser-safe.
+    // Remove the whole private tree instead of analyzing a partial result.
+    fs::remove_dir_all(root).map_err(|_| "evidence_sanitize_failed")?;
+    Err("evidence_safety_limit".into())
 }
 /// Number of files inside a zip archive (an Android bugreport), read from its
 /// end-of-central-directory record without extracting anything. The scan
