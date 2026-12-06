@@ -17,8 +17,10 @@ const DURATION_LIMIT: Duration = Duration::from_secs(3600);
 /// above the threshold needed to recognize an indicator list while bounding
 /// the result a worker can hold.
 const FILE_MATCH_LIMIT: usize = 512;
-/// Distinct rule, artifact and value observations retained by one matcher.
-const MATCH_LIMIT: usize = 10_000;
+/// Distinct rule, artifact and value observations retained by one matcher:
+/// room for an address seen in many of the millions of files of a full
+/// 2 TB phone, at a few hundred megabytes at most.
+const MATCH_LIMIT: usize = 1_000_000;
 /// Different known addresses in one file from which it is taken as a list
 /// of them (a block list) rather than traces of their use.
 const LIST_HITS: usize = 10;
