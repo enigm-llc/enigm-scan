@@ -9,6 +9,7 @@
 //! still matches after the app rotated to a new key.
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashSet,
     fs::File,
     io::{Read, Seek, SeekFrom},
     path::Path,
@@ -21,6 +22,11 @@ const MAX_CENTRAL_DIRECTORY: u64 = 32 * 1024 * 1024;
 const MAX_SIGNATURE_FILE: u64 = 1024 * 1024;
 const MAX_CERTIFICATES: usize = 32;
 const MAX_CERTIFICATE_BYTES: usize = 64 * 1024;
+// APKs use the ZIP32 entry count; only a bounded number of candidate
+// signatures and their compressed and inflated bytes are processed.
+const MAX_CENTRAL_DIRECTORY_ENTRIES: usize = u16::MAX as usize;
+const MAX_JAR_SIGNATURE_ENTRIES: usize = MAX_CERTIFICATES * 8;
+const MAX_JAR_SIGNATURE_BYTES: u64 = MAX_SIGNATURE_FILE * MAX_CERTIFICATES as u64;
 
 const EOCD: u32 = 0x0605_4b50;
 const CENTRAL: u32 = 0x0201_4b50;
@@ -36,6 +42,30 @@ pub struct Certificate {
     pub sha1: String,
 }
 
+#[derive(Clone, Default)]
+struct CertificateCollector {
+    certificates: Vec<Certificate>,
+}
+
+impl CertificateCollector {
+    fn add(&mut self, der: &[u8]) {
+        if self.is_full() {
+            return;
+        }
+        let certificate = Certificate {
+            sha256: crate::hex(&Sha256::digest(der)),
+            sha1: sha1_hex(der),
+        };
+        if !self.certificates.contains(&certificate) {
+            self.certificates.push(certificate);
+        }
+    }
+
+    fn is_full(&self) -> bool {
+        self.certificates.len() >= MAX_CERTIFICATES
+    }
+}
+
 /// The distinct signing certificates of the APK at `path`, or why none could
 /// be read (`apk_too_large`, `apk_invalid`, `apk_unsigned`).
 pub fn signing_certificates(path: &Path) -> Result<Vec<Certificate>, String> {
@@ -45,22 +75,16 @@ pub fn signing_certificates(path: &Path) -> Result<Vec<Certificate>, String> {
         return Err("apk_too_large".into());
     }
     let (cd_offset, cd_size) = central_directory(&mut file, size)?;
-    let mut ders = signing_block(&mut file, cd_offset).unwrap_or_default();
-    ders.extend(jar_signature(&mut file, cd_offset, cd_size).unwrap_or_default());
-    let mut out: Vec<Certificate> = Vec::new();
-    for der in ders.iter().take(MAX_CERTIFICATES) {
-        let cert = Certificate {
-            sha256: crate::hex(&Sha256::digest(der)),
-            sha1: sha1_hex(der),
-        };
-        if !out.contains(&cert) {
-            out.push(cert);
+    let mut certificates = signing_block(&mut file, cd_offset).unwrap_or_default();
+    if !certificates.is_full() {
+        if let Some(with_jar) = jar_signature(&mut file, cd_offset, cd_size, &certificates) {
+            certificates = with_jar;
         }
     }
-    if out.is_empty() {
+    if certificates.certificates.is_empty() {
         return Err("apk_unsigned".into());
     }
-    Ok(out)
+    Ok(certificates.certificates)
 }
 
 fn read_at(file: &mut File, offset: u64, len: u64) -> Result<Vec<u8>, String> {
@@ -118,7 +142,7 @@ fn prefixed(data: &[u8]) -> Option<&[u8]> {
 }
 
 /// Certificates of the v2, v3 and v3.1 signers.
-fn signing_block(file: &mut File, cd_offset: u64) -> Option<Vec<Vec<u8>>> {
+fn signing_block(file: &mut File, cd_offset: u64) -> Option<CertificateCollector> {
     if cd_offset < 32 {
         return None;
     }
@@ -136,7 +160,7 @@ fn signing_block(file: &mut File, cd_offset: u64) -> Option<Vec<Vec<u8>>> {
         return None;
     }
     let pairs = block.get(8..block.len() - 24)?;
-    let mut ders = Vec::new();
+    let mut certificates = CertificateCollector::default();
     let mut at = 0;
     while at + 12 <= pairs.len() {
         let len = usize::try_from(u64_at(pairs, at)?).ok()?;
@@ -153,21 +177,40 @@ fn signing_block(file: &mut File, cd_offset: u64) -> Option<Vec<Vec<u8>>> {
             let rest = signed.get(4 + digests_len..)?;
             for cert in items(prefixed(rest)?)? {
                 if cert.len() <= MAX_CERTIFICATE_BYTES {
-                    ders.push(cert.to_vec());
+                    certificates.add(cert);
+                    if certificates.is_full() {
+                        return Some(certificates);
+                    }
                 }
             }
         }
     }
-    Some(ders)
+    Some(certificates)
 }
 
 /// Certificates of the v1 signature: `META-INF/*.RSA`, `.DSA` or `.EC`, a
 /// PKCS #7 SignedData structure, stored or deflated.
-fn jar_signature(file: &mut File, cd_offset: u64, cd_size: u64) -> Option<Vec<Vec<u8>>> {
+fn jar_signature(
+    file: &mut File,
+    cd_offset: u64,
+    cd_size: u64,
+    known: &CertificateCollector,
+) -> Option<CertificateCollector> {
     let cd = read_at(file, cd_offset, cd_size).ok()?;
     let mut at = 0;
-    let mut ders = Vec::new();
-    while u32_at(&cd, at) == Some(CENTRAL) {
+    let mut entries = 0usize;
+    let mut signature_entries = 0usize;
+    let mut compressed_bytes = 0u64;
+    let mut inflated_bytes = 0u64;
+    let mut local_offsets = HashSet::new();
+    let mut certificates = known.clone();
+    while u32_at(&cd, at) == Some(CENTRAL) && !certificates.is_full() {
+        entries = entries.checked_add(1)?;
+        // Past a budget, keep the certificates already read: a signer is
+        // never dropped because the archive is padded with more entries.
+        if entries > MAX_CENTRAL_DIRECTORY_ENTRIES {
+            break;
+        }
         let method = u16_at(&cd, at + 10)?;
         let compressed = u64::from(u32_at(&cd, at + 20)?);
         let uncompressed = u64::from(u32_at(&cd, at + 24)?);
@@ -181,27 +224,68 @@ fn jar_signature(file: &mut File, cd_offset: u64, cd_size: u64) -> Option<Vec<Ve
         let signature = name.starts_with("META-INF/")
             && !name[9..].contains('/')
             && [".RSA", ".DSA", ".EC"].iter().any(|e| name.ends_with(e));
-        if !signature || compressed > MAX_SIGNATURE_FILE || uncompressed > MAX_SIGNATURE_FILE {
+        if !signature {
             continue;
         }
-        let header = read_at(file, local, 30).ok()?;
-        if u32_at(&header, 0)? != LOCAL {
+        if compressed > MAX_SIGNATURE_FILE || uncompressed > MAX_SIGNATURE_FILE {
+            continue;
+        }
+        if !matches!(method, 0 | 8) {
+            continue;
+        }
+        signature_entries = signature_entries.checked_add(1)?;
+        if signature_entries > MAX_JAR_SIGNATURE_ENTRIES {
+            break;
+        }
+        let next_compressed = compressed_bytes.checked_add(compressed)?;
+        if next_compressed > MAX_JAR_SIGNATURE_BYTES {
+            break;
+        }
+        let remaining_inflated = MAX_JAR_SIGNATURE_BYTES.checked_sub(inflated_bytes)?;
+        let claimed_inflated = if method == 0 {
+            compressed
+        } else {
+            uncompressed
+        };
+        if claimed_inflated > remaining_inflated {
+            break;
+        }
+        // An entry that cannot be read is skipped, never the ones before it.
+        let Ok(header) = read_at(file, local, 30) else {
+            continue;
+        };
+        if u32_at(&header, 0) != Some(LOCAL) {
+            continue;
+        }
+        // An entry pointing at data already read adds nothing.
+        if !local_offsets.insert(local) {
             continue;
         }
         let skip = 30 + u64::from(u16_at(&header, 26)?) + u64::from(u16_at(&header, 28)?);
-        let data = read_at(file, local + skip, compressed).ok()?;
+        let Ok(data) = read_at(file, local + skip, compressed) else {
+            continue;
+        };
+        compressed_bytes = next_compressed;
         let pkcs7 = match method {
             0 => data,
-            8 => miniz_oxide::inflate::decompress_to_vec_with_limit(
+            _ => match miniz_oxide::inflate::decompress_to_vec_with_limit(
                 &data,
-                MAX_SIGNATURE_FILE as usize,
-            )
-            .ok()?,
-            _ => continue,
+                usize::try_from(remaining_inflated.min(MAX_SIGNATURE_FILE)).ok()?,
+            ) {
+                Ok(inflated) => inflated,
+                Err(_) => continue,
+            },
         };
-        ders.extend(pkcs7_certificates(&pkcs7).unwrap_or_default());
+        let inflated = u64::try_from(pkcs7.len()).ok()?;
+        if inflated > remaining_inflated {
+            break;
+        }
+        inflated_bytes = inflated_bytes.checked_add(inflated)?;
+        if let Some(parsed) = pkcs7_certificates(&pkcs7, &certificates) {
+            certificates = parsed;
+        }
     }
-    Some(ders)
+    Some(certificates)
 }
 
 /// The first `head` bytes of each file in a ZIP archive, stored or
@@ -315,7 +399,7 @@ fn der(b: &[u8]) -> Option<Element<'_>> {
 
 /// ContentInfo { signedData, [0] SignedData { version, digestAlgorithms,
 /// encapContentInfo, [0] IMPLICIT certificates, ... } }.
-fn pkcs7_certificates(b: &[u8]) -> Option<Vec<Vec<u8>>> {
+fn pkcs7_certificates(b: &[u8], known: &CertificateCollector) -> Option<CertificateCollector> {
     let (0x30, content_info, _, _) = der(b)? else {
         return None;
     };
@@ -335,15 +419,15 @@ fn pkcs7_certificates(b: &[u8]) -> Option<Vec<Vec<u8>>> {
     let (0xa0, mut certs, _, _) = der(rest)? else {
         return None;
     };
-    let mut out = Vec::new();
-    while !certs.is_empty() && out.len() < MAX_CERTIFICATES {
+    let mut certificates = known.clone();
+    while !certs.is_empty() && !certificates.is_full() {
         let (tag, _, whole, next) = der(certs)?;
         if tag == 0x30 && whole.len() <= MAX_CERTIFICATE_BYTES {
-            out.push(whole.to_vec());
+            certificates.add(whole);
         }
         certs = next;
     }
-    Some(out)
+    Some(certificates)
 }
 
 /// A certificate's SHA-1: how stalkerware indicators (Echap's among them)
