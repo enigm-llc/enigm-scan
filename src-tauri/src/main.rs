@@ -1210,17 +1210,24 @@ fn export_name(name: Option<&str>, format: &str) -> String {
     .map(str::to_string)
     .unwrap_or_else(|| format!("enigm-scan-report.{format}"))
 }
-/// An address the system browser may open: https only, with a host, no
-/// credentials, bounded length. Report sources and help pages qualify;
-/// anything else (files, scripts, the app's own pages) does not.
+/// An address the system browser may open: https on Enigm's own sites or
+/// this app's repository, with no credentials or port and a bounded length.
+/// Anything else (other sites, files, scripts, the app's own pages) is not
+/// opened, whatever the page asks.
 fn external_link(url: &str) -> Option<tauri::Url> {
     let parsed = tauri::Url::parse(url).ok()?;
+    let host = parsed.host_str()?;
+    let enigm = host == "enigm.io" || host.ends_with(".enigm.io");
+    let repository = host == "github.com"
+        && (parsed.path() == "/enigm-llc/enigm-scan"
+            || parsed.path().starts_with("/enigm-llc/enigm-scan/"));
     (url.len() <= 2048
         && parsed.scheme() == "https"
-        && parsed.host_str().is_some_and(|host| !host.is_empty())
+        && parsed.port().is_none()
         && parsed.username().is_empty()
-        && parsed.password().is_none())
-    .then_some(parsed)
+        && parsed.password().is_none()
+        && (enigm || repository))
+        .then_some(parsed)
 }
 /// Opens a link in the system browser. Links never open inside the app
 /// window, which only shows the app itself.
@@ -1679,6 +1686,32 @@ fn main() {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_app_opens_its_own_links_in_the_browser() {
+        for url in [
+            "https://enigm.io",
+            "https://enigm.io/es/legal",
+            "https://scan.enigm.io/download",
+            "https://scan.enigm.io/how-it-works",
+            "https://docs.enigm.io",
+            "https://github.com/enigm-llc/enigm-scan",
+            "https://github.com/enigm-llc/enigm-scan/releases/tag/v1.1.4",
+        ] {
+            assert!(super::external_link(url).is_some(), "{url}");
+        }
+        for url in [
+            "http://enigm.io",
+            "https://enigm.io.example.com",
+            "https://example.com",
+            "https://github.com/enigm-llc/enigm-scanner",
+            "https://user@enigm.io",
+            "https://enigm.io:8443",
+            "file:///etc/hosts",
+        ] {
+            assert!(super::external_link(url).is_none(), "{url}");
+        }
+    }
+
     use super::*;
     #[test]
     fn reads_only_a_consistent_count_of_mvt_modules() {
@@ -1774,11 +1807,13 @@ mod tests {
     fn only_plain_https_links_leave_the_app() {
         for allowed in [
             "https://scan.enigm.io/how-it-works",
-            "https://github.com/AssoEchap/stalkerware-indicators",
+            "https://github.com/enigm-llc/enigm-scan",
         ] {
             assert!(external_link(allowed).is_some(), "{allowed}");
         }
         for denied in [
+            // Sources of findings are shown as text, never opened by the app.
+            "https://github.com/AssoEchap/stalkerware-indicators",
             "http://example.com",
             "file:///etc/passwd",
             "javascript:alert(1)",
@@ -1789,7 +1824,7 @@ mod tests {
         ] {
             assert!(external_link(denied).is_none(), "{denied}");
         }
-        assert!(external_link(&format!("https://e.io/{}", "a".repeat(2100))).is_none());
+        assert!(external_link(&format!("https://enigm.io/{}", "a".repeat(2100))).is_none());
     }
     #[test]
     fn each_packaging_keeps_resources_in_its_own_place() {
