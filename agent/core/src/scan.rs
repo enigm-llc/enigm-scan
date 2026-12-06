@@ -11,8 +11,11 @@ use std::{
     time::{Duration, Instant},
 };
 const TEXT_LIMIT: usize = 2 * 1024 * 1024;
-const ENTRY_LIMIT: usize = 1_000_000;
-const DURATION_LIMIT: Duration = Duration::from_secs(3600);
+// Sized for a full 2 TB phone: about 6 million files in a backup (the
+// files per gigabyte of real iPhones), with room to spare, and the hours
+// that hashing 2 TB takes on a slow disk.
+const ENTRY_LIMIT: usize = 10_000_000;
+const DURATION_LIMIT: Duration = Duration::from_secs(24 * 3600);
 /// Distinct normalized text indicators retained from one file. This is well
 /// above the threshold needed to recognize an indicator list while bounding
 /// the result a worker can hold.
@@ -550,7 +553,7 @@ pub fn scan_directory(
     progress(report.artifacts_analyzed, files.len() as u64);
     report.check("local_indicators","completed",&format!("{} files read; {} bytes examined; {} inaccessible, special or limit-reached entries omitted.",report.artifacts_analyzed,total,skipped));
     if skipped > 0 {
-        report.check("artifact_coverage","skipped","Some artifacts were not analyzed. Hashes stream without a file-size or total-volume cap. Text tokenization: 2 MiB per file; entry limit: 1000000; depth: 40; duration: 60 minutes.")
+        report.check("artifact_coverage","skipped","Some artifacts were not analyzed. Hashes stream without a file-size or total-volume cap. Text tokenization: 2 MiB per file; entry limit: 10000000; depth: 40; duration: 24 hours.")
     }
     report.limitations.push("Binary artifact interpretation requires MVT or a compatible parser. Generic text matching does not interpret encrypted backups, SQLite records, protobuf or compressed archives.".into());
     if matches.truncated {
