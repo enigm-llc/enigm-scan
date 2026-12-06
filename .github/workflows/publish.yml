@@ -46,19 +46,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run }}
         run: gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'portable-candidate-*' --dir "$RUNNER_TEMP/packages"
+      # Written over the checkout's copy, which the upload script reads.
       - name: Write the manifest
         env:
           RUN: ${{ inputs.run }}
           SHA: ${{ steps.build.outputs.sha }}
-        run: python3 scripts/release-manifest.py "$RUNNER_TEMP/packages" "$SHA" "$RUN" > "$RUNNER_TEMP/manifest.json"
+        run: |
+          python3 scripts/release-manifest.py "$RUNNER_TEMP/packages" "$SHA" "$RUN" > "$RUNNER_TEMP/manifest.json"
+          mv "$RUNNER_TEMP/manifest.json" releases/manifest.json
       - name: Upload to R2 and verify
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: python3 scripts/upload-installers.py "$RUNNER_TEMP/packages" "$RUNNER_TEMP/manifest.json" < /dev/null
+        run: python3 scripts/upload-installers.py "$RUNNER_TEMP/packages" < /dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-manifest
-          path: ${{ runner.temp }}/manifest.json
+          path: releases/manifest.json
           if-no-files-found: error
           retention-days: 30

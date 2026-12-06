@@ -1,12 +1,12 @@
 """Release upload to the private R2 bucket.
 
-Usage: python scripts/upload-installers.py ARTIFACT_DIRECTORY [MANIFEST]
+Usage: python scripts/upload-installers.py ARTIFACT_DIRECTORY
 Credentials are R2's S3 keys for a token limited to the releases bucket
 (object read and write), in R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, as the
 Publish installers workflow passes them. Without them, an R2 API token is read
 from standard input, so it never appears in the command.
-Uploads only files matching the manifest (releases/manifest.json by default),
-then verifies remote SHA-256. Publish the matching manifest/site only after
+Uploads only files matching releases/manifest.json, then verifies remote
+SHA-256. Publish the matching manifest/site only after
 this command succeeds.
 """
 import datetime
@@ -95,13 +95,12 @@ class Bucket:
 
 
 def main():
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     source = pathlib.Path(sys.argv[1]).resolve(strict=True)
     if not source.is_dir():
         raise SystemExit(__doc__)
-    manifest_path = pathlib.Path(sys.argv[2]) if len(sys.argv) == 3 else ROOT / 'releases/manifest.json'
-    manifest = json.loads(manifest_path.read_text())
+    manifest = json.loads((ROOT / 'releases/manifest.json').read_text())
     matches = []
     # Check the complete set before writing any object.
     for item in manifest['files']:

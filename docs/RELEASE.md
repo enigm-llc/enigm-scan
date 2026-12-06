@@ -97,8 +97,8 @@ serves files listed in [releases/manifest.json](../releases/manifest.json).
    environment or an R2 API token on standard input:
 
    ```sh
-   python scripts/release-manifest.py ARTIFACT_DIRECTORY COMMIT RUN > manifest.json
-   python scripts/upload-installers.py ARTIFACT_DIRECTORY manifest.json < TOKEN_FILE
+   python scripts/release-manifest.py ARTIFACT_DIRECTORY COMMIT RUN > releases/manifest.json
+   python scripts/upload-installers.py ARTIFACT_DIRECTORY < TOKEN_FILE
    ```
 
 2. Review the manifest and copy it to `releases/manifest.json`.
