@@ -3,6 +3,7 @@ type DeviceErrorCopy = {
   failed: string;
   consent: string;
   permission: string;
+  adbBusy: string;
   ios: string;
   android: string;
 };
@@ -14,6 +15,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Marca la casilla para confirmar que el móvil es tuyo o tienes permiso, y búscalo de nuevo.",
     permission:
       "Sin permiso USB para abrir el móvil: instala las reglas udev de Android y reconecta el cable.",
+    adbBusy:
+      "Otro programa (adb) usa el Android: ciérralo o ejecuta «adb kill-server» y reintenta.",
     ios: "Reintentar con iPhone",
     android: "Reintentar con Android",
   },
@@ -24,6 +27,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Tick the box to confirm the phone is yours or you have permission, then search again.",
     permission:
       "No USB permission to open the phone: install Android’s udev rules and replug the cable.",
+    adbBusy:
+      "Another program (adb) is using the Android: quit it or run “adb kill-server” and retry.",
     ios: "Retry with iPhone",
     android: "Retry with Android",
   },
@@ -34,6 +39,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Cochez la case : le téléphone est à vous ou vous avez l’autorisation. Puis relancez.",
     permission:
       "Pas d’autorisation USB : installez les règles udev d’Android et rebranchez le câble.",
+    adbBusy:
+      "Un autre programme (adb) utilise l’Android : fermez-le ou lancez « adb kill-server ».",
     ios: "Réessayer avec iPhone",
     android: "Réessayer avec Android",
   },
@@ -44,6 +51,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Bestätigen Sie mit dem Kästchen, dass Sie das Smartphone prüfen dürfen, und suchen Sie erneut.",
     permission:
       "Keine USB-Berechtigung: Installieren Sie die udev-Regeln für Android und stecken Sie neu ein.",
+    adbBusy:
+      "Ein anderes Programm (adb) nutzt das Android: beenden oder „adb kill-server“ ausführen.",
     ios: "Mit iPhone erneut versuchen",
     android: "Mit Android erneut versuchen",
   },
@@ -54,6 +63,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Seleziona la casella per confermare che il telefono è tuo o hai il permesso, poi cercalo.",
     permission:
       "Nessun permesso USB: installa le regole udev di Android e ricollega il cavo.",
+    adbBusy:
+      "Un altro programma (adb) usa l’Android: chiudilo o esegui «adb kill-server» e riprova.",
     ios: "Riprova con iPhone",
     android: "Riprova con Android",
   },
@@ -64,6 +75,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Marque a caixa para confirmar que o telemóvel é seu ou tem autorização e procure de novo.",
     permission:
       "Sem permissão USB: instale as regras udev do Android e volte a ligar o cabo.",
+    adbBusy:
+      "Outro programa (adb) está a usar o Android: feche-o ou execute «adb kill-server».",
     ios: "Tentar com iPhone",
     android: "Tentar com Android",
   },
@@ -97,6 +110,7 @@ const allowed = new Set([
   "invalid_request",
   "scan_running",
   "android_usb_permission",
+  "android_adb_busy",
 ]);
 export function deviceErrorCode(error: unknown): string {
   const message = error instanceof Error ? error.message : error;

@@ -578,6 +578,11 @@ async fn list_devices(
                 Err(_) => {}
             }
         }
+        // No phone at all while another ADB server runs: it holds the
+        // Android, so say so instead of "not found".
+        if android && devices.is_empty() && adb::another_server_running() {
+            return Err("android_adb_busy".into());
+        }
         Ok((devices, session))
     })
     .await

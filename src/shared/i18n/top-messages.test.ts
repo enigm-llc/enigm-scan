@@ -34,7 +34,7 @@ const TOP = {
   ],
   product: ["backupPasswordNeeded", "diskSpaceNeeded"],
   flow: ["deepFailed", "notFoundMessage", "pdfSaved"],
-  device: ["consent", "permission", "failed"],
+  device: ["consent", "permission", "adbBusy", "failed"],
   site: ["exportError"],
 } as const;
 

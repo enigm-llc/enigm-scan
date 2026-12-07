@@ -645,26 +645,24 @@ export function Scanner({
       <span>{a.consent}</span>
     </label>
   );
+  // What a failed phone search says, by the reason the app gave.
+  const discoveryMessage = (code: string) => {
+    if (code === "consent_required") return detectionCopy.consent;
+    if (code === "android_usb_permission") return detectionCopy.permission;
+    if (code === "android_adb_busy") return detectionCopy.adbBusy;
+    const explained = [
+      "ios_transport_unavailable",
+      "scan_running",
+      "adb_session_expired",
+    ];
+    if (explained.includes(code) || code.startsWith("engine_"))
+      return failureText(code);
+    return detectionCopy.failed;
+  };
   const alerts = !busy && (
     <>
       {discoveryError && error && !busy && (
-        <Notice
-          stays
-          message={
-            discoveryError === "consent_required"
-              ? detectionCopy.consent
-              : discoveryError === "android_usb_permission"
-                ? detectionCopy.permission
-                : [
-                      "ios_transport_unavailable",
-                      "scan_running",
-                      "adb_session_expired",
-                    ].includes(discoveryError) ||
-                    discoveryError.startsWith("engine_")
-                  ? failureText(discoveryError)
-                  : detectionCopy.failed
-          }
-        >
+        <Notice stays message={discoveryMessage(discoveryError)}>
           <div className="device-options">
             {(["ios", "android"] as const).map((platform) => (
               <button

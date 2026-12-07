@@ -28,6 +28,9 @@ for the largest phones, and one more false alarm from a real iPhone is gone.
 - The engine reads phone data within limits everywhere: an app's signature
   files, the file scan's matches, the files the tools write and the
   shutdown log.
+- Android: when another ADB server runs on the computer (Android Studio's,
+  or one started in a terminal), it takes the phone and the search cannot
+  see it; the app now says so and how to stop it, instead of "not found".
 - Desktop: links open in the browser only to Enigm's own sites and this
   repository.
 - Updated Vite, Lucide, Tauri and the Linux file dialog (rfd).

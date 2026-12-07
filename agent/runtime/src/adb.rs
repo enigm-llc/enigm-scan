@@ -174,6 +174,23 @@ fn private_workspace() -> Result<tempfile::TempDir, String> {
     }
     Ok(work)
 }
+/// Whether another ADB server (Android Studio's, or one a terminal started)
+/// is running on this computer. It takes the phone for itself, and then this
+/// session's server never sees it; it is never stopped from here.
+pub fn another_server_running() -> bool {
+    let port = std::env::var("ANDROID_ADB_SERVER_PORT")
+        .ok()
+        .and_then(|port| port.parse::<u16>().ok())
+        .unwrap_or(5037);
+    listening(port)
+}
+fn listening(port: u16) -> bool {
+    TcpStream::connect_timeout(
+        &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
+        Duration::from_millis(300),
+    )
+    .is_ok()
+}
 /// The longest socket path every system accepts (macOS allows 104 bytes).
 const MAX_SOCKET_PATH: usize = 100;
 /// Where the server listens: a socket file in the private folder, which only
@@ -324,6 +341,14 @@ mod tests {
     #[ignore = "requires the packaged official ADB binary; never enables USB"]
     fn packaged_server_on_a_loopback_port_is_temporary() {
         server_is_temporary_and_clients_cannot_restart_it(true);
+    }
+    #[test]
+    fn another_server_is_seen_by_its_port() {
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        assert!(listening(server.local_addr().unwrap().port()));
+        // Nothing ever listens on port 0; a port just freed could be taken
+        // by another test running at the same time.
+        assert!(!listening(0));
     }
     #[test]
     fn clients_use_the_sessions_own_endpoint() {
