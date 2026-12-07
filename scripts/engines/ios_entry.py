@@ -546,20 +546,24 @@ def keep_forensic_file(item):
 DIAGNOSTICS = "ios-diagnostics"
 CRASH_LIMITS = {"files": 3000, "file_bytes": 4 * 1024 ** 2, "total_bytes": 160 * 1024 ** 2}
 SYSDIAGNOSE_DIR = "DiagnosticLogs/sysdiagnose"
-SYSDIAGNOSE_MAX_BYTES = 3 * 1024 ** 3
+SYSDIAGNOSE_MAX_BYTES = 8 * 1024 ** 3
 SYSDIAGNOSE_WAIT_SECONDS = 10 * 60
+# Every limit below is far above what a real sysdiagnose holds (0.3 to 2 GB
+# on iOS 26), because reaching one loses the whole deep check: what is only
+# read past costs time, not memory, and what is kept is bounded on its own.
 # Extraction has its own, much smaller resource envelope than acquisition. The
 # archive is supplied by the phone, so compressed size alone is not a bound on
 # the work required to inspect it.
-SYSDIAGNOSE_EXTRACT_SECONDS = 10 * 60
-SYSDIAGNOSE_EXTRACT_MEMORY = 512 * 1024 ** 2
-SYSDIAGNOSE_MAX_EXPANDED_BYTES = 12 * 1024 ** 3
-SYSDIAGNOSE_MAX_MEMBERS = 100000
-SYSDIAGNOSE_MAX_METADATA_BYTES = 64 * 1024 ** 2
-SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES = 64 * 1024
-# Pieces of one sparse member's map: far more than any real log has.
-SYSDIAGNOSE_MAX_SPARSE = 4096
-SYSDIAGNOSE_MAX_COMPRESSION_RATIO = 200
+SYSDIAGNOSE_EXTRACT_SECONDS = 60 * 60
+SYSDIAGNOSE_EXTRACT_MEMORY = 1024 ** 3
+SYSDIAGNOSE_MAX_EXPANDED_BYTES = 128 * 1024 ** 3
+SYSDIAGNOSE_MAX_MEMBERS = 2_000_000
+SYSDIAGNOSE_MAX_METADATA_BYTES = 1024 ** 3
+SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES = 8 * 1024 ** 2
+# Pieces of one sparse member's map: far more than any real log has, a few
+# megabytes at most.
+SYSDIAGNOSE_MAX_SPARSE = 65536
+SYSDIAGNOSE_MAX_COMPRESSION_RATIO = 1000
 SYSDIAGNOSE_RATIO_MIN_COMPRESSED = 1024 ** 2
 SYSDIAGNOSE_STREAM_BUFFER = 1024
 SHUTDOWN_LOG_MAX_BYTES = 16 * 1024 ** 2
@@ -570,14 +574,14 @@ SHUTDOWN_LOG_MAX_BYTES = 16 * 1024 ** 2
 # (`mount.txt`). They name programs and libraries, never personal content.
 TOP_LEVEL_FILES = {
     "ps.txt": 8 * 1024 ** 2,
-    "taskinfo.txt": 32 * 1024 ** 2,
-    "spindump-nosymbols.txt": 32 * 1024 ** 2,
+    "taskinfo.txt": 128 * 1024 ** 2,
+    "spindump-nosymbols.txt": 128 * 1024 ** 2,
     "mount.txt": 1024 ** 2,
 }
 # A failed service start can leave pymobiledevice3 waiting forever: every
 # diagnostic step is bounded so it can only reduce coverage.
 CRASH_STEP_SECONDS = 10 * 60
-SYSDIAGNOSE_STEP_SECONDS = 20 * 60
+SYSDIAGNOSE_STEP_SECONDS = 60 * 60
 
 
 def diagnostics_api():
@@ -624,7 +628,7 @@ async def read_file(afc, path, destination, limit):
 
 
 LOGARCHIVE = "/system_logs.logarchive/"
-LOGARCHIVE_MAX_BYTES = 2 * 1024 ** 3
+LOGARCHIVE_MAX_BYTES = 8 * 1024 ** 3
 LOGARCHIVE_MAX_FILES = 20000
 
 

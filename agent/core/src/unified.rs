@@ -25,9 +25,10 @@ use std::{
 };
 
 /// Longest the walk may take: a large archive is read in part, and says so.
-pub const TIME_LIMIT: Duration = Duration::from_secs(8 * 60);
+pub const TIME_LIMIT: Duration = Duration::from_secs(30 * 60);
 const MAX_TRACE_FILE: u64 = 256 * 1024 * 1024;
-const MAX_FILES: usize = 4000;
+/// As many as the iPhone adapter copies (`LOGARCHIVE_MAX_FILES`).
+const MAX_FILES: usize = 20_000;
 const MAX_PROCESSES: usize = 20_000;
 const MAX_LIBRARIES: usize = 5_000;
 

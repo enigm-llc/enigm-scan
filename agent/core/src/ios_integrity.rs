@@ -26,8 +26,8 @@ use std::{
     path::Path,
 };
 
-const MAX_TASKINFO_BYTES: u64 = 32 * 1024 * 1024;
-const MAX_SPINDUMP_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_TASKINFO_BYTES: u64 = 128 * 1024 * 1024;
+const MAX_SPINDUMP_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_MOUNT_BYTES: u64 = 1024 * 1024;
 const MAX_PROCESSES: usize = 10_000;
 const MAX_IMAGES: usize = 2_000;
