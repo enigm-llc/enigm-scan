@@ -785,80 +785,99 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
     return found, copied
 
 
+def _refuse_metadata():
+    raise ValueError("sysdiagnose_metadata_limit")
+
+
+def _check_metadata_size(size):
+    if size > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
+        _refuse_metadata()
+
+
+def _check_global_pax(headers):
+    """Global PAX headers apply to every later member: keep them small too."""
+    if len(headers) > 128 or sum(len(k) + len(v) for k, v in headers.items()) \
+            > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
+        _refuse_metadata()
+
+
+def _sparse_extension_pieces(tarfile, archive, structs, isextended):
+    """The old GNU sparse map's extension blocks, as tarfile reads them,
+    within SYSDIAGNOSE_MAX_SPARSE pieces and as many blocks as those need
+    (an empty block adds no piece, so blocks are counted too)."""
+    blocks = 0
+    while isextended:
+        blocks += 1
+        if len(structs) > SYSDIAGNOSE_MAX_SPARSE or blocks > SYSDIAGNOSE_MAX_SPARSE // 21 + 1:
+            _refuse_metadata()
+        buf = archive.fileobj.read(tarfile.BLOCKSIZE)
+        for pos in range(0, 21 * 24, 24):
+            try:
+                offset = tarfile.nti(buf[pos:pos + 12])
+                numbytes = tarfile.nti(buf[pos + 12:pos + 24])
+            except ValueError:
+                break
+            if offset and numbytes:
+                structs.append((offset, numbytes))
+        isextended = bool(buf[504])
+    return structs
+
+
+def _sparse_map_10(tarfile, archive):
+    """GNU sparse 1.0's map (a count, then that many pairs of numbers, one per
+    line), as tarfile reads it, within SYSDIAGNOSE_MAX_SPARSE pieces."""
+    buf = archive.fileobj.read(tarfile.BLOCKSIZE)
+    fields, buf = buf.split(b"\n", 1)
+    fields = int(fields)
+    if not 0 <= fields <= SYSDIAGNOSE_MAX_SPARSE:
+        _refuse_metadata()
+    numbers = []
+    # Each number takes at most 21 bytes and its newline.
+    budget, read = fields * 2 * 22 + tarfile.BLOCKSIZE, tarfile.BLOCKSIZE
+    while len(numbers) < fields * 2:
+        if b"\n" not in buf:
+            if read > budget:
+                _refuse_metadata()
+            buf += archive.fileobj.read(tarfile.BLOCKSIZE)
+            read += tarfile.BLOCKSIZE
+        number, buf = buf.split(b"\n", 1)
+        numbers.append(int(number))
+    return numbers
+
+
 def _bounded_tarinfo():
     """A TarInfo whose extended headers (PAX, GNU long names) are refused
-    past SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES before they are read: tarfile
-    reads each one whole into memory, before any member reaches the checks
-    above."""
+    past SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES before they are read, and whose
+    sparse maps (old GNU form, GNU 1.0 inside PAX) are read within
+    SYSDIAGNOSE_MAX_SPARSE pieces: tarfile reads each one whole into memory,
+    before any member reaches the checks above. Sparse members are kept,
+    since libarchive may write sparse logs."""
     import tarfile
-
-    def bounded(header):
-        if header.size > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
-            raise ValueError("sysdiagnose_metadata_limit")
 
     class BoundedTarInfo(tarfile.TarInfo):
         def _proc_pax(self, archive):
-            bounded(self)
+            _check_metadata_size(self.size)
             member = super()._proc_pax(archive)
-            # Global headers apply to every later member: keep them small too.
-            shared = archive.pax_headers
-            if len(shared) > 128 or sum(len(k) + len(v) for k, v in shared.items()) \
-                    > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
-                raise ValueError("sysdiagnose_metadata_limit")
+            _check_global_pax(archive.pax_headers)
             return member
 
         def _proc_gnulong(self, archive):
-            bounded(self)
+            _check_metadata_size(self.size)
             return super()._proc_gnulong(archive)
 
-        # Sparse maps (old GNU format, and GNU 1.0 inside PAX) are read block
-        # by block with no end of their own. libarchive may write sparse logs,
-        # so they are read as tarfile does, within SYSDIAGNOSE_MAX_SPARSE
-        # pieces; past that the archive is refused before reading more.
         def _proc_sparse(self, archive):
             structs, isextended, origsize = self._sparse_structs
             del self._sparse_structs
-            while isextended:
-                if len(structs) > SYSDIAGNOSE_MAX_SPARSE:
-                    raise ValueError("sysdiagnose_metadata_limit")
-                buf = archive.fileobj.read(tarfile.BLOCKSIZE)
-                pos = 0
-                for _ in range(21):
-                    try:
-                        offset = tarfile.nti(buf[pos:pos + 12])
-                        numbytes = tarfile.nti(buf[pos + 12:pos + 24])
-                    except ValueError:
-                        break
-                    if offset and numbytes:
-                        structs.append((offset, numbytes))
-                    pos += 24
-                isextended = bool(buf[504])
-            self.sparse = structs
+            self.sparse = _sparse_extension_pieces(tarfile, archive, structs, isextended)
             self.offset_data = archive.fileobj.tell()
             archive.offset = self.offset_data + self._block(self.size)
             self.size = origsize
             return self
 
-        def _proc_gnusparse_10(self, next, pax_headers, archive):
-            buf = archive.fileobj.read(tarfile.BLOCKSIZE)
-            fields, buf = buf.split(b"\n", 1)
-            fields = int(fields)
-            if not 0 <= fields <= SYSDIAGNOSE_MAX_SPARSE:
-                raise ValueError("sysdiagnose_metadata_limit")
-            sparse = []
-            # Each number takes at most 21 bytes and its newline.
-            budget = fields * 2 * 22 + tarfile.BLOCKSIZE
-            read = tarfile.BLOCKSIZE
-            while len(sparse) < fields * 2:
-                if b"\n" not in buf:
-                    if read > budget:
-                        raise ValueError("sysdiagnose_metadata_limit")
-                    buf += archive.fileobj.read(tarfile.BLOCKSIZE)
-                    read += tarfile.BLOCKSIZE
-                number, buf = buf.split(b"\n", 1)
-                sparse.append(int(number))
+        def _proc_gnusparse_10(self, next, _pax_headers, archive):
+            numbers = _sparse_map_10(tarfile, archive)
             next.offset_data = archive.fileobj.tell()
-            next.sparse = list(zip(sparse[::2], sparse[1::2]))
+            next.sparse = list(zip(numbers[::2], numbers[1::2]))
 
     return BoundedTarInfo
 
