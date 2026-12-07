@@ -22,9 +22,11 @@ for the largest phones, and one more false alarm from a real iPhone is gone.
   disk space.
 - Linux: the programs that read the phone see only their own process
   information, and the iPhone's USB connections are opened by the app.
-- iPhone: the sysdiagnose is unpacked in a separate process, within limits
-  of size, number of files, compression and time, and kept only when that
-  process succeeds.
+- iPhone: the sysdiagnose is unpacked in a separate process and kept only
+  when that process succeeds. Its limits sit far above any real one (8 GB
+  archives, an hour to copy and to unpack), and its internal headers are
+  checked before they are read, so a damaged archive cannot fill the
+  computer's memory.
 - The engine reads phone data within limits everywhere: an app's signature
   files, the file scan's matches, the files the tools write and the
   shutdown log.
@@ -33,7 +35,8 @@ for the largest phones, and one more false alarm from a real iPhone is gone.
   see it; the app now says so and how to stop it, instead of "not found".
 - Desktop: links open in the browser only to Enigm's own sites and this
   repository.
-- Updated Vite, Lucide, Tauri and the Linux file dialog (rfd).
+- Updated Vite, Lucide, Tauri, the Linux file dialog (rfd) and serde_json
+  (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
 
 ## 1.1.4 — 5 December 2026
 
