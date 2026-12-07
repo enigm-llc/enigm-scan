@@ -274,7 +274,7 @@ dependencies = [
 
 [[package]]
 name = "enigm-scan-core"
-version = "1.1.4"
+version = "1.2.0"
 dependencies = [
  "base64 0.23.1",
  "cap-std",
@@ -294,7 +294,7 @@ dependencies = [
 
 [[package]]
 name = "enigm-scan-runtime"
-version = "1.1.4"
+version = "1.2.0"
 dependencies = [
  "base64 0.23.1",
  "enigm-scan-core",

@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 7 December 2026
+
+The programs that talk to the phone are more isolated, the engine is ready
+for the largest phones, and one more false alarm from a real iPhone is gone.
 
 - iPhone: a frame inside the region iOS reserves for its shared cache is
   Apple's code, even when spindump names no library there. iOS keeps that
@@ -9,6 +12,25 @@
   lies outside it. A real iPhone on iOS 26.5 showed ten such frames in eight
   of Apple's processes, some a few kilobytes apart in different processes,
   and two were reported as injected code.
+- Phones of up to 2 TB: a full one has about 6 million files in its backup
+  and takes about two days to copy over USB. The app now allows 10 million
+  files, 72 hours for the iPhone backup and 24 hours to decrypt, analyse and
+  scan it, and reads MVT's records as a stream instead of whole files.
+- Android: the app's private ADB server listens on a socket only you can
+  open (macOS, Linux) instead of a port any program on the computer could
+  reach; Windows keeps the port. Copies stop at a size limit and leave free
+  disk space.
+- Linux: the programs that read the phone see only their own process
+  information, and the iPhone's USB connections are opened by the app.
+- iPhone: the sysdiagnose is unpacked in a separate process, within limits
+  of size, number of files, compression and time, and kept only when that
+  process succeeds.
+- The engine reads phone data within limits everywhere: an app's signature
+  files, the file scan's matches, the files the tools write and the
+  shutdown log.
+- Desktop: links open in the browser only to Enigm's own sites and this
+  repository.
+- Updated Vite, Lucide, Tauri and the Linux file dialog (rfd).
 
 ## 1.1.4 — 5 December 2026
 
