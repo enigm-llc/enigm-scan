@@ -57,6 +57,8 @@ MIN_FREE_SPACE = 512 * 1024 ** 2
 # actual limit (see stream_transfer and acquire's budget).
 REPORTED_FREE_SPACE = 4 * 1024 ** 4
 USBMUX_PATHS = ("/var/run/usbmuxd", "/run/usbmuxd")
+# The audit event of socket.sendmsg, checked by the socket class and the hook.
+SENDMSG_EVENT = "socket.sendmsg"
 _NATIVE_SOCKET = socket.socket
 _USBMUX_BROKER = None
 _USBMUX_BROKER_LOCK = threading.Lock()
@@ -109,7 +111,7 @@ class UsbmuxSocket(_NATIVE_SOCKET):
         return 0
 
     def sendmsg(self, buffers, ancdata=(), flags=0, address=None):
-        sys.audit("socket.sendmsg", self, address)
+        sys.audit(SENDMSG_EVENT, self, address)
         if ancdata or address is not None:
             raise PermissionError("usb_transport_only")
         # seccomp rejects sendmsg because its destination is hidden in memory;
@@ -145,11 +147,11 @@ def usb_only(event, args):
         if sock.family == socket.AF_INET and address == ("127.0.0.1", 27015):
             return
         raise PermissionError("usb_transport_only")
-    if event == "socket.sendmsg" and args[1] is None:
+    if event == SENDMSG_EVENT and args[1] is None:
         # The Linux adapter translates this connected-stream operation to
         # send(); other platforms already restrict the preceding connect.
         return
-    if event in {"socket.getaddrinfo", "socket.gethostbyname", "socket.sendto", "socket.sendmsg", "socket.bind"}:
+    if event in {"socket.getaddrinfo", "socket.gethostbyname", "socket.sendto", SENDMSG_EVENT, "socket.bind"}:
         raise PermissionError("usb_transport_only")
 
 
@@ -757,7 +759,7 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
     found = False
     kept = 0
     copied = {"status": "absent", "files": 0, "bytes": 0}
-    members = declared = metadata = 0
+    members = _MemberBudget()
     started = time.monotonic()
     with archive.open("rb") as compressed, \
             tarfile.open(fileobj=compressed, mode="r|gz", bufsize=SYSDIAGNOSE_STREAM_BUFFER) as tar:
@@ -765,29 +767,47 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
             _check_archive_budget(tar, compressed, started)
         check_budget()
         for member in tar:
-            members += 1
-            declared += member.size
-            metadata += _member_metadata_size(member)
-            if members > SYSDIAGNOSE_MAX_MEMBERS:
-                raise ValueError("sysdiagnose_member_limit")
-            if member.size < 0 or declared > SYSDIAGNOSE_MAX_EXPANDED_BYTES:
-                raise ValueError("sysdiagnose_expanded_limit")
-            if metadata > SYSDIAGNOSE_MAX_METADATA_BYTES:
-                raise ValueError("sysdiagnose_metadata_limit")
+            members.admit(member)
             check_budget()
             if member.isfile():
-                name = member.name.replace("\\", "/")
-                if SHUTDOWN_LOG_NAME.search(name) and kept < SHUTDOWN_LOG_MAX_BYTES:
-                    kept = _append_shutdown_log(tar, member, destination, kept, check_budget)
-                    found = True
-                elif logarchive is not None and (parts := logarchive_path(name)) is not None:
-                    _copy_logarchive(tar, member, parts, logarchive, copied, check_budget)
-                elif top_level is None or not _keep_top_level(tar, member, name, top_level, check_budget):
-                    with tar.extractfile(member) as source:
-                        _drain_member(source, check_budget)
+                kept, shutdown = _extract_member(tar, member, destination, kept, top_level,
+                                                 logarchive, copied, check_budget)
+                found = found or shutdown
             check_budget()
         check_budget()
     return found, copied
+
+
+class _MemberBudget:
+    """How many members an archive declares, their sizes and metadata."""
+
+    def __init__(self):
+        self.members = self.declared = self.metadata = 0
+
+    def admit(self, member):
+        self.members += 1
+        self.declared += member.size
+        self.metadata += _member_metadata_size(member)
+        if self.members > SYSDIAGNOSE_MAX_MEMBERS:
+            raise ValueError("sysdiagnose_member_limit")
+        if member.size < 0 or self.declared > SYSDIAGNOSE_MAX_EXPANDED_BYTES:
+            raise ValueError("sysdiagnose_expanded_limit")
+        if self.metadata > SYSDIAGNOSE_MAX_METADATA_BYTES:
+            raise ValueError("sysdiagnose_metadata_limit")
+
+
+def _extract_member(tar, member, destination, kept, top_level, logarchive, copied, check_budget):
+    """Keep one regular file of the archive where it belongs, or read past it.
+    Returns the shutdown log bytes kept so far and whether this was one."""
+    name = member.name.replace("\\", "/")
+    if SHUTDOWN_LOG_NAME.search(name) and kept < SHUTDOWN_LOG_MAX_BYTES:
+        return _append_shutdown_log(tar, member, destination, kept, check_budget), True
+    if logarchive is not None and (parts := logarchive_path(name)) is not None:
+        _copy_logarchive(tar, member, parts, logarchive, copied, check_budget)
+    elif top_level is None or not _keep_top_level(tar, member, name, top_level, check_budget):
+        with tar.extractfile(member) as source:
+            _drain_member(source, check_budget)
+    return kept, False
 
 
 _EXTRACTION_JOB = None
@@ -889,7 +909,7 @@ async def extract_shutdown_log_supervised(root):
             if source.exists():
                 source.replace(root / name)
         return found, copied
-    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
+    except (KeyError, TypeError, ValueError) as error:  # JSONDecodeError is a ValueError
         raise ValueError("sysdiagnose_extraction_failed") from error
     finally:
         remove_tree(stage)
@@ -1373,24 +1393,29 @@ async def unless_parent_exits(operation, work):
         await asyncio.gather(watcher, return_exceptions=True)
 
 
+def extraction_worker(work):
+    """The separate process that unpacks the sysdiagnose into its stage."""
+    try:
+        _limit_extraction_memory()
+    except (OSError, ValueError):
+        # macOS refuses an address-space limit; the extraction still streams
+        # the archive within its byte, member, ratio and time bounds, as
+        # before the limit existed.
+        pass
+    stage = work / "sysdiagnose-extracted.partial"
+    if stage.is_symlink() or not stage.is_dir():
+        raise ValueError("invalid_operation")
+    found, copied = extract_shutdown_log(work / "sysdiagnose.partial", stage / "shutdown.log",
+                                          stage, stage / "logarchive")
+    print(json.dumps({"found": found, "copied": copied}))
+
+
 async def main(args):
     install_usbmux_broker()
     sys.addaudithook(usb_only)
     work = Path.cwd().resolve()
     if args == ["_extract-sysdiagnose"]:
-        try:
-            _limit_extraction_memory()
-        except (OSError, ValueError):
-            # macOS refuses an address-space limit; the extraction still
-            # streams the archive within its byte, member, ratio and time
-            # bounds, as before the limit existed.
-            pass
-        stage = work / "sysdiagnose-extracted.partial"
-        if stage.is_symlink() or not stage.is_dir():
-            raise ValueError("invalid_operation")
-        found, copied = extract_shutdown_log(work / "sysdiagnose.partial", stage / "shutdown.log",
-                                              stage, stage / "logarchive")
-        print(json.dumps({"found": found, "copied": copied}))
+        extraction_worker(work)
     elif args == ["self-check"]:
         preload("self-check")
         print(json.dumps({"transport": "ios-usb", "version": VERSION}))
