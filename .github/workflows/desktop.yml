@@ -37,6 +37,9 @@ jobs:
       os: ${{ matrix.os }}
       bundles: ${{ matrix.bundles }}
       sign_macos: ${{ inputs.sign_macos }}
+    # The signing secrets live in the release-macos and release-windows
+    # environments; a called workflow only reads them when secrets are passed.
+    secrets: inherit
   # Separate so that only this job may request an OpenID Connect token: Azure
   # accepts it for signing only from the release-windows environment.
   windows:
@@ -49,3 +52,4 @@ jobs:
       os: windows-latest
       bundles: none
       sign_windows: ${{ inputs.sign_windows }}
+    secrets: inherit
