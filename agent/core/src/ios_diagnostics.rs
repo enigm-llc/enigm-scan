@@ -20,7 +20,7 @@ use crate::{
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     path::Path,
 };
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
@@ -28,6 +28,7 @@ use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 const MAX_REPORTS: usize = 3000;
 const MAX_REPORT_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_SHUTDOWN_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_SHUTDOWN_ENTRIES: usize = 50_000;
 
 /// A process that delayed a reboot, from `shutdown.log`.
 #[derive(Debug, Clone, PartialEq)]
@@ -40,7 +41,8 @@ pub struct ShutdownEntry {
 /// `SIGTERM: [unix time]` line, as MVT's shutdown log module does.
 pub fn parse_shutdown_log(text: &str) -> (Vec<ShutdownEntry>, usize) {
     let mut entries = Vec::new();
-    let mut pending: Vec<String> = Vec::new();
+    let mut pending = Vec::new();
+    let mut pending_paths = HashSet::new();
     let mut reboots = 0;
     for line in text.lines() {
         let line = line.trim();
@@ -55,8 +57,9 @@ pub fn parse_shutdown_log(text: &str) -> (Vec<ShutdownEntry>, usize) {
                 let path = rest[open + 1..close].trim();
                 if path.starts_with('/') && path.len() <= 1024 && !kernel(pid, path) {
                     let path = without_image_uuid(path);
-                    if !pending.iter().any(|p| p == path) {
-                        pending.push(path.to_string());
+                    let remaining = MAX_SHUTDOWN_ENTRIES.saturating_sub(entries.len());
+                    if pending.len() < remaining && pending_paths.insert(path) {
+                        pending.push(path);
                     }
                 }
             }
@@ -70,15 +73,20 @@ pub fn parse_shutdown_log(text: &str) -> (Vec<ShutdownEntry>, usize) {
                 .and_then(|n| n.parse::<i64>().ok())
                 .filter(|t| (946_684_800..4_102_444_800).contains(t));
             for path in pending.drain(..) {
-                if entries.len() < 50_000 {
-                    entries.push(ShutdownEntry { path, at });
-                }
+                entries.push(ShutdownEntry {
+                    path: path.to_string(),
+                    at,
+                });
             }
+            pending_paths.clear();
         }
     }
     // Processes listed after the last reboot record (log cut short).
     for path in pending {
-        entries.push(ShutdownEntry { path, at: None });
+        entries.push(ShutdownEntry {
+            path: path.to_string(),
+            at: None,
+        });
     }
     (entries, reboots)
 }
