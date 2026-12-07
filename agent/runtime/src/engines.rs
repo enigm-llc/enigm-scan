@@ -115,8 +115,8 @@ pub fn decrypt_ios_backup(
         ],
         work,
         cancel,
-        // Decryption rewrites every file of the backup; large phones need hours.
-        Duration::from_secs(2 * 3600),
+        // Decryption rewrites every file of the backup; a 2 TB phone needs hours.
+        Duration::from_secs(24 * 3600),
         password.as_bytes(),
         process::Policy::Parser,
     )?;
@@ -510,7 +510,8 @@ pub fn analyze_mvt(
         &mvt_args(device, evidence, &output, &iocs)?,
         workspace,
         cancel,
-        Duration::from_secs(3600),
+        // MVT reads every record of the backup; a 2 TB phone needs hours.
+        Duration::from_secs(24 * 3600),
         process::Policy::Parser,
     )?;
     report.engines.push(Engine {

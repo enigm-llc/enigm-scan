@@ -18,8 +18,9 @@ use serde::{
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fmt, path::Path};
 
-const MAX_FILE: u64 = 64 * 1024 * 1024;
-const MAX_RECORDS: usize = 200_000;
+// The backup's file list of a full 2 TB iPhone is among these files.
+const MAX_FILE: u64 = 4 * 1024 * 1024 * 1024;
+const MAX_RECORDS: usize = 10_000_000;
 /// Values kept across all records: room for every record at its usual size,
 /// so the budget grows with the record limit.
 const MAX_RETAINED_NODES: usize = MAX_RECORDS * 32;

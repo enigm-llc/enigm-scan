@@ -30,8 +30,9 @@ use std::{
 };
 use time::{format_description::well_known::Rfc3339, OffsetDateTime, PrimitiveDateTime};
 
-const MAX_JSON: u64 = 256 * 1024 * 1024;
-const MAX_RECORDS: usize = 500_000;
+// MVT's records of a full 2 TB iPhone: one per backup file, about 6 million.
+const MAX_JSON: u64 = 4 * 1024 * 1024 * 1024;
+const MAX_RECORDS: usize = 10_000_000;
 /// Values kept across all records: room for every record at its usual size,
 /// so the budget grows with the record limit.
 const MAX_RETAINED_NODES: usize = MAX_RECORDS * 32;

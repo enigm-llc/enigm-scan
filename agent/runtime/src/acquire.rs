@@ -358,7 +358,8 @@ pub fn acquire(
             &args,
             work,
             cancel,
-            Duration::from_secs(4 * 60 * 60),
+            // A full 2 TB iPhone takes about two days over USB.
+            Duration::from_secs(72 * 60 * 60),
             &|_| {
                 if let Some(progress) = acquisition_progress(work) {
                     on_progress(&progress);

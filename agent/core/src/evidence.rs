@@ -21,9 +21,10 @@ pub struct Limits {
     pub entries: usize,
     pub duration: Duration,
 }
+/// Sized for a full 2 TB phone (see the scan's limits).
 pub const COPY_LIMITS: Limits = Limits {
-    entries: 1_000_000,
-    duration: Duration::from_secs(2 * 3600),
+    entries: 10_000_000,
+    duration: Duration::from_secs(24 * 3600),
 };
 /// Safety bounds for metadata work over adapter-created evidence. Unlike a
 /// copied snapshot, reaching any bound rejects and removes the private tree.
