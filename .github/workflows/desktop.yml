@@ -39,7 +39,8 @@ jobs:
       sign_macos: ${{ inputs.sign_macos }}
     # The signing secrets live in the release-macos and release-windows
     # environments; a called workflow only reads them when secrets are passed.
-    secrets: inherit
+    # The repository itself holds only the two scanner tokens.
+    secrets: inherit # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
   # Separate so that only this job may request an OpenID Connect token: Azure
   # accepts it for signing only from the release-windows environment.
   windows:
@@ -52,4 +53,4 @@ jobs:
       os: windows-latest
       bundles: none
       sign_windows: ${{ inputs.sign_windows }}
-    secrets: inherit
+    secrets: inherit # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
