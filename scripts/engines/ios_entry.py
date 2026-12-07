@@ -786,13 +786,13 @@ def _bounded_tarinfo():
     above."""
     import tarfile
 
-    def bounded(header, archive):
+    def bounded(header):
         if header.size > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
             raise ValueError("sysdiagnose_metadata_limit")
 
     class BoundedTarInfo(tarfile.TarInfo):
         def _proc_pax(self, archive):
-            bounded(self, archive)
+            bounded(self)
             member = super()._proc_pax(archive)
             # Global headers apply to every later member: keep them small too.
             shared = archive.pax_headers
@@ -802,7 +802,7 @@ def _bounded_tarinfo():
             return member
 
         def _proc_gnulong(self, archive):
-            bounded(self, archive)
+            bounded(self)
             return super()._proc_gnulong(archive)
 
     return BoundedTarInfo
