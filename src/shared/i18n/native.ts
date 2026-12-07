@@ -1298,12 +1298,12 @@ const DETAILS: Record<string, Rule[]> = {
     [
       /./,
       t(
-        "Solo se incluyen los primeros 500 indicios.",
-        "Only the first 500 findings are included.",
-        "Seuls les 500 premiers signaux sont inclus.",
-        "Nur die ersten 500 Hinweise sind enthalten.",
-        "Sono inclusi solo i primi 500 indizi.",
-        "Só são incluídos os primeiros 500 indícios.",
+        "Solo se incluye una parte de los indicios: como máximo 500, con un límite de coincidencias en total y por archivo.",
+        "Only part of the findings is included: at most 500, with a limit of matches in total and per file.",
+        "Seule une partie des signaux est incluse : 500 au plus, avec une limite de correspondances au total et par fichier.",
+        "Nur ein Teil der Hinweise ist enthalten: höchstens 500, mit einer Grenze für Treffer insgesamt und pro Datei.",
+        "È inclusa solo una parte degli indizi: al massimo 500, con un limite di corrispondenze in totale e per file.",
+        "Só é incluída uma parte dos indícios: no máximo 500, com um limite de correspondências no total e por ficheiro.",
       ),
     ],
   ],
@@ -1703,6 +1703,18 @@ export function nativeText(value: string, language: Language) {
 
 /** Evidence lines from Enigm and MVT; identifiers are kept exactly. */
 const EVIDENCE: Rule[] = [
+  [
+    /^(.+): at least (\d+) different known spyware domains or addresses in one file \(for example (.+)\)$/s,
+    t(
+      "{0}: al menos {1} dominios o direcciones de spyware conocidos distintos en un mismo archivo (por ejemplo, {2})",
+      "{0}: at least {1} different known spyware domains or addresses in one file (for example {2})",
+      "{0} : au moins {1} domaines ou adresses de logiciels espions connus différents dans un même fichier (par exemple {2})",
+      "{0}: mindestens {1} verschiedene bekannte Spyware-Domains oder -Adressen in einer Datei (zum Beispiel {2})",
+      "{0}: almeno {1} domini o indirizzi di spyware noti diversi in uno stesso file (ad esempio {2})",
+      "{0}: pelo menos {1} domínios ou endereços de spyware conhecidos diferentes num mesmo ficheiro (por exemplo, {2})",
+    ),
+    ["raw", "n", "raw"],
+  ],
   [
     /^(.+): (\d+) different known spyware domains or addresses in one file \(for example (.+)\)$/s,
     t(

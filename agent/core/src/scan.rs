@@ -11,14 +11,26 @@ use std::{
     time::{Duration, Instant},
 };
 const TEXT_LIMIT: usize = 2 * 1024 * 1024;
-const ENTRY_LIMIT: usize = 1_000_000;
-const DURATION_LIMIT: Duration = Duration::from_secs(3600);
+// Sized for a full 2 TB phone: about 6 million files in a backup (the
+// files per gigabyte of real iPhones), with room to spare, and the hours
+// that hashing 2 TB takes on a slow disk.
+const ENTRY_LIMIT: usize = 10_000_000;
+const DURATION_LIMIT: Duration = Duration::from_secs(24 * 3600);
+/// Distinct normalized text indicators retained from one file. This is well
+/// above the threshold needed to recognize an indicator list while bounding
+/// the result a worker can hold.
+const FILE_MATCH_LIMIT: usize = 512;
+/// Distinct rule, artifact and value observations retained by one matcher:
+/// room for an address seen in many of the millions of files of a full
+/// 2 TB phone, at a few hundred megabytes at most.
+const MATCH_LIMIT: usize = 1_000_000;
 /// Different known addresses in one file from which it is taken as a list
 /// of them (a block list) rather than traces of their use.
 const LIST_HITS: usize = 10;
 pub struct Matches<'a> {
     pub rules: &'a VerifiedRules,
     seen: HashSet<String>,
+    match_limit: usize,
     /// The finding already made for an indicator and value, its evidence and
     /// how many more places held the same value: one finding, not one per file.
     groups: std::collections::HashMap<String, (String, String, usize)>,
@@ -26,9 +38,13 @@ pub struct Matches<'a> {
 }
 impl<'a> Matches<'a> {
     pub fn new(rules: &'a VerifiedRules) -> Self {
+        Self::with_limit(rules, usize::MAX)
+    }
+    fn with_limit(rules: &'a VerifiedRules, match_limit: usize) -> Self {
         Self {
             rules,
             seen: HashSet::new(),
+            match_limit,
             groups: std::collections::HashMap::new(),
             truncated: false,
         }
@@ -67,9 +83,14 @@ impl<'a> Matches<'a> {
         parent: Option<&str>,
     ) {
         let key = format!("{}\0{}\0{}", rule.id, artifact, value);
-        if !self.seen.insert(key.clone()) {
+        if self.seen.contains(&key) {
             return;
         }
+        if self.seen.len() >= self.match_limit {
+            self.truncated = true;
+            return;
+        }
+        self.seen.insert(key.clone());
         let group = format!("{}\0{}", rule.id, value);
         if self.regroup(report, &group) {
             if let Some((id, _, _)) = self.groups.get(&group) {
@@ -178,17 +199,24 @@ impl<'a> Matches<'a> {
         }
     }
     pub fn text(&mut self, report: &mut Report, text: &str, artifact: &str) {
-        for (kind, value) in text_candidates(self.rules, text) {
+        let candidates = text_candidates(self.rules, text);
+        self.truncated |= candidates.truncated;
+        for (kind, value) in candidates.hits {
             self.inspect(report, kind, &value, artifact, None);
         }
     }
+}
+struct TextCandidates {
+    hits: Vec<(Kind, String)>,
+    truncated: bool,
 }
 /// Host (exact or subdomain of a published domain, at label boundaries) and
 /// IP matches in text, never substring matches; no DNS is
 /// resolved. Only tokens that can be a domain or an IP (containing `.` or `:`)
 /// are normalized, which keeps large text artifacts cheap to scan.
-fn text_candidates(rules: &VerifiedRules, text: &str) -> Vec<(Kind, String)> {
+fn text_candidates(rules: &VerifiedRules, text: &str) -> TextCandidates {
     let mut hits = Vec::new();
+    let mut seen = HashSet::new();
     for token in text.split(|c: char| !(c.is_ascii_alphanumeric() || ".:-_/%?=&".contains(c))) {
         if token.len() > 2048 || token.len() < 4 || !token.contains(['.', ':']) {
             continue;
@@ -208,14 +236,31 @@ fn text_candidates(rules: &VerifiedRules, text: &str) -> Vec<(Kind, String)> {
         } else {
             token
         };
-        if !rules.domain_matches(value).is_empty() {
-            hits.push((Kind::Domain, value.to_string()));
-        }
-        if !rules.matches(Kind::Ip, value).is_empty() {
-            hits.push((Kind::Ip, value.to_string()));
+        for kind in [Kind::Domain, Kind::Ip] {
+            let Some(normalized) = crate::rules::normalize(&kind, value) else {
+                continue;
+            };
+            let matched = match kind {
+                Kind::Domain => !rules.domain_matches(&normalized).is_empty(),
+                Kind::Ip => !rules.matches(Kind::Ip, &normalized).is_empty(),
+                _ => false,
+            };
+            if !matched || !seen.insert((kind.clone(), normalized.clone())) {
+                continue;
+            }
+            if hits.len() >= FILE_MATCH_LIMIT {
+                return TextCandidates {
+                    hits,
+                    truncated: true,
+                };
+            }
+            hits.push((kind, normalized));
         }
     }
-    hits
+    TextCandidates {
+        hits,
+        truncated: false,
+    }
 }
 /// What one worker learned from one file: its hash and matching tokens.
 struct FileResult {
@@ -223,6 +268,7 @@ struct FileResult {
     hash: String,
     bytes: u64,
     hits: Vec<(Kind, String)>,
+    hits_truncated: bool,
 }
 fn examine(
     dir: &cap_std::fs::Dir,
@@ -256,18 +302,25 @@ fn examine(
         }
     }
     // Only UTF-8 text is tokenized; binary artifacts need format-specific adapters.
-    let hits = if file_bytes <= TEXT_LIMIT as u64 {
+    let candidates = if file_bytes <= TEXT_LIMIT as u64 {
         std::str::from_utf8(&bytes)
             .map(|text| text_candidates(rules, text))
-            .unwrap_or_default()
+            .unwrap_or(TextCandidates {
+                hits: Vec::new(),
+                truncated: false,
+            })
     } else {
-        Vec::new()
+        TextCandidates {
+            hits: Vec::new(),
+            truncated: false,
+        }
     };
     Some(FileResult {
         artifact: bounded(&relative.to_string_lossy(), 500),
         hash: crate::hex(&hash.finalize()),
         bytes: file_bytes,
-        hits,
+        hits: candidates.hits,
+        hits_truncated: candidates.truncated,
     })
 }
 /// Read-only scan. A capability directory prevents symlink/path escapes; no archive extraction.
@@ -292,6 +345,61 @@ fn monitoring_address_only(rules: &VerifiedRules, kind: &Kind, value: &str) -> b
         _ => false,
     }
 }
+fn include_file_result(
+    result: Option<FileResult>,
+    report: &mut Report,
+    matches: &mut Matches<'_>,
+    total: &mut u64,
+    skipped: &mut usize,
+) {
+    let Some(result) = result else {
+        *skipped += 1;
+        return;
+    };
+    *total += result.bytes;
+    matches.inspect(report, Kind::Sha256, &result.hash, &result.artifact, None);
+    if result.hits_truncated {
+        matches.truncated = true;
+    }
+    // A file naming many different known spyware addresses is a list of
+    // them, such as a security app's or content blocker's block list,
+    // not traces of an infection: one review point instead of one
+    // finding per address.
+    let distinct: std::collections::BTreeSet<&str> =
+        result.hits.iter().map(|(_, v)| v.as_str()).collect();
+    if distinct.len() >= LIST_HITS {
+        if report.findings.len() < 500 {
+            let sample: Vec<&str> = distinct.iter().take(3).copied().collect();
+            let count = if result.hits_truncated {
+                format!("at least {}", distinct.len())
+            } else {
+                distinct.len().to_string()
+            };
+            report.findings.push(crate::extractions::finding(
+                "enigm.heuristic.indicator_list",
+                "indicator_list",
+                "low",
+                &format!(
+                    "{}: {} different known spyware domains or addresses in one file (for example {})",
+                    result.artifact,
+                    count,
+                    sample.join(", ")
+                ),
+                None,
+                "Review point: a file that lists many known spyware addresses is usually the block list of a security app or content blocker, not a trace of an infection.",
+                "If you do not recognise the app this file belongs to, ask an expert to review the phone.",
+            ));
+        }
+    } else {
+        for (kind, value) in result.hits {
+            if monitoring_address_only(rules_of(matches), &kind, &value) {
+                continue;
+            }
+            matches.inspect(report, kind, &value, &result.artifact, None);
+        }
+    }
+    report.artifacts_analyzed += 1;
+}
 pub fn scan_directory(
     root: &Path,
     device: &str,
@@ -310,7 +418,7 @@ pub fn scan_directory(
     let dir = cap_std::fs::Dir::open_ambient_dir(&root, cap_std::ambient_authority())
         .map_err(|_| "evidence_unavailable")?;
     let mut report = Report::new(device, rules.version());
-    let mut matches = Matches::new(rules);
+    let mut matches = Matches::with_limit(rules, MATCH_LIMIT);
     let mut total = 0;
     let mut skipped = 0;
     let started = Instant::now();
@@ -353,101 +461,108 @@ pub fn scan_directory(
         .map(std::num::NonZeroUsize::get)
         .unwrap_or(2)
         .clamp(1, 8);
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let done = std::sync::atomic::AtomicU64::new(0);
-    let results: std::sync::Mutex<Vec<(usize, Option<FileResult>)>> =
-        std::sync::Mutex::new(Vec::with_capacity(files.len()));
-    std::thread::scope(|scope| {
+    let queue_limit = workers * 2;
+    // Dispatch only a small window of work. The bounded result channel and
+    // ordered pending map can therefore never retain the whole scan.
+    let (task_send, task_receive) = std::sync::mpsc::sync_channel::<usize>(queue_limit);
+    let task_receive = std::sync::Mutex::new(task_receive);
+    let (result_send, result_receive) = std::sync::mpsc::sync_channel(queue_limit);
+    std::thread::scope(|scope| -> Result<(), String> {
+        let files = &files;
+        let dir = &dir;
         for _ in 0..workers {
-            scope.spawn(|| loop {
-                let i = next.fetch_add(1, Ordering::Relaxed);
-                if i >= files.len() || cancel.load(Ordering::Relaxed) {
-                    break;
+            let result_send = result_send.clone();
+            let task_receive = &task_receive;
+            scope.spawn(move || loop {
+                let task = match task_receive.lock() {
+                    Ok(receiver) => receiver.recv(),
+                    Err(_) => return,
+                };
+                let Ok(i) = task else {
+                    return;
+                };
+                if cancel.load(Ordering::Relaxed) {
+                    return;
                 }
-                let result = examine(&dir, &files[i], rules, cancel, deadline);
-                done.fetch_add(1, Ordering::Relaxed);
-                if let Ok(mut all) = results.lock() {
-                    all.push((i, result));
+                let result = examine(dir, &files[i], rules, cancel, deadline);
+                if result_send.send((i, result)).is_err() {
+                    return;
                 }
             });
         }
-        // Progress stays on the calling thread; workers only count.
+        drop(result_send);
         let to_review = files.len() as u64;
         progress(0, to_review);
-        let mut reported = 0;
-        while done.load(Ordering::Relaxed) < to_review && !cancel.load(Ordering::Relaxed) {
-            let now = done.load(Ordering::Relaxed);
-            if now != reported {
-                progress(now, to_review);
-                reported = now;
+        let mut failure = None;
+        let mut next_to_send = 0;
+        while next_to_send < files.len().min(queue_limit) {
+            if task_send.send(next_to_send).is_err() {
+                failure = Some("scan_failed");
+                break;
             }
-            std::thread::sleep(Duration::from_millis(200));
+            next_to_send += 1;
         }
-    });
-    if cancel.load(Ordering::Relaxed) {
-        return Err("cancelled".into());
-    }
-    let mut results = results.into_inner().map_err(|_| "scan_failed")?;
-    // Deterministic findings regardless of worker scheduling.
-    results.sort_unstable_by_key(|(i, _)| *i);
-    for (_, result) in results {
-        let Some(result) = result else {
-            skipped += 1;
-            continue;
-        };
-        total += result.bytes;
-        matches.inspect(
-            &mut report,
-            Kind::Sha256,
-            &result.hash,
-            &result.artifact,
-            None,
-        );
-        // A file naming many different known spyware addresses is a list of
-        // them, such as a security app's or content blocker's block list,
-        // not traces of an infection: one review point instead of one
-        // finding per address.
-        let distinct: std::collections::BTreeSet<&str> =
-            result.hits.iter().map(|(_, v)| v.as_str()).collect();
-        if distinct.len() >= LIST_HITS {
-            if report.findings.len() < 500 {
-                let sample: Vec<&str> = distinct.iter().take(3).copied().collect();
-                report.findings.push(crate::extractions::finding(
-                    "enigm.heuristic.indicator_list",
-                    "indicator_list",
-                    "low",
-                    &format!(
-                        "{}: {} different known spyware domains or addresses in one file (for example {})",
-                        result.artifact,
-                        distinct.len(),
-                        sample.join(", ")
-                    ),
-                    None,
-                    "Review point: a file that lists many known spyware addresses is usually the block list of a security app or content blocker, not a trace of an infection.",
-                    "If you do not recognise the app this file belongs to, ask an expert to review the phone.",
-                ));
+        let mut next_to_include = 0;
+        let mut completed = 0;
+        let mut pending = std::collections::BTreeMap::new();
+        while failure.is_none() && next_to_include < files.len() {
+            if cancel.load(Ordering::Relaxed) {
+                failure = Some("cancelled");
+                break;
             }
-        } else {
-            for (kind, value) in result.hits {
-                if monitoring_address_only(rules_of(&matches), &kind, &value) {
-                    continue;
+            match result_receive.recv_timeout(Duration::from_millis(200)) {
+                Ok((i, result)) => {
+                    completed += 1;
+                    progress(completed, to_review);
+                    if pending.insert(i, result).is_some() {
+                        failure = Some("scan_failed");
+                        break;
+                    }
                 }
-                matches.inspect(&mut report, kind, &value, &result.artifact, None);
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                    failure = Some(if cancel.load(Ordering::Relaxed) {
+                        "cancelled"
+                    } else {
+                        "scan_failed"
+                    });
+                    break;
+                }
+            }
+            while let Some(result) = pending.remove(&next_to_include) {
+                include_file_result(result, &mut report, &mut matches, &mut total, &mut skipped);
+                next_to_include += 1;
+                if next_to_send < files.len() {
+                    if task_send.send(next_to_send).is_err() {
+                        failure = Some("scan_failed");
+                        break;
+                    }
+                    next_to_send += 1;
+                }
             }
         }
-        report.artifacts_analyzed += 1;
-    }
+        // Closing channels unblocks workers if cancellation or a worker
+        // failure stopped consumption before every file was handled.
+        drop(task_send);
+        drop(result_receive);
+        match failure {
+            Some(error) => Err(error.into()),
+            None => Ok(()),
+        }
+    })?;
     progress(report.artifacts_analyzed, files.len() as u64);
     report.check("local_indicators","completed",&format!("{} files read; {} bytes examined; {} inaccessible, special or limit-reached entries omitted.",report.artifacts_analyzed,total,skipped));
     if skipped > 0 {
-        report.check("artifact_coverage","skipped","Some artifacts were not analyzed. Hashes stream without a file-size or total-volume cap. Text tokenization: 2 MiB per file; entry limit: 1000000; depth: 40; duration: 60 minutes.")
+        report.check("artifact_coverage","skipped","Some artifacts were not analyzed. Hashes stream without a file-size or total-volume cap. Text tokenization: 2 MiB per file; entry limit: 10000000; depth: 40; duration: 24 hours.")
     }
     report.limitations.push("Binary artifact interpretation requires MVT or a compatible parser. Generic text matching does not interpret encrypted backups, SQLite records, protobuf or compressed archives.".into());
     if matches.truncated {
         report.check(
             "finding_limit",
             "skipped",
-            "Only the first 500 deduplicated findings are included.",
+            &format!(
+                "Only part of the findings is included: at most 500 findings, {MATCH_LIMIT} matches in total and {FILE_MATCH_LIMIT} addresses per file."
+            ),
         )
     }
     report.finish();
