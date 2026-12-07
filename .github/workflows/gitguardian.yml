@@ -1,7 +1,6 @@
 name: GitGuardian
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,17 +10,13 @@ permissions:
 
 concurrency:
   group: gitguardian-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   secrets:
     name: gitguardian
-    # Forks and Dependabot get no repository secrets; the GitGuardian app
-    # still checks those pull requests.
-    if: >-
-      github.actor != 'dependabot[bot]' &&
-      (github.event_name != 'pull_request' ||
-       github.event.pull_request.head.repo.full_name == github.repository)
+    # The GitGuardian app checks pull requests without exposing this API key.
+    # This CLI job only runs after changes reach main or an authorized manual run.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,6 +24,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'refs/heads/main' || github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.14"
@@ -40,7 +36,6 @@ jobs:
           GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
           GITHUB_PUSH_BEFORE_SHA: ${{ github.event.before }}
           GITHUB_PUSH_BASE_SHA: ${{ github.event.base }}
-          GITHUB_PULL_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           test -n "$GITGUARDIAN_API_KEY" || { echo 'GitGuardian API key is not configured.' >&2; exit 1; }
