@@ -12,7 +12,9 @@ import plistlib
 import importlib.util
 from pathlib import Path
 import socket
+import shutil
 import struct
+import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -233,6 +235,62 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             found, _ = adapter.extract_shutdown_log(archive, Path(work) / "shutdown.log")
             self.assertTrue(found)
             self.assertEqual((Path(work) / "shutdown.log").read_bytes(), current + b"\n" + older)
+
+    def test_extended_tar_headers_of_an_ordinary_archive_still_read(self):
+        # Long member names (GNU long-name records) and non-ASCII names with
+        # extended attributes (PAX records), as macOS's tar writes them.
+        import io, tarfile
+        log = b"remaining client pid: 1 (/usr/libexec/x)\nSIGTERM: [1795700854]\n"
+        deep = "s/system_logs.logarchive/Persist/" + "0" * 120 + ".tracev3"  # over 100 characters
+        for fmt in (tarfile.GNU_FORMAT, tarfile.PAX_FORMAT):
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode="w:gz", format=fmt) as tar:
+                for name, data in (("s/system_logs.logarchive/Extra/shutdown.log", log),
+                                   (deep, b"trace"),
+                                   ("s/ps.txt", "Información ñ\n".encode())):
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    if fmt == tarfile.PAX_FORMAT:
+                        info.pax_headers = {"LIBARCHIVE.xattr.com.apple.provenance": "AQIAAAAAAAAA"}
+                    tar.addfile(info, io.BytesIO(data))
+            with tempfile.TemporaryDirectory() as work:
+                archive = Path(work) / "a.tar.gz"
+                archive.write_bytes(buffer.getvalue())
+                kept = Path(work) / "kept"
+                kept.mkdir()
+                found, copied = adapter.extract_shutdown_log(
+                    archive, Path(work) / "shutdown.log", kept, Path(work) / "logarchive")
+                self.assertTrue(found, fmt)
+                self.assertEqual(copied["files"], 1, fmt)
+                self.assertEqual((kept / "ps.txt").read_bytes(), "Información ñ\n".encode())
+
+    @unittest.skipUnless(shutil.which("tar") and b"GNU tar" in subprocess.run(
+        ["tar", "--version"], capture_output=True).stdout, "needs GNU tar")
+    def test_sparse_logs_of_an_ordinary_archive_still_read(self):
+        # A log with holes, archived sparse in the old GNU form and in GNU 1.0
+        # inside PAX, as libarchive may write it.
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work) / "s" / "system_logs.logarchive"
+            (root / "Extra").mkdir(parents=True)
+            (root / "Extra" / "shutdown.log").write_bytes(
+                b"remaining client pid: 1 (/usr/libexec/x)\nSIGTERM: [1795700854]\n")
+            (root / "Persist").mkdir()
+            with open(root / "Persist" / "0000000000000001.tracev3", "wb") as out:
+                for i in range(40):
+                    out.seek(i * 256 * 1024)
+                    out.write(b"trace")
+            for options in (["--format=gnu"], ["--format=posix", "--sparse-version=1.0"]):
+                archive = Path(work) / "a.tar.gz"
+                subprocess.run(["tar", "-czf", str(archive), "--sparse", *options, "-C", work, "s"],
+                               check=True)
+                found, copied = adapter.extract_shutdown_log(
+                    archive, Path(work) / "shutdown.log", logarchive=Path(work) / "copy")
+                self.assertTrue(found, options)
+                self.assertEqual(copied["files"], 1, options)
+                kept = (Path(work) / "copy" / "Persist" / "0000000000000001.tracev3").read_bytes()
+                self.assertEqual(kept, (root / "Persist" / "0000000000000001.tracev3").read_bytes())
+                shutil.rmtree(Path(work) / "copy")
+                (Path(work) / "shutdown.log").unlink()
 
     async def test_absent_or_still_generating_sysdiagnose_is_reported_not_invented(self):
         status, kept, shutdown = await self.collect({"a.ips": (b"{}", 1)})

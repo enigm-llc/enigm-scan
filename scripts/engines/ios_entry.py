@@ -546,18 +546,24 @@ def keep_forensic_file(item):
 DIAGNOSTICS = "ios-diagnostics"
 CRASH_LIMITS = {"files": 3000, "file_bytes": 4 * 1024 ** 2, "total_bytes": 160 * 1024 ** 2}
 SYSDIAGNOSE_DIR = "DiagnosticLogs/sysdiagnose"
-SYSDIAGNOSE_MAX_BYTES = 3 * 1024 ** 3
+SYSDIAGNOSE_MAX_BYTES = 8 * 1024 ** 3
 SYSDIAGNOSE_WAIT_SECONDS = 10 * 60
+# Every limit below is far above what a real sysdiagnose holds (0.3 to 2 GB
+# on iOS 26), because reaching one loses the whole deep check: what is only
+# read past costs time, not memory, and what is kept is bounded on its own.
 # Extraction has its own, much smaller resource envelope than acquisition. The
 # archive is supplied by the phone, so compressed size alone is not a bound on
 # the work required to inspect it.
-SYSDIAGNOSE_EXTRACT_SECONDS = 10 * 60
-SYSDIAGNOSE_EXTRACT_MEMORY = 512 * 1024 ** 2
-SYSDIAGNOSE_MAX_EXPANDED_BYTES = 12 * 1024 ** 3
-SYSDIAGNOSE_MAX_MEMBERS = 100000
-SYSDIAGNOSE_MAX_METADATA_BYTES = 64 * 1024 ** 2
-SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES = 64 * 1024
-SYSDIAGNOSE_MAX_COMPRESSION_RATIO = 200
+SYSDIAGNOSE_EXTRACT_SECONDS = 60 * 60
+SYSDIAGNOSE_EXTRACT_MEMORY = 1024 ** 3
+SYSDIAGNOSE_MAX_EXPANDED_BYTES = 128 * 1024 ** 3
+SYSDIAGNOSE_MAX_MEMBERS = 2_000_000
+SYSDIAGNOSE_MAX_METADATA_BYTES = 1024 ** 3
+SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES = 8 * 1024 ** 2
+# Pieces of one sparse member's map: far more than any real log has, a few
+# megabytes at most.
+SYSDIAGNOSE_MAX_SPARSE = 65536
+SYSDIAGNOSE_MAX_COMPRESSION_RATIO = 1000
 SYSDIAGNOSE_RATIO_MIN_COMPRESSED = 1024 ** 2
 SYSDIAGNOSE_STREAM_BUFFER = 1024
 SHUTDOWN_LOG_MAX_BYTES = 16 * 1024 ** 2
@@ -568,14 +574,14 @@ SHUTDOWN_LOG_MAX_BYTES = 16 * 1024 ** 2
 # (`mount.txt`). They name programs and libraries, never personal content.
 TOP_LEVEL_FILES = {
     "ps.txt": 8 * 1024 ** 2,
-    "taskinfo.txt": 32 * 1024 ** 2,
-    "spindump-nosymbols.txt": 32 * 1024 ** 2,
+    "taskinfo.txt": 128 * 1024 ** 2,
+    "spindump-nosymbols.txt": 128 * 1024 ** 2,
     "mount.txt": 1024 ** 2,
 }
 # A failed service start can leave pymobiledevice3 waiting forever: every
 # diagnostic step is bounded so it can only reduce coverage.
 CRASH_STEP_SECONDS = 10 * 60
-SYSDIAGNOSE_STEP_SECONDS = 20 * 60
+SYSDIAGNOSE_STEP_SECONDS = 60 * 60
 
 
 def diagnostics_api():
@@ -622,7 +628,7 @@ async def read_file(afc, path, destination, limit):
 
 
 LOGARCHIVE = "/system_logs.logarchive/"
-LOGARCHIVE_MAX_BYTES = 2 * 1024 ** 3
+LOGARCHIVE_MAX_BYTES = 8 * 1024 ** 3
 LOGARCHIVE_MAX_FILES = 20000
 
 
@@ -762,7 +768,8 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
     members = _MemberBudget()
     started = time.monotonic()
     with archive.open("rb") as compressed, \
-            tarfile.open(fileobj=compressed, mode="r|gz", bufsize=SYSDIAGNOSE_STREAM_BUFFER) as tar:
+            tarfile.open(fileobj=compressed, mode="r|gz", bufsize=SYSDIAGNOSE_STREAM_BUFFER,
+                         tarinfo=_bounded_tarinfo()) as tar:
         def check_budget():
             _check_archive_budget(tar, compressed, started)
         check_budget()
@@ -776,6 +783,103 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
             check_budget()
         check_budget()
     return found, copied
+
+
+def _refuse_metadata():
+    raise ValueError("sysdiagnose_metadata_limit")
+
+
+def _check_metadata_size(size):
+    if size > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
+        _refuse_metadata()
+
+
+def _check_global_pax(headers):
+    """Global PAX headers apply to every later member: keep them small too."""
+    if len(headers) > 128 or sum(len(k) + len(v) for k, v in headers.items()) \
+            > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
+        _refuse_metadata()
+
+
+def _sparse_extension_pieces(tarfile, archive, structs, isextended):
+    """The old GNU sparse map's extension blocks, as tarfile reads them,
+    within SYSDIAGNOSE_MAX_SPARSE pieces and as many blocks as those need
+    (an empty block adds no piece, so blocks are counted too)."""
+    blocks = 0
+    while isextended:
+        blocks += 1
+        if len(structs) > SYSDIAGNOSE_MAX_SPARSE or blocks > SYSDIAGNOSE_MAX_SPARSE // 21 + 1:
+            _refuse_metadata()
+        buf = archive.fileobj.read(tarfile.BLOCKSIZE)
+        for pos in range(0, 21 * 24, 24):
+            try:
+                offset = tarfile.nti(buf[pos:pos + 12])
+                numbytes = tarfile.nti(buf[pos + 12:pos + 24])
+            except ValueError:
+                break
+            if offset and numbytes:
+                structs.append((offset, numbytes))
+        isextended = bool(buf[504])
+    return structs
+
+
+def _sparse_map_10(tarfile, archive):
+    """GNU sparse 1.0's map (a count, then that many pairs of numbers, one per
+    line), as tarfile reads it, within SYSDIAGNOSE_MAX_SPARSE pieces."""
+    buf = archive.fileobj.read(tarfile.BLOCKSIZE)
+    fields, buf = buf.split(b"\n", 1)
+    fields = int(fields)
+    if not 0 <= fields <= SYSDIAGNOSE_MAX_SPARSE:
+        _refuse_metadata()
+    numbers = []
+    # Each number takes at most 21 bytes and its newline.
+    budget, read = fields * 2 * 22 + tarfile.BLOCKSIZE, tarfile.BLOCKSIZE
+    while len(numbers) < fields * 2:
+        if b"\n" not in buf:
+            if read > budget:
+                _refuse_metadata()
+            buf += archive.fileobj.read(tarfile.BLOCKSIZE)
+            read += tarfile.BLOCKSIZE
+        number, buf = buf.split(b"\n", 1)
+        numbers.append(int(number))
+    return numbers
+
+
+def _bounded_tarinfo():
+    """A TarInfo whose extended headers (PAX, GNU long names) are refused
+    past SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES before they are read, and whose
+    sparse maps (old GNU form, GNU 1.0 inside PAX) are read within
+    SYSDIAGNOSE_MAX_SPARSE pieces: tarfile reads each one whole into memory,
+    before any member reaches the checks above. Sparse members are kept,
+    since libarchive may write sparse logs."""
+    import tarfile
+
+    class BoundedTarInfo(tarfile.TarInfo):
+        def _proc_pax(self, archive):
+            _check_metadata_size(self.size)
+            member = super()._proc_pax(archive)
+            _check_global_pax(archive.pax_headers)
+            return member
+
+        def _proc_gnulong(self, archive):
+            _check_metadata_size(self.size)
+            return super()._proc_gnulong(archive)
+
+        def _proc_sparse(self, archive):
+            structs, isextended, origsize = self._sparse_structs
+            del self._sparse_structs
+            self.sparse = _sparse_extension_pieces(tarfile, archive, structs, isextended)
+            self.offset_data = archive.fileobj.tell()
+            archive.offset = self.offset_data + self._block(self.size)
+            self.size = origsize
+            return self
+
+        def _proc_gnusparse_10(self, next, _pax_headers, archive):
+            numbers = _sparse_map_10(tarfile, archive)
+            next.offset_data = archive.fileobj.tell()
+            next.sparse = list(zip(numbers[::2], numbers[1::2]))
+
+    return BoundedTarInfo
 
 
 class _MemberBudget:
