@@ -252,6 +252,23 @@ fn library_range(entry: &str) -> Option<(u64, u64)> {
 }
 /// Where iOS maps its shared libraries on 64-bit iPhones.
 const SHARED_REGION: u64 = 0x1_8000_0000;
+/// The addresses iOS reserves for Apple's shared cache in every process,
+/// the same in all of them: nothing of a process's own (its heap, code an
+/// attack brings) is ever mapped there. In Apple's xnu the region starts at
+/// 0x180000000 and is 0x180000000 bytes long since iOS 17.4
+/// (`SHARED_REGION_SIZE_ARM64`), 0x100000000 before. A frame inside it is
+/// in a library of the cache that spindump did not name: different
+/// processes show such frames a few kilobytes apart, which only shared code
+/// can do. Where the version is unknown or 17, the smaller region is used,
+/// which never covers a process's own memory.
+fn shared_region(ios: Option<u32>) -> std::ops::Range<u64> {
+    let size = if ios.is_some_and(|major| major >= 18) {
+        0x1_8000_0000
+    } else {
+        0x1_0000_0000
+    };
+    SHARED_REGION..SHARED_REGION + size
+}
 
 /// Whether an address can hold an instruction a process ran: on an iPhone
 /// every instruction is four bytes and aligned, and a process's memory lies
@@ -464,7 +481,7 @@ pub fn analyze(
     signs += started_by_apps(&scene, report, &mut outcome);
     let developer_apps = developer_apps(&scene);
     signs += system_signature(&scene, report);
-    signs += code_outside_images(&scene, report);
+    signs += code_outside_images(&scene, ios, report);
     let images: BTreeSet<&str> = samples
         .iter()
         .flat_map(|s| s.images.iter().map(String::as_str))
@@ -729,7 +746,7 @@ fn staged_without_signature(scene: &Scene, report: &mut Report) -> usize {
 /// gives the same picture, more so in a process caught mid-way through
 /// handling the buttons that start the sysdiagnose (SpringBoard). Injected
 /// code that runs shows at two places or more.
-fn code_outside_images(scene: &Scene, report: &mut Report) -> usize {
+fn code_outside_images(scene: &Scene, ios: Option<u32>, report: &mut Report) -> usize {
     let mut signs = 0;
     // A frame the sysdiagnose did not name can still lie in one of Apple's
     // shared libraries: another process names the library at that address.
@@ -740,10 +757,12 @@ fn code_outside_images(scene: &Scene, report: &mut Report) -> usize {
         .collect();
     libraries.sort_unstable();
     libraries.dedup();
+    let region = shared_region(ios);
     let in_library = |a: u64| {
-        libraries
-            .iter()
-            .any(|(start, end)| (*start..=*end).contains(&a))
+        region.contains(&a)
+            || libraries
+                .iter()
+                .any(|(start, end)| (*start..=*end).contains(&a))
     };
     for sample in scene.samples.iter() {
         let outside: Vec<u64> = sample
@@ -995,7 +1014,7 @@ mod tests {
         let taskinfo = format!(
             "{TASKINFO}process: \"bh\" [901]\nunique ID/version: 901 / 3, parent: 800 / 800 / 1\ncs_flags (0x26003300): hard kill\nprocess: \"imagent\" [902]\nunique ID/version: 902 / 3, parent: 1 / 1 / 1\ncs_flags (0x36003301): valid hard kill debugged platform_binary\nprocess: \"Helper\" [903]\nunique ID/version: 903 / 3, parent: 1 / 1 / 1\ncs_flags (0x26003301): platform_binary\n"
         );
-        let extra = "\nProcess:          bh [901]\nPath:             /private/var/tmp/bh\n\nProcess:          imagent [902]\nPath:             /System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent\n\n  Thread 0x3    8 samples\n  8  ??? (libsystem_pthread.dylib + 2332) [0x184c1b91c]\n    8  ??? [0x2a0c41000]\n      8  ??? [0x2a0c41010]\n\n  Binary Images:\n           0x184c1b000 -        0x184c26f7f  libsystem_pthread.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4731> /usr/lib/system/libsystem_pthread.dylib\n           0x2b0000000 -        0x2b0010000  libhide.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4732> /private/var/db/com.apple.xpc.roleaccountd.staging/libhide.dylib\n\nProcess:          Helper [903]\nPath:             /private/var/containers/Bundle/Application/CC/Helper.app/Helper\nIdentifier:       com.example.helper\n";
+        let extra = "\nProcess:          bh [901]\nPath:             /private/var/tmp/bh\n\nProcess:          imagent [902]\nPath:             /System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent\n\n  Thread 0x3    8 samples\n  8  ??? (libsystem_pthread.dylib + 2332) [0x184c1b91c]\n    8  ??? [0x302a4c000]\n      8  ??? [0x302a4c010]\n\n  Binary Images:\n           0x184c1b000 -        0x184c26f7f  libsystem_pthread.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4731> /usr/lib/system/libsystem_pthread.dylib\n           0x2b0000000 -        0x2b0010000  libhide.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4732> /private/var/db/com.apple.xpc.roleaccountd.staging/libhide.dylib\n\nProcess:          Helper [903]\nPath:             /private/var/containers/Bundle/Application/CC/Helper.app/Helper\nIdentifier:       com.example.helper\n";
         let libraries = [crate::unified::Library {
             path: "/private/var/db/com.apple.xpc.roleaccountd.staging/libhide.dylib".into(),
             processes: vec!["/usr/sbin/mediaserverd".into()],
@@ -1033,7 +1052,7 @@ mod tests {
             vec!["/private/var/tmp/bh: started by the app /private/var/containers/Bundle/Application/BB/WhatsApp.app/WhatsApp; App Store apps cannot start other programs"]
         );
         assert!(evidence("enigm.behavior.ios_code_outside_loaded_images")[0]
-            .ends_with("at 2 addresses (0x2a0c41000, 0x2a0c41010)"));
+            .ends_with("at 2 addresses (0x302a4c000, 0x302a4c010)"));
         let library = evidence("enigm.behavior.ios_library_unusual_location")[0];
         assert!(
             library.contains("a library was loaded from a system database folder"),
@@ -1063,7 +1082,7 @@ mod tests {
         let taskinfo = format!(
             "{TASKINFO}process: \"com.apple.WebKit.WebContent\" [905]\nunique ID/version: 905 / 3, parent: 1 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement platform_binary signed\nprocess: \"jbd\" [906]\nunique ID/version: 906 / 3, parent: 1 / 1 / 1\ncs_flags (0x36000003): valid adhoc debugged platform_binary signed\nprocess: \"SpringBoard\" [907]\nunique ID/version: 907 / 3, parent: 1 / 1 / 1\ncs_flags (0x36003301): valid hard kill enforcement debugged platform_binary signed\n"
         );
-        let extra = "\nProcess:          com.apple.WebKit.WebContent [905]\nPath:             /private/preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc/com.apple.WebKit.WebContent\n\n  Thread 0x4    8 samples\n  8  ??? [0x2a0c41000]\n\nProcess:          jbd [906]\nPath:             /var/jb/basebin/jbd\n\n  Binary Images:\n           0x2b0000000 -        0x2b0010000  TweakInject.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4733> /var/jb/usr/lib/TweakInject.dylib\n";
+        let extra = "\nProcess:          com.apple.WebKit.WebContent [905]\nPath:             /private/preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc/com.apple.WebKit.WebContent\n\n  Thread 0x4    8 samples\n  8  ??? [0x302a4c000]\n\nProcess:          jbd [906]\nPath:             /var/jb/basebin/jbd\n\n  Binary Images:\n           0x2b0000000 -        0x2b0010000  TweakInject.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4733> /var/jb/usr/lib/TweakInject.dylib\n";
         let mounts = "/dev/disk0s1s8 on / (apfs, local, journaled)\n";
         let (report, outcome) = run(&taskinfo, &spindump(extra), mounts, &[]);
         assert!(report.findings.is_empty(), "{:?}", report.findings);
@@ -1148,7 +1167,7 @@ mod tests {
     fn one_frame_outside_every_library_is_a_point_to_review() {
         // SpringBoard caught mid-way through the buttons that start the
         // sysdiagnose: one frame of its stack walk lands nowhere.
-        let extra = "\nProcess:          SpringBoard [37]\nPath:             /System/Library/CoreServices/SpringBoard.app/SpringBoard\n\n  Thread 0x7    1 sample\n  1  ??? (libsystem_pthread.dylib + 2332) [0x184c1b91c]\n    1  ??? [0x2a0c41000]\n      1  ??? (libsystem_kernel.dylib + 16392) [0x23a434008]\n\n  Thread 0x8    8 samples\n  8  ??? [0x2a0c41000]\n\n  Binary Images:\n           0x184c1b000 -        0x184c26f7f  libsystem_pthread.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4731> /usr/lib/system/libsystem_pthread.dylib\n";
+        let extra = "\nProcess:          SpringBoard [37]\nPath:             /System/Library/CoreServices/SpringBoard.app/SpringBoard\n\n  Thread 0x7    1 sample\n  1  ??? (libsystem_pthread.dylib + 2332) [0x184c1b91c]\n    1  ??? [0x302a4c000]\n      1  ??? (libsystem_kernel.dylib + 16392) [0x23a434008]\n\n  Thread 0x8    8 samples\n  8  ??? [0x302a4c000]\n\n  Binary Images:\n           0x184c1b000 -        0x184c26f7f  libsystem_pthread.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4731> /usr/lib/system/libsystem_pthread.dylib\n";
         let taskinfo = format!(
             "{TASKINFO}process: \"SpringBoard\" [37]\nunique ID/version: 37 / 141, parent: 1 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\n"
         );
@@ -1162,7 +1181,7 @@ mod tests {
             found,
             vec![("enigm.heuristic.ios_code_outside_loaded_images", "medium")]
         );
-        assert!(report.findings[0].evidence.ends_with("(0x2a0c41000)"));
+        assert!(report.findings[0].evidence.ends_with("(0x302a4c000)"));
         assert!(report
             .checks
             .iter()
@@ -1204,7 +1223,7 @@ mod tests {
             0x184c78010,
             0x1851b6100,
             0x184cd9200,
-            0x2a0c41000,
+            0x302a4c000,
         ]
         .iter()
         .enumerate()
@@ -1222,9 +1241,65 @@ mod tests {
             .collect();
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
-            found[0].starts_with("/usr/libexec/daemon4:") && found[0].ends_with("(0x2a0c41000)"),
+            found[0].starts_with("/usr/libexec/daemon4:") && found[0].ends_with("(0x302a4c000)"),
             "{found:?}"
         );
+    }
+
+    /// Processes with frames at `frames` (one process per slice), plus a
+    /// process listing two libraries of the shared cache at its two ends.
+    fn frames_in(frames: &[&[u64]]) -> Vec<String> {
+        let mut extra = String::new();
+        let mut taskinfo = TASKINFO.to_string();
+        for (i, process) in frames.iter().enumerate() {
+            let pid = 950 + i;
+            extra += &format!("\nProcess:          daemon{i} [{pid}]\nPath:             /usr/libexec/daemon{i}\n\n  Thread 0x9    1 sample\n");
+            for at in process.iter() {
+                extra += &format!("  1  ??? [0x{at:x}]\n");
+            }
+            taskinfo += &format!("process: \"daemon{i}\" [{pid}]\nunique ID/version: {pid} / 1, parent: 1 / 1 / 1\ncs_flags (0x26003301): valid hard kill enforcement require_lv dyld_platform platform_binary signed\n");
+        }
+        extra += "\nProcess:          lister [990]\nPath:             /usr/libexec/lister\n\n  Binary Images:\n           0x184c1b000 -        0x184c26f7f  libsystem_pthread.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4731> /usr/lib/system/libsystem_pthread.dylib\n           0x2c119e000 -        0x2c11baf7f  libswiftCore.dylib <B8939ED8-A6EF-3354-B958-AC22F6FD4738> /usr/lib/swift/libswiftCore.dylib\n";
+        let (report, _) = run(&taskinfo, &spindump(&extra), MOUNTS, &[]);
+        report.findings.iter().map(|f| f.evidence.clone()).collect()
+    }
+
+    #[test]
+    fn frames_in_libraries_of_the_shared_cache_that_no_process_names_are_apples_code() {
+        // As on a real iPhone on iOS 26.5: two processes with two such frames
+        // and others with one, some a few kilobytes apart in different
+        // processes, all between the cache's lowest and highest library.
+        let found = frames_in(&[
+            &[0x1ea6de520, 0x1f26485c0],
+            &[0x1d26d96b0, 0x1a273b610],
+            &[0x1ea60b3d0],
+            &[0x1d2670650],
+            &[0x25272e2c0],
+            &[0x2e2636930],
+        ]);
+        assert!(found.is_empty(), "{found:?}");
+    }
+
+    #[test]
+    fn code_outside_the_shared_cache_is_still_found() {
+        // Above the cache (where a process's own memory lies): two frames are
+        // a detection, one a point to review.
+        let found = frames_in(&[&[0x302a4c000, 0x302b10000], &[0x303000040]]);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found
+            .iter()
+            .any(|f| f.starts_with("/usr/libexec/daemon0:") && f.contains("at 2 addresses")));
+        assert!(found
+            .iter()
+            .any(|f| f.starts_with("/usr/libexec/daemon1:") && f.ends_with("(0x303000040)")));
+    }
+
+    #[test]
+    fn the_shared_region_follows_the_size_of_each_ios() {
+        assert_eq!(shared_region(Some(27)), 0x1_8000_0000..0x3_0000_0000);
+        assert_eq!(shared_region(Some(18)), 0x1_8000_0000..0x3_0000_0000);
+        assert_eq!(shared_region(Some(17)), 0x1_8000_0000..0x2_8000_0000);
+        assert_eq!(shared_region(None), 0x1_8000_0000..0x2_8000_0000);
     }
 
     #[test]

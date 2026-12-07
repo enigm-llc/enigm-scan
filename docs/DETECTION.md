@@ -93,7 +93,10 @@ proof of an infection, and no figure is a probability of infection.
   looks the same, and addresses that cannot hold an instruction are not
   counted, nor those inside a system library that another process of the
   same phone lists, because iOS shares its libraries between processes and
-  a process does not always list each one it runs); a library loaded from a
+  a process does not always list each one it runs, nor those inside the
+  region iOS reserves for its shared cache in every process, from 0x180000000
+  (6 GB since iOS 17.4, 4 GB before), where nothing of a process's own is
+  ever mapped); a library loaded from a
   folder where iOS keeps no code; a program started by an app (App Store apps
   cannot start programs, and a parent started after its child is another
   process that reused its ID); a process whose code no longer matches its
@@ -193,7 +196,9 @@ analyses the app runs, with the signed indicators the app ships
   on iOS 27, 107 processes of a real iPhone on iOS 27 with how each was
   signed, started and what it ran, the same iPhone with one frame of
   SpringBoard's stack outside every library as a review point and with frames
-  of four daemons inside libraries that only other processes list, a
+  of four daemons inside libraries that only other processes list, and with
+  ten frames of eight processes in libraries of the shared cache that no
+  process names, a
   stalkerware website named in a chatbot conversation as a review point next
   to Predator links that stay detections, Apple's update
   service running from the

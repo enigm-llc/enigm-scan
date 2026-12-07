@@ -1,0 +1,12 @@
+{
+  "device": "ios",
+  "about": "The ordinary iOS 27 case with the frames a real iPhone on iOS 26.5 showed in eight of Apple's processes: ten addresses no process names, two in two of them, some a few kilobytes apart in different processes. All lie in the region iOS reserves for its shared cache (from 0x180000000, 6 GB since iOS 17.4), where nothing of a process's own is ever mapped: Apple's code in libraries spindump did not name.",
+  "inputs": [
+    "diagnostics/mount.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json",
+    "diagnostics/taskinfo.txt"
+  ],
+  "expect": [],
+  "allow": []
+}
