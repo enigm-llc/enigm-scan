@@ -6,6 +6,7 @@
 // indicators: a maintainer reviews, and signs offline.
 import Anthropic from "@anthropic-ai/sdk";
 import { DurableObject } from "cloudflare:workers";
+import { reportCacheKey } from "./http.mjs";
 import { Pipeline } from "./pipeline.mjs";
 
 export class ResearchState extends DurableObject {
@@ -41,17 +42,19 @@ export default {
     ctx.waitUntil(state(env).run());
   },
   async fetch(request, env, ctx) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     if (request.method !== "GET") return json({ error: "method" }, 405);
     if (pathname !== "/latest.json") return json({ error: "not_found" }, 404);
-    // Answered from the edge cache for five minutes: requests in between
-    // never reach the worker's state.
+    // The report does not vary by query. Reuse its canonical edge-cache key.
+    // This leaves URL handling and cache expiration unchanged.
     const cache = caches.default;
-    const hit = await cache.match(request);
+    const cacheKey = reportCacheKey(url);
+    const hit = await cache.match(cacheKey);
     if (hit) return hit;
     const response = json(await state(env).report());
     response.headers.set("cache-control", "public, max-age=300");
-    ctx.waitUntil(cache.put(request, response.clone()));
+    ctx.waitUntil(cache.put(cacheKey, response.clone()));
     return response;
   },
 };
