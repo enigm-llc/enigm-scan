@@ -343,8 +343,9 @@ async fn choose_evidence(
 }
 /// MVT's count of modules run, from the small file its entry point keeps
 /// up to date; anything else there is ignored.
-fn mvt_progress(path: &std::path::Path) -> Option<(u64, u64)> {
-    let bytes = std::fs::read(path).ok().filter(|b| b.len() <= 256)?;
+fn mvt_progress(workspace: &std::path::Path) -> Option<(u64, u64)> {
+    let bytes =
+        enigm_scan_runtime::control_file::read_bounded(workspace, "mvt-progress.json", 256).ok()?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
     let done = value["done"].as_u64()?;
     let total = value["total"].as_u64()?;
@@ -869,7 +870,11 @@ fn start_scan(
             if copied.truncated {
                 report.limitations.push("The evidence copy stopped at a safety limit. Only the copied subset was analyzed; remaining files were not examined.".into());
             }
-            if let Ok(bytes) = std::fs::read(work.path().join("acquisition-summary.json")) {
+            if let Ok(bytes) = enigm_scan_runtime::control_file::read_bounded(
+                work.path(),
+                "acquisition-summary.json",
+                4096,
+            ) {
                 if let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) {
                     if value["policy"] == "personal-library-media-v1" {
                         let excluded = value["excludedMediaFiles"].as_u64().unwrap_or(0);
@@ -881,7 +886,11 @@ fn start_scan(
             if decrypted {
                 report.check("backup_decryption", "completed", "The selected backup was unlocked locally with the supplied password. Only available copied artifacts were decrypted; absent backup files cannot be recovered. Decrypted data is confined to the temporary session.");
             }
-            if let Ok(bytes) = std::fs::read(work.path().join(acquire::ANDROID_INVENTORY)) {
+            if let Ok(bytes) = enigm_scan_runtime::control_file::read_bounded(
+                work.path(),
+                acquire::ANDROID_INVENTORY,
+                acquire::ANDROID_INVENTORY_BYTES,
+            ) {
                 if let Ok(inventory) =
                     serde_json::from_slice::<enigm_scan_core::android::Inventory>(&bytes)
                 {
@@ -911,9 +920,8 @@ fn start_scan(
             let mvt_done = AtomicBool::new(false);
             let mvt = std::thread::scope(|scope| {
                 scope.spawn(|| {
-                    let path = work.path().join("mvt-progress.json");
                     while !mvt_done.load(Ordering::SeqCst) {
-                        if let Some((done, total)) = mvt_progress(&path) {
+                        if let Some((done, total)) = mvt_progress(work.path()) {
                             if let Ok(mut s) = status.lock() {
                                 s.step_done = done;
                                 s.step_total = total;
@@ -965,10 +973,13 @@ fn start_scan(
                     s.checks = report.checks.len() as u64;
                 }
                 // Missing or interrupted observation metadata must never imply full coverage.
-                let observation = std::fs::read(work.path().join("network-status.json"))
-                    .ok()
-                    .filter(|bytes| bytes.len() <= 4096)
-                    .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
+                let observation = enigm_scan_runtime::control_file::read_bounded(
+                    work.path(),
+                    "network-status.json",
+                    4096,
+                )
+                .ok()
+                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
                 let duration = observation
                     .as_ref()
                     .and_then(|value| value["durationSeconds"].as_f64())
@@ -1717,7 +1728,7 @@ mod tests {
     fn reads_only_a_consistent_count_of_mvt_modules() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("mvt-progress.json");
-        assert_eq!(mvt_progress(&path), None);
+        assert_eq!(mvt_progress(dir.path()), None);
         for (text, expected) in [
             (r#"{"done": 3, "total": 40}"#, Some((3, 40))),
             (r#"{"done": 41, "total": 40}"#, None),
@@ -1726,10 +1737,10 @@ mod tests {
             ("not json", None),
         ] {
             std::fs::write(&path, text).unwrap();
-            assert_eq!(mvt_progress(&path), expected, "{text}");
+            assert_eq!(mvt_progress(dir.path()), expected, "{text}");
         }
         std::fs::write(&path, " ".repeat(300)).unwrap();
-        assert_eq!(mvt_progress(&path), None);
+        assert_eq!(mvt_progress(dir.path()), None);
     }
     #[test]
     fn the_window_fits_small_screens_without_going_below_its_minimum() {

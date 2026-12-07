@@ -17,6 +17,8 @@ import socket
 import shutil
 import struct
 import sys
+import threading
+import time
 import uuid
 
 VERSION = "11.45.0"
@@ -54,6 +56,81 @@ MIN_FREE_SPACE = 512 * 1024 ** 2
 # the real requirement is usually far smaller. The local disk guard enforces the
 # actual limit (see stream_transfer and acquire's budget).
 REPORTED_FREE_SPACE = 4 * 1024 ** 4
+USBMUX_PATHS = ("/var/run/usbmuxd", "/run/usbmuxd")
+_NATIVE_SOCKET = socket.socket
+_USBMUX_BROKER = None
+_USBMUX_BROKER_LOCK = threading.Lock()
+
+
+class UsbmuxSocket(_NATIVE_SOCKET):
+    """A normal socket whose one permitted pathname connect comes from the runtime."""
+
+    def connect(self, address):
+        sys.audit("socket.connect", self, address)
+        if self.family != getattr(socket, "AF_UNIX", None) or address not in USBMUX_PATHS:
+            raise PermissionError("usb_transport_only")
+        if _USBMUX_BROKER is None:
+            raise PermissionError("usb_transport_only")
+        with _USBMUX_BROKER_LOCK:
+            _USBMUX_BROKER.sendall(b"C")
+            response, ancillary, flags, _ = _USBMUX_BROKER.recvmsg(
+                1,
+                socket.CMSG_SPACE(struct.calcsize("i")),
+                getattr(socket, "MSG_CMSG_CLOEXEC", 0),
+            )
+        descriptors = []
+        descriptor_size = struct.calcsize("i")
+        for level, kind, data in ancillary:
+            if level == socket.SOL_SOCKET and kind == socket.SCM_RIGHTS:
+                count = len(data) // descriptor_size
+                descriptors.extend(struct.unpack(f"{count}i", data[:count * descriptor_size]))
+        truncated = flags & (
+            getattr(socket, "MSG_CTRUNC", 0) | getattr(socket, "MSG_TRUNC", 0)
+        )
+        if response != b"F" or truncated or len(descriptors) != 1:
+            for descriptor in descriptors:
+                os.close(descriptor)
+            raise ConnectionError("usbmux_broker_failed")
+        descriptor = descriptors[0]
+        timeout = self.gettimeout()
+        try:
+            os.set_inheritable(descriptor, False)
+            os.dup2(descriptor, self.fileno(), inheritable=False)
+        finally:
+            os.close(descriptor)
+        # dup2 replaces the file description, including its blocking mode.
+        self.settimeout(timeout)
+
+    def connect_ex(self, address):
+        try:
+            self.connect(address)
+        except OSError as error:
+            return error.errno or 1
+        return 0
+
+    def sendmsg(self, buffers, ancdata=(), flags=0, address=None):
+        sys.audit("socket.sendmsg", self, address)
+        if ancdata or address is not None:
+            raise PermissionError("usb_transport_only")
+        # seccomp rejects sendmsg because its destination is hidden in memory;
+        # connected usbmuxd streams retain ordinary scatter/gather semantics.
+        return self.send(b"".join(buffers), flags)
+
+
+def install_usbmux_broker():
+    """Use the anonymous descriptor capability supplied by the Linux runtime."""
+    global _USBMUX_BROKER
+    value = os.environ.pop("ENIGM_USBMUX_BROKER_FD", None)
+    if value is None:
+        return
+    if os.name != "posix" or not value.isdigit() or int(value) <= 2:
+        raise RuntimeError("invalid_usbmux_broker")
+    try:
+        _USBMUX_BROKER = _NATIVE_SOCKET(fileno=int(value))
+        os.set_inheritable(_USBMUX_BROKER.fileno(), False)
+    except OSError as error:
+        raise RuntimeError("invalid_usbmux_broker") from error
+    socket.socket = UsbmuxSocket
 
 
 def valid_id(value):
@@ -63,15 +140,14 @@ def valid_id(value):
 def usb_only(event, args):
     if event == "socket.connect":
         sock, address = args
-        if sock.family == getattr(socket, "AF_UNIX", None) and address in ("/var/run/usbmuxd", "/run/usbmuxd"):
+        if sock.family == getattr(socket, "AF_UNIX", None) and address in USBMUX_PATHS:
             return
         if sock.family == socket.AF_INET and address == ("127.0.0.1", 27015):
             return
         raise PermissionError("usb_transport_only")
     if event == "socket.sendmsg" and args[1] is None:
-        # asyncio writes queued buffers with sendmsg() on the already connected
-        # USB stream (its connect() was restricted above). Blocking this broke
-        # long backups mid-transfer. Only explicitly addressed sends are denied.
+        # The Linux adapter translates this connected-stream operation to
+        # send(); other platforms already restrict the preceding connect.
         return
     if event in {"socket.getaddrinfo", "socket.gethostbyname", "socket.sendto", "socket.sendmsg", "socket.bind"}:
         raise PermissionError("usb_transport_only")
@@ -470,6 +546,18 @@ CRASH_LIMITS = {"files": 3000, "file_bytes": 4 * 1024 ** 2, "total_bytes": 160 *
 SYSDIAGNOSE_DIR = "DiagnosticLogs/sysdiagnose"
 SYSDIAGNOSE_MAX_BYTES = 3 * 1024 ** 3
 SYSDIAGNOSE_WAIT_SECONDS = 10 * 60
+# Extraction has its own, much smaller resource envelope than acquisition. The
+# archive is supplied by the phone, so compressed size alone is not a bound on
+# the work required to inspect it.
+SYSDIAGNOSE_EXTRACT_SECONDS = 10 * 60
+SYSDIAGNOSE_EXTRACT_MEMORY = 512 * 1024 ** 2
+SYSDIAGNOSE_MAX_EXPANDED_BYTES = 12 * 1024 ** 3
+SYSDIAGNOSE_MAX_MEMBERS = 100000
+SYSDIAGNOSE_MAX_METADATA_BYTES = 64 * 1024 ** 2
+SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES = 64 * 1024
+SYSDIAGNOSE_MAX_COMPRESSION_RATIO = 200
+SYSDIAGNOSE_RATIO_MIN_COMPRESSED = 1024 ** 2
+SYSDIAGNOSE_STREAM_BUFFER = 1024
 SHUTDOWN_LOG_MAX_BYTES = 16 * 1024 ** 2
 # Files at the top of the sysdiagnose kept for the integrity checks, each
 # within its limit: the processes running when it was created (`ps.txt`), how
@@ -555,44 +643,103 @@ def logarchive_path(name):
 SHUTDOWN_LOG_NAME = re.compile(r"/Extra/shutdown(\.\d{1,3})?\.log$")
 
 
-def _append_shutdown_log(tar, member, destination, kept):
+def _copy_member(source, out, limit, check_budget):
+    """Copy at most `limit` bytes, checking archive work after every chunk."""
+    written = 0
+    last = b""
+    while written < limit:
+        data = source.read(min(1024 * 1024, limit - written))
+        if not data:
+            break
+        out.write(data)
+        written += len(data)
+        last = data[-1:]
+        check_budget()
+    return written, last
+
+
+def _drain_member(source, check_budget):
+    """Consume an unselected body in bounded chunks so work checks still run."""
+    while source.read(1024 * 1024):
+        check_budget()
+
+
+def _append_shutdown_log(tar, member, destination, kept, check_budget):
     """Every numbered log is kept, one after the other, within the limit:
     each reboot record ends its own block of processes. Returns the new total."""
-    source = tar.extractfile(member)
-    data = source.read(SHUTDOWN_LOG_MAX_BYTES - kept)
-    with open(destination, "ab") as out:
-        out.write(data if data.endswith(b"\n") or not data else data + b"\n")
-    return kept + len(data) + 1
+    with tar.extractfile(member) as source, open(destination, "ab") as out:
+        written, last = _copy_member(source, out, SHUTDOWN_LOG_MAX_BYTES - kept, check_budget)
+        if written and last != b"\n" and kept + written < SHUTDOWN_LOG_MAX_BYTES:
+            out.write(b"\n")
+            written += 1
+        _drain_member(source, check_budget)
+    return kept + written
 
 
-def _keep_top_level(tar, member, name, folder):
+def _keep_top_level(tar, member, name, folder, check_budget):
     """One of TOP_LEVEL_FILES, written under its own name, never the member's."""
     if name.count("/") != 1:
-        return
+        return False
     base = name.rsplit("/", 1)[1]
     limit = TOP_LEVEL_FILES.get(base)
     target = folder / base
     if limit is None or member.size > limit or target.exists():
-        return
+        return False
     with tar.extractfile(member) as source, open(target, "wb") as out:
-        out.write(source.read(limit))
+        written, _ = _copy_member(source, out, limit, check_budget)
+        if written != member.size:
+            raise ValueError("sysdiagnose_truncated_member")
+    return True
 
 
-def _copy_logarchive(tar, member, parts, logarchive, copied):
+def _copy_logarchive(tar, member, parts, logarchive, copied, check_budget):
     """Copies one file of the system log within the limits; records a
     truncated copy when a limit is reached."""
     if copied["files"] >= LOGARCHIVE_MAX_FILES or copied["bytes"] + member.size > LOGARCHIVE_MAX_BYTES \
             or shutil.disk_usage(logarchive.parent).free < member.size + 2 * MIN_FREE_SPACE:
         copied["status"] = "truncated"
+        with tar.extractfile(member) as source:
+            _drain_member(source, check_budget)
         return
     target = logarchive.joinpath(*parts)
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with tar.extractfile(member) as source, open(target, "wb") as out:
-        shutil.copyfileobj(source, out, 1024 * 1024)
+        written, _ = _copy_member(source, out, member.size, check_budget)
+        if written != member.size:
+            raise ValueError("sysdiagnose_truncated_member")
     copied["files"] += 1
     copied["bytes"] += member.size
     if copied["status"] == "absent":
         copied["status"] = "completed"
+
+
+def _member_metadata_size(member):
+    """Bound decoded tar metadata as well as the number of archive headers."""
+    fields = (member.name, member.linkname, member.uname, member.gname)
+    if any(not isinstance(value, str) for value in fields) or len(member.pax_headers) > 128:
+        raise ValueError("sysdiagnose_metadata_limit")
+    size = 512 + sum(len(value) for value in fields)
+    for key, value in member.pax_headers.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise ValueError("sysdiagnose_metadata_limit")
+        size += len(key) + len(value)
+    if size > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
+        raise ValueError("sysdiagnose_metadata_limit")
+    return size
+
+
+def _check_archive_budget(tar, compressed, started):
+    """Account for data already returned or decompressed into tar's buffer."""
+    stream = tar.fileobj
+    expanded = stream.tell() + len(getattr(stream, "dbuf", b""))
+    if expanded > SYSDIAGNOSE_MAX_EXPANDED_BYTES:
+        raise ValueError("sysdiagnose_expanded_limit")
+    consumed = compressed.tell()
+    if consumed >= SYSDIAGNOSE_RATIO_MIN_COMPRESSED \
+            and expanded > consumed * SYSDIAGNOSE_MAX_COMPRESSION_RATIO:
+        raise ValueError("sysdiagnose_compression_ratio")
+    if time.monotonic() - started > SYSDIAGNOSE_EXTRACT_SECONDS:
+        raise TimeoutError("sysdiagnose_extraction_timeout")
 
 
 def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
@@ -605,22 +752,147 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
     Returns whether the shutdown log was found and what was copied of the
     system log."""
     import tarfile
+    if archive.stat().st_size > SYSDIAGNOSE_MAX_BYTES:
+        raise ValueError("diagnostic_file_too_large")
     found = False
     kept = 0
     copied = {"status": "absent", "files": 0, "bytes": 0}
-    with tarfile.open(archive, "r|gz") as tar:
+    members = declared = metadata = 0
+    started = time.monotonic()
+    with archive.open("rb") as compressed, \
+            tarfile.open(fileobj=compressed, mode="r|gz", bufsize=SYSDIAGNOSE_STREAM_BUFFER) as tar:
+        def check_budget():
+            _check_archive_budget(tar, compressed, started)
+        check_budget()
         for member in tar:
-            if not member.isfile():
-                continue
-            name = member.name.replace("\\", "/")
-            if SHUTDOWN_LOG_NAME.search(name) and kept < SHUTDOWN_LOG_MAX_BYTES:
-                kept = _append_shutdown_log(tar, member, destination, kept)
-                found = True
-            elif top_level is not None:
-                _keep_top_level(tar, member, name, top_level)
-            if logarchive is not None and (parts := logarchive_path(name)) is not None:
-                _copy_logarchive(tar, member, parts, logarchive, copied)
+            members += 1
+            declared += member.size
+            metadata += _member_metadata_size(member)
+            if members > SYSDIAGNOSE_MAX_MEMBERS:
+                raise ValueError("sysdiagnose_member_limit")
+            if member.size < 0 or declared > SYSDIAGNOSE_MAX_EXPANDED_BYTES:
+                raise ValueError("sysdiagnose_expanded_limit")
+            if metadata > SYSDIAGNOSE_MAX_METADATA_BYTES:
+                raise ValueError("sysdiagnose_metadata_limit")
+            check_budget()
+            if member.isfile():
+                name = member.name.replace("\\", "/")
+                if SHUTDOWN_LOG_NAME.search(name) and kept < SHUTDOWN_LOG_MAX_BYTES:
+                    kept = _append_shutdown_log(tar, member, destination, kept, check_budget)
+                    found = True
+                elif logarchive is not None and (parts := logarchive_path(name)) is not None:
+                    _copy_logarchive(tar, member, parts, logarchive, copied, check_budget)
+                elif top_level is None or not _keep_top_level(tar, member, name, top_level, check_budget):
+                    with tar.extractfile(member) as source:
+                        _drain_member(source, check_budget)
+            check_budget()
+        check_budget()
     return found, copied
+
+
+_EXTRACTION_JOB = None
+
+
+def _limit_extraction_memory():
+    """Apply a hard address-space/process-memory limit inside the worker."""
+    global _EXTRACTION_JOB
+    if os.name == "posix":
+        import resource
+        hard = resource.getrlimit(resource.RLIMIT_AS)[1]
+        limit = SYSDIAGNOSE_EXTRACT_MEMORY if hard == resource.RLIM_INFINITY \
+            else min(hard, SYSDIAGNOSE_EXTRACT_MEMORY)
+        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+        return
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        class IoCounters(ctypes.Structure):
+            _fields_ = [(name, ctypes.c_ulonglong) for name in
+                        ("read_ops", "write_ops", "other_ops", "read_bytes", "write_bytes", "other_bytes")]
+        class BasicLimits(ctypes.Structure):
+            _fields_ = [("process_time", ctypes.c_longlong), ("job_time", ctypes.c_longlong),
+                        ("flags", wintypes.DWORD), ("min_working_set", ctypes.c_size_t),
+                        ("max_working_set", ctypes.c_size_t), ("active_processes", wintypes.DWORD),
+                        ("affinity", ctypes.c_size_t), ("priority", wintypes.DWORD),
+                        ("scheduling", wintypes.DWORD)]
+        class ExtendedLimits(ctypes.Structure):
+            _fields_ = [("basic", BasicLimits), ("io", IoCounters),
+                        ("process_memory", ctypes.c_size_t), ("job_memory", ctypes.c_size_t),
+                        ("peak_process_memory", ctypes.c_size_t), ("peak_job_memory", ctypes.c_size_t)]
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.CreateJobObjectW.argtypes = (ctypes.c_void_p, ctypes.c_wchar_p)
+        kernel.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+        kernel.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+        kernel.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel.CreateJobObjectW(None, None)
+        limits = ExtendedLimits()
+        limits.basic.flags = 0x00000100  # JOB_OBJECT_LIMIT_PROCESS_MEMORY
+        limits.process_memory = SYSDIAGNOSE_EXTRACT_MEMORY
+        if not handle or not kernel.SetInformationJobObject(handle, 9, ctypes.byref(limits), ctypes.sizeof(limits)) \
+                or not kernel.AssignProcessToJobObject(handle, kernel.GetCurrentProcess()):
+            if handle:
+                kernel.CloseHandle(handle)
+            raise OSError(ctypes.get_last_error(), "sysdiagnose_memory_limit_failed")
+        _EXTRACTION_JOB = handle  # keep the limiting job alive through worker exit
+        return
+    raise OSError("sysdiagnose_memory_limit_unsupported")
+
+
+def _extraction_command():
+    command = [sys.executable]
+    if not getattr(sys, "frozen", False):
+        command.append(str(Path(__file__).resolve()))
+    return [*command, "_extract-sysdiagnose"]
+
+
+async def extract_shutdown_log_supervised(root):
+    """Extract in a disposable worker and retain output only after success."""
+    stage = root / "sysdiagnose-extracted.partial"
+    remove_tree(stage)
+    stage.mkdir(mode=0o700)
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *_extraction_command(), cwd=root, stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    except BaseException:
+        remove_tree(stage)
+        raise
+    try:
+        output, _ = await asyncio.wait_for(process.communicate(), SYSDIAGNOSE_EXTRACT_SECONDS)
+    except BaseException:
+        if process.returncode is None:
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+        await process.wait()
+        remove_tree(stage)
+        raise
+    if process.returncode != 0:
+        remove_tree(stage)
+        raise ValueError("sysdiagnose_extraction_failed")
+    try:
+        result = json.loads(output)
+        found, copied = result["found"], result["copied"]
+        if set(result) != {"found", "copied"} or not isinstance(found, bool) \
+                or set(copied) != {"status", "files", "bytes"} \
+                or copied["status"] not in {"absent", "completed", "truncated"} \
+                or not isinstance(copied["files"], int) or not isinstance(copied["bytes"], int) \
+                or not 0 <= copied["files"] <= LOGARCHIVE_MAX_FILES \
+                or not 0 <= copied["bytes"] <= LOGARCHIVE_MAX_BYTES:
+            raise ValueError("sysdiagnose_extraction_failed")
+        for name in (*TOP_LEVEL_FILES, "shutdown.log", "logarchive"):
+            source = stage / name
+            if source.exists():
+                source.replace(root / name)
+        return found, copied
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
+        raise ValueError("sysdiagnose_extraction_failed") from error
+    finally:
+        remove_tree(stage)
 
 
 def is_sysdiagnose(name):
@@ -857,8 +1129,7 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
                     try:
                         await asyncio.wait_for(read_file(manager.afc, f"{SYSDIAGNOSE_DIR}/{name}", archive,
                                                          SYSDIAGNOSE_MAX_BYTES), SYSDIAGNOSE_STEP_SECONDS)
-                        found, unified = extract_shutdown_log(archive, root / "shutdown.log", root,
-                                                              root / "logarchive")
+                        found, unified = await extract_shutdown_log_supervised(root)
                     finally:
                         # The rest of the archive is never kept; the system
                         # log is deleted as soon as it has been analysed.
@@ -1103,9 +1374,24 @@ async def unless_parent_exits(operation, work):
 
 
 async def main(args):
+    install_usbmux_broker()
     sys.addaudithook(usb_only)
     work = Path.cwd().resolve()
-    if args == ["self-check"]:
+    if args == ["_extract-sysdiagnose"]:
+        try:
+            _limit_extraction_memory()
+        except (OSError, ValueError):
+            # macOS refuses an address-space limit; the extraction still
+            # streams the archive within its byte, member, ratio and time
+            # bounds, as before the limit existed.
+            pass
+        stage = work / "sysdiagnose-extracted.partial"
+        if stage.is_symlink() or not stage.is_dir():
+            raise ValueError("invalid_operation")
+        found, copied = extract_shutdown_log(work / "sysdiagnose.partial", stage / "shutdown.log",
+                                              stage, stage / "logarchive")
+        print(json.dumps({"found": found, "copied": copied}))
+    elif args == ["self-check"]:
         preload("self-check")
         print(json.dumps({"transport": "ios-usb", "version": VERSION}))
     elif args == ["list"]:
