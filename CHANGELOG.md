@@ -35,6 +35,8 @@ for the largest phones, and one more false alarm from a real iPhone is gone.
   see it; the app now says so and how to stop it, instead of "not found".
 - Desktop: links open in the browser only to Enigm's own sites and this
   repository.
+- Windows: the app and every program it ships are signed by Enigm, LLC
+  with Microsoft's Artifact Signing, so Windows shows who published it.
 - Updated Vite, Lucide, Tauri, the Linux file dialog (rfd) and serde_json
   (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
 
