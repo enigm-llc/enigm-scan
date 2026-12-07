@@ -186,6 +186,68 @@ const DEEP_SKIP: &str = "skip-deep-check";
 /// Written in the workspace with the owner's latest choice for a held copy
 /// (`START_COPY` in scripts/engines/ios_entry.py).
 const START_FILE: &str = "start-copy";
+/// Keep the existing Unix evidence ceiling for legitimate large reports, but
+/// enforce it from observed local bytes on every platform.
+const ANDROID_BUGREPORT_BYTES: u64 = 256 * 1024 * 1024 * 1024;
+const MIN_DISK_RESERVE: u64 = 512 * 1024 * 1024;
+const MAX_DISK_RESERVE: u64 = 2 * 1024 * 1024 * 1024;
+
+/// A device transfer is admitted only while its actual local regular file is
+/// within its byte budget and the workspace filesystem retains its reserve.
+struct TransferGuard {
+    path: PathBuf,
+    max_bytes: u64,
+    reserve: u64,
+}
+impl TransferGuard {
+    fn new(path: &Path, max_bytes: u64) -> Result<Self, String> {
+        let parent = path.parent().ok_or("workspace_failed")?;
+        let available = fs2::available_space(parent).map_err(|_| "workspace_failed")?;
+        let reserve = (available / 20).clamp(MIN_DISK_RESERVE, MAX_DISK_RESERVE);
+        if available <= reserve {
+            return Err("insufficient_disk_space".into());
+        }
+        match std::fs::symlink_metadata(path) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            _ => return Err("workspace_failed".into()),
+        }
+        Ok(Self {
+            path: path.to_path_buf(),
+            max_bytes,
+            reserve,
+        })
+    }
+
+    /// `None` is valid while ADB has not created the destination yet.
+    fn check(&self) -> Result<Option<u64>, String> {
+        let size = match std::fs::symlink_metadata(&self.path) {
+            Ok(meta) if meta.file_type().is_file() => Some(meta.len()),
+            Ok(_) => return Err("acquisition_failed".into()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(_) => return Err("workspace_failed".into()),
+        };
+        if size.is_some_and(|size| size > self.max_bytes) {
+            return Err("acquisition_failed".into());
+        }
+        let parent = self.path.parent().ok_or("workspace_failed")?;
+        if fs2::available_space(parent).map_err(|_| "workspace_failed")? <= self.reserve {
+            return Err("insufficient_disk_space".into());
+        }
+        Ok(size)
+    }
+
+    fn finish(&self) -> Result<u64, String> {
+        self.check()?.ok_or_else(|| "acquisition_failed".into())
+    }
+}
+
+fn remove_partial_transfer(path: &Path) -> Result<(), String> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err("workspace_failed".into()),
+    }
+}
 // The device, its workspace and the session's controls; grouping them
 // would only move the same list into a struct used once.
 #[allow(clippy::too_many_arguments)]
@@ -265,6 +327,9 @@ pub fn acquire(
             path,
         )
     };
+    let android_transfer = (platform == "android")
+        .then(|| TransferGuard::new(&target, ANDROID_BUGREPORT_BYTES))
+        .transpose()?;
     let (program, _) = catalog.resolve(tool)?;
     let out = if platform == "android" {
         let session = adb_session.ok_or("adb_session_required")?;
@@ -304,11 +369,13 @@ pub fn acquire(
                     shown.set(shown.get().max(percent));
                     report(Some(shown.get()));
                 }
+                Ok(())
             },
         )?;
         match bugreportz_path(&gathered.stdout) {
             Some(remote) => {
                 report(Some(100.0));
+                let guard = android_transfer.as_ref().ok_or("workspace_failed")?;
                 let pulled = session.run_monitored(
                     catalog,
                     &[
@@ -321,8 +388,11 @@ pub fn acquire(
                     work,
                     cancel,
                     Duration::from_secs(1800),
-                    &|_| report(Some(100.0)),
-                )?;
+                    &|_| {
+                        report(Some(100.0));
+                        guard.check().map(|_| ())
+                    },
+                );
                 let _ = session.run(
                     catalog,
                     &[
@@ -337,18 +407,36 @@ pub fn acquire(
                     cancel,
                     Duration::from_secs(30),
                 );
-                pulled
+                match pulled {
+                    Ok(output) => output,
+                    Err(error) => {
+                        remove_partial_transfer(&target)?;
+                        return Err(error);
+                    }
+                }
             }
             // Android before 7 has no bugreportz: ADB's own bug report, with
             // the size copied as its only progress.
-            None => session.run_monitored(
-                catalog,
-                &args,
-                work,
-                cancel,
-                Duration::from_secs(1800),
-                &|output| report(adb_percent(output)),
-            )?,
+            None => {
+                let guard = android_transfer.as_ref().ok_or("workspace_failed")?;
+                match session.run_monitored(
+                    catalog,
+                    &args,
+                    work,
+                    cancel,
+                    Duration::from_secs(1800),
+                    &|output| {
+                        report(adb_percent(output));
+                        guard.check().map(|_| ())
+                    },
+                ) {
+                    Ok(output) => output,
+                    Err(error) => {
+                        remove_partial_transfer(&target)?;
+                        return Err(error);
+                    }
+                }
+            }
         }
     } else {
         // The choice last handed to the adapter; it starts at "hold".
@@ -386,10 +474,20 @@ pub fn acquire(
                         }
                     }
                 }
+                Ok(())
             },
             process::Policy::Iphone,
         )?
     };
+    if platform == "android" {
+        let guard = android_transfer.as_ref().ok_or("workspace_failed")?;
+        if out.code != Some(0) {
+            remove_partial_transfer(&target)?;
+        } else if let Err(error) = guard.finish() {
+            remove_partial_transfer(&target)?;
+            return Err(error);
+        }
+    }
     if platform == "ios" && out.code == Some(78) {
         return Err("backup_password_required".into());
     }
@@ -451,6 +549,9 @@ pub fn acquire(
 }
 /// Written next to the evidence, outside the parser snapshot.
 pub const ANDROID_INVENTORY: &str = "android-inventory.json";
+/// The inventory is assembled from bounded command output and at most 4,000
+/// packages. Keep its on-disk protocol bounded while leaving ample headroom.
+pub const ANDROID_INVENTORY_BYTES: u64 = 128 * 1024 * 1024;
 /// Crash reports and the sysdiagnose shutdown log read by the iOS adapter.
 pub const IOS_DIAGNOSTICS: &str = "ios-diagnostics";
 /// Read-only `adb shell` queries that need no root: installed packages and
@@ -518,14 +619,24 @@ pub fn android_inventory(
     }
     .into();
     inventory.certificates_status = apk_certificates(
-        &|args: &[String], seconds: u64| {
+        &|args: &[String], seconds: u64, observe| {
             if cancel.load(std::sync::atomic::Ordering::Relaxed) {
                 return None;
             }
             let mut full = vec!["-s".to_string(), id.to_string()];
             full.extend_from_slice(args);
-            session
-                .run(catalog, &full, work, cancel, Duration::from_secs(seconds))
+            let result = match observe {
+                Some(observe) => session.run_monitored(
+                    catalog,
+                    &full,
+                    work,
+                    cancel,
+                    Duration::from_secs(seconds),
+                    observe,
+                ),
+                None => session.run(catalog, &full, work, cancel, Duration::from_secs(seconds)),
+            };
+            result
                 .ok()
                 .filter(|out| out.code == Some(0))
                 .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
@@ -598,8 +709,12 @@ const CERTIFICATE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Signing certificates of the apps that did not come from a store: each APK
 /// is copied over USB (`adb pull`, read-only on the phone), read, and deleted
 /// at once. Store and pre-installed apps are not copied.
+/// Watches a running ADB command's output; an error stops it.
+type AdbObserver<'a> = &'a dyn Fn(&[u8]) -> Result<(), String>;
+/// Runs an ADB command with a timeout in seconds and an optional observer.
+type AdbRunner<'a> = &'a dyn Fn(&[String], u64, Option<AdbObserver<'_>>) -> Option<String>;
 fn apk_certificates(
-    adb: &dyn Fn(&[String], u64) -> Option<String>,
+    adb: AdbRunner<'_>,
     work: &Path,
     packages: &mut [enigm_scan_core::android::Package],
 ) -> String {
@@ -618,7 +733,7 @@ fn apk_certificates(
             .map(|&i| format!("'{}'", packages[i].path))
             .collect();
         let command = format!("stat -c '%s %n' {} 2>/dev/null; true", paths.join(" "));
-        let Some(text) = adb(&["shell".into(), command], 60) else {
+        let Some(text) = adb(&["shell".into(), command], 60, None) else {
             continue;
         };
         for line in text.lines() {
@@ -633,16 +748,21 @@ fn apk_certificates(
     if std::fs::create_dir_all(&folder).is_err() {
         return "failed".into();
     }
-    let (mut read, mut skipped, mut total) = (0usize, 0usize, 0u64);
+    let (mut copied, mut read, mut skipped, mut total) = (0usize, 0usize, 0usize, 0u64);
     for &i in &wanted {
         let size = sizes.get(&packages[i].path).copied();
-        if read >= CERTIFICATE_APPS
-            || size.is_none_or(|s| s > apk::MAX_APK_BYTES || total + s > CERTIFICATE_BYTES)
+        let remaining = CERTIFICATE_BYTES.saturating_sub(total);
+        if copied >= CERTIFICATE_APPS
+            || size.is_none_or(|s| s > apk::MAX_APK_BYTES || s > remaining)
         {
             skipped += 1;
             continue;
         }
         let local = folder.join(format!("{i}.apk"));
+        let Ok(transfer) = TransferGuard::new(&local, apk::MAX_APK_BYTES.min(remaining)) else {
+            skipped += 1;
+            continue;
+        };
         let pulled = adb(
             &[
                 "pull".into(),
@@ -650,15 +770,21 @@ fn apk_certificates(
                 local.to_string_lossy().into_owned(),
             ],
             300,
+            Some(&|_| transfer.check().map(|_| ())),
         )
         .is_some();
-        let certificates = pulled
-            .then(|| apk::signing_certificates(&local).ok())
-            .flatten();
-        let _ = std::fs::remove_file(&local);
+        let actual = pulled.then(|| transfer.finish().ok()).flatten();
+        let certificates = actual.and_then(|_| apk::signing_certificates(&local).ok());
+        if remove_partial_transfer(&local).is_err() {
+            let _ = std::fs::remove_dir_all(&folder);
+            return "failed".into();
+        }
+        if let Some(actual) = actual {
+            total += actual;
+            copied += 1;
+        }
         match certificates {
             Some(certs) => {
-                total += size.unwrap_or(0);
                 read += 1;
                 packages[i].cert_sha256 = certs.iter().map(|c| c.sha256.clone()).collect();
                 packages[i].cert_sha1 = certs.into_iter().map(|c| c.sha1).collect();
@@ -974,16 +1100,7 @@ fn copied_bytes(dir: &Path) -> u64 {
         .unwrap_or(0)
 }
 fn acquisition_progress(work: &Path) -> Option<Progress> {
-    use std::io::Read;
-    let mut bytes = Vec::new();
-    std::fs::File::open(work.join("acquisition-status.json"))
-        .ok()?
-        .take(1025)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    if bytes.len() > 1024 {
-        return None;
-    }
+    let bytes = crate::control_file::read_bounded(work, "acquisition-status.json", 1024).ok()?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
     let phase = value["phase"].as_str()?;
     // Guidance phases come from the phone's own prompts (Trust, passcode).
@@ -1053,7 +1170,7 @@ mod tests {
         ];
         let work = tempfile::tempdir().unwrap();
         let calls = std::sync::Mutex::new(Vec::<String>::new());
-        let adb = |args: &[String], _: u64| -> Option<String> {
+        let adb = |args: &[String], _: u64, observe: Option<AdbObserver<'_>>| -> Option<String> {
             calls.lock().unwrap().push(args.join(" "));
             match args[0].as_str() {
                 "shell" => Some(
@@ -1062,9 +1179,12 @@ mod tests {
                         .into(),
                 ),
                 // Not an APK: the reader refuses it, and the copy is deleted.
-                "pull" => std::fs::write(&args[2], b"not a zip")
-                    .ok()
-                    .map(|_| String::new()),
+                "pull" => {
+                    std::fs::write(&args[2], b"not a zip").ok()?;
+                    let observe = observe?;
+                    observe(&[]).ok()?;
+                    Some(String::new())
+                }
                 _ => None,
             }
         };

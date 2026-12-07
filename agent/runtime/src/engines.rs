@@ -1,4 +1,4 @@
-use crate::process;
+use crate::{control_file, process};
 use enigm_scan_core::android::Inventory;
 use enigm_scan_core::{
     model::{bounded, Engine, Finding, Report},
@@ -521,12 +521,23 @@ pub fn analyze_mvt(
     if result.code != Some(0) {
         return Err("mvt_failed".into());
     }
-    let coverage_path = workspace.join("mvt-coverage.json");
-    let coverage = std::fs::read(&coverage_path).map_err(|_| "mvt_coverage_missing")?;
+    let coverage = control_file::read_bounded(workspace, "mvt-coverage.json", 128 * 1024).map_err(
+        |error| {
+            if error.kind() == std::io::ErrorKind::InvalidData {
+                "mvt_coverage_invalid"
+            } else {
+                "mvt_coverage_missing"
+            }
+        },
+    )?;
     apply_coverage(&coverage, report)?;
-    let inventory = std::fs::read(workspace.join(crate::acquire::ANDROID_INVENTORY))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<Inventory>(&bytes).ok());
+    let inventory = control_file::read_bounded(
+        workspace,
+        crate::acquire::ANDROID_INVENTORY,
+        crate::acquire::ANDROID_INVENTORY_BYTES,
+    )
+    .ok()
+    .and_then(|bytes| serde_json::from_slice::<Inventory>(&bytes).ok());
     let mut routine = Routine::default();
     let mut parsed = 0;
     let mut alerts = 0;

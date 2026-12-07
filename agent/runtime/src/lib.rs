@@ -4,6 +4,7 @@ pub mod acquire;
 pub mod adb;
 pub mod awake;
 pub mod confine;
+pub mod control_file;
 pub mod engines;
 pub mod intelligence;
 pub mod process;

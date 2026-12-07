@@ -1,10 +1,18 @@
-pub use crate::confine::Policy;
+pub use crate::confine::{AdbEndpoint, Policy};
 use std::{
     io::{Read, Write},
     path::Path,
     process::{Command, Stdio},
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
+};
+#[cfg(target_os = "linux")]
+use std::{
+    os::{
+        fd::{AsRawFd, FromRawFd, RawFd},
+        unix::net::UnixStream,
+    },
+    sync::Arc,
 };
 pub struct Output {
     pub code: Option<i32>,
@@ -33,9 +41,186 @@ fn cpu_limit_seconds(timeout: Duration) -> u64 {
 /// The last bytes a monitored program wrote, for an observer that reads its
 /// own progress lines (ADB's percentage) while it runs.
 type Tail = std::sync::Arc<std::sync::Mutex<Vec<u8>>>;
-/// Called while a monitored program runs, with the last bytes it wrote.
-type Observer<'a> = &'a dyn Fn(&[u8]);
+/// Called while a monitored program runs, with the last bytes it wrote. An
+/// error stops the whole process tree and is returned to the caller.
+type Observer<'a> = &'a dyn Fn(&[u8]) -> Result<(), String>;
 const TAIL_BYTES: usize = 512;
+
+/// Linux grants the iPhone engine connected usbmuxd descriptors rather than
+/// permission to connect to arbitrary pathname sockets. The child endpoint is
+/// inherited across exec; the parent endpoint never enters the sandbox.
+#[cfg(target_os = "linux")]
+struct UsbmuxBroker {
+    parent: UnixStream,
+    child: UnixStream,
+}
+
+#[cfg(target_os = "linux")]
+impl UsbmuxBroker {
+    fn new() -> std::io::Result<Self> {
+        let (parent, child) = UnixStream::pair()?;
+        let child = if child.as_raw_fd() > libc::STDERR_FILENO {
+            child
+        } else {
+            // A desktop launch may begin with a standard descriptor closed.
+            // Keep the capability away from stdin/stdout/stderr, which Command
+            // replaces while preparing the engine.
+            // SAFETY: fcntl duplicates a live descriptor and returns a new one
+            // owned here; from_raw_fd takes that sole ownership.
+            // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
+            let duplicate = unsafe {
+                libc::fcntl(
+                    child.as_raw_fd(),
+                    libc::F_DUPFD_CLOEXEC,
+                    libc::STDERR_FILENO + 1,
+                )
+            };
+            if duplicate < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            // SAFETY: duplicate is a fresh descriptor returned by fcntl.
+            // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
+            unsafe { UnixStream::from_raw_fd(duplicate) }
+        };
+        Ok(Self { parent, child })
+    }
+
+    fn child_fd(&self) -> RawFd {
+        self.child.as_raw_fd()
+    }
+
+    fn start(self) -> std::io::Result<RunningUsbmuxBroker> {
+        let Self { parent, child } = self;
+        let channel = Arc::new(parent);
+        let worker_channel = Arc::clone(&channel);
+        let worker = std::thread::Builder::new()
+            .name("usbmux-broker".into())
+            .spawn(move || serve_usbmux(worker_channel))?;
+        // Only the exec'd engine may retain the other endpoint.
+        drop(child);
+        Ok(RunningUsbmuxBroker {
+            channel,
+            worker: Some(worker),
+        })
+    }
+}
+
+#[cfg(target_os = "linux")]
+struct RunningUsbmuxBroker {
+    channel: Arc<UnixStream>,
+    worker: Option<std::thread::JoinHandle<()>>,
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for RunningUsbmuxBroker {
+    fn drop(&mut self) {
+        let _ = self.channel.shutdown(std::net::Shutdown::Both);
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn serve_usbmux(channel: Arc<UnixStream>) {
+    let mut request = [0u8; 1];
+    loop {
+        let mut reader = channel.as_ref();
+        if reader.read_exact(&mut request).is_err() {
+            return;
+        }
+        if request != *b"C" {
+            if send_broker_failure(channel.as_raw_fd()).is_err() {
+                return;
+            }
+            continue;
+        }
+        let usbmux = UnixStream::connect("/var/run/usbmuxd")
+            .or_else(|_| UnixStream::connect("/run/usbmuxd"));
+        match usbmux {
+            Ok(usbmux) => {
+                if send_descriptor(channel.as_raw_fd(), usbmux.as_raw_fd()).is_err() {
+                    return;
+                }
+            }
+            Err(_) => {
+                if send_broker_failure(channel.as_raw_fd()).is_err() {
+                    return;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn send_broker_failure(channel: RawFd) -> std::io::Result<()> {
+    let response = *b"E";
+    // SAFETY: response is valid for its one-byte length and MSG_NOSIGNAL
+    // prevents a closed engine channel from signalling the runtime.
+    // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
+    let sent = unsafe {
+        libc::send(
+            channel,
+            response.as_ptr().cast(),
+            response.len(),
+            libc::MSG_NOSIGNAL,
+        )
+    };
+    if sent == response.len() as isize {
+        Ok(())
+    } else if sent < 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::WriteZero,
+            "short broker response",
+        ))
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn send_descriptor(channel: RawFd, descriptor: RawFd) -> std::io::Result<()> {
+    let mut response = *b"F";
+    let mut vector = libc::iovec {
+        iov_base: response.as_mut_ptr().cast(),
+        iov_len: response.len(),
+    };
+    // usize gives this ancillary buffer at least cmsghdr alignment.
+    let mut control = [0usize; 8];
+    // SAFETY: message points to live response/control storage for sendmsg;
+    // CMSG_SPACE/LEN define the bounds used for the one RawFd payload.
+    // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
+    let sent = unsafe {
+        let mut message: libc::msghdr = std::mem::zeroed();
+        message.msg_iov = &mut vector;
+        message.msg_iovlen = 1;
+        message.msg_control = control.as_mut_ptr().cast();
+        message.msg_controllen = libc::CMSG_SPACE(std::mem::size_of::<RawFd>() as u32) as usize;
+        let header = libc::CMSG_FIRSTHDR(&message);
+        if header.is_null() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "missing descriptor header",
+            ));
+        }
+        (*header).cmsg_level = libc::SOL_SOCKET;
+        (*header).cmsg_type = libc::SCM_RIGHTS;
+        (*header).cmsg_len = libc::CMSG_LEN(std::mem::size_of::<RawFd>() as u32) as usize;
+        std::ptr::write(libc::CMSG_DATA(header).cast::<RawFd>(), descriptor);
+        libc::sendmsg(channel, &message, libc::MSG_NOSIGNAL)
+    };
+    if sent == response.len() as isize {
+        Ok(())
+    } else if sent < 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::WriteZero,
+            "short descriptor response",
+        ))
+    }
+}
+
 fn drain(mut stream: impl Read, tail: Option<Tail>) -> Vec<u8> {
     let mut kept = Vec::new();
     let mut chunk = [0u8; 8192];
@@ -123,7 +308,7 @@ pub(crate) fn run_monitored(
     workspace: &Path,
     cancel: &AtomicBool,
     timeout: Duration,
-    observe: &dyn Fn(&[u8]),
+    observe: &dyn Fn(&[u8]) -> Result<(), String>,
     policy: Policy,
 ) -> Result<Output, String> {
     run_inner(
@@ -182,7 +367,7 @@ fn run_inner(
     // sandbox, with the profile of this engine's policy.
     #[cfg(target_os = "macos")]
     let sandbox = crate::confine::profile(
-        policy,
+        &policy,
         executable.parent().unwrap_or(Path::new("/")),
         workspace,
     );
@@ -195,6 +380,12 @@ fn run_inner(
             command
         }
         None => Command::new(program),
+    };
+    #[cfg(target_os = "linux")]
+    let usbmux_broker = if policy == Policy::Iphone {
+        Some(UsbmuxBroker::new().map_err(|_| "engine_start_failed")?)
+    } else {
+        None
     };
     cmd.args(leading)
         .args(args)
@@ -250,6 +441,13 @@ fn run_inner(
     if let Some(root) = std::env::var_os("SYSTEMROOT") {
         set("PATH", Path::new(&root).join("System32").into());
     }
+    #[cfg(target_os = "linux")]
+    if let Some(broker) = &usbmux_broker {
+        set(
+            "ENIGM_USBMUX_BROKER_FD",
+            broker.child_fd().to_string().into(),
+        );
+    }
     for (key, value) in &environment {
         cmd.env(key, value);
     }
@@ -268,18 +466,21 @@ fn run_inner(
         cmd.process_group(0);
         #[cfg(target_os = "linux")]
         let parent_pid = std::process::id();
+        #[cfg(target_os = "linux")]
+        let usbmux_broker_fd = usbmux_broker.as_ref().map(UsbmuxBroker::child_fd);
         let cpu_seconds = cpu_limit_seconds(timeout) as libc::rlim_t;
         // Built here: nothing may allocate in the child before exec.
         #[cfg(target_os = "linux")]
         let confinement = crate::confine::Prepared::new(
-            policy,
+            &policy,
             executable.parent().unwrap_or(Path::new("/")),
             workspace,
         );
         let file_bytes = file_limit as libc::rlim_t;
         // SAFETY: between fork and exec the closure only makes async-signal-safe
-        // system calls (prctl, getppid, setrlimit, landlock_restrict_self) and
-        // allocates nothing: the confinement was prepared before the fork.
+        // system calls (prctl, getppid, fcntl, setrlimit,
+        // landlock_restrict_self) and allocates nothing: the confinement was
+        // prepared before the fork.
         // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
         unsafe {
             cmd.pre_exec(move || {
@@ -290,6 +491,15 @@ fn run_inner(
                     // The parent is gone or cannot be watched. No allocation
                     // here: only a raw OS error is safe between fork and exec.
                     return Err(std::io::Error::from_raw_os_error(libc::ESRCH));
+                }
+                #[cfg(target_os = "linux")]
+                if let Some(fd) = usbmux_broker_fd {
+                    // Clear close-on-exec only in the forked child, avoiding a
+                    // capability leak to processes spawned by other threads.
+                    let flags = libc::fcntl(fd, libc::F_GETFD);
+                    if flags < 0 || libc::fcntl(fd, libc::F_SETFD, flags & !libc::FD_CLOEXEC) != 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
                 }
                 let cpu = libc::rlimit {
                     rlim_cur: cpu_seconds,
@@ -320,7 +530,21 @@ fn run_inner(
         stderr: err,
         #[cfg(windows)]
         mut job,
-    } = spawn(cmd, policy, executable, args, workspace, &environment)?;
+    } = spawn(cmd, &policy, executable, args, workspace, &environment)?;
+    #[cfg(target_os = "linux")]
+    let _usbmux_broker = if let Some(broker) = usbmux_broker {
+        match broker.start() {
+            Ok(broker) => Some(broker),
+            Err(_) => {
+                child.kill_group();
+                child.kill();
+                let _ = child.wait();
+                return Err("engine_start_failed".into());
+            }
+        }
+    } else {
+        None
+    };
     // Without input or a guard to keep alive, the engine reads end of file.
     if input.is_none() && !parent_watch {
         lifetime_pipe = None;
@@ -340,7 +564,7 @@ fn run_inner(
         }
     }
     let started = Instant::now();
-    let mut failure = None;
+    let mut failure: Option<String> = None;
     let mut observed = Instant::now();
     let status = loop {
         if observed.elapsed() >= Duration::from_millis(250) {
@@ -349,16 +573,23 @@ fn run_inner(
                     .as_ref()
                     .and_then(|t| t.lock().ok().map(|b| b.clone()))
                     .unwrap_or_default();
-                observe(&last);
+                if let Err(reason) = observe(&last) {
+                    failure = Some(reason);
+                }
             }
             observed = Instant::now();
         }
-        if cancel.load(Ordering::SeqCst) || started.elapsed() >= timeout {
-            failure = Some(if cancel.load(Ordering::SeqCst) {
-                "cancelled"
-            } else {
-                "engine_timeout"
-            });
+        if failure.is_none() && (cancel.load(Ordering::SeqCst) || started.elapsed() >= timeout) {
+            failure = Some(
+                if cancel.load(Ordering::SeqCst) {
+                    "cancelled"
+                } else {
+                    "engine_timeout"
+                }
+                .into(),
+            );
+        }
+        if failure.is_some() {
             child.kill_group();
             #[cfg(windows)]
             drop(job.take());
@@ -383,7 +614,7 @@ fn run_inner(
     let out = stdout.join().unwrap_or_default();
     let err = stderr.join().unwrap_or_default();
     if let Some(reason) = failure {
-        return Err(reason.into());
+        return Err(reason);
     }
     Ok(Output {
         code: status.code,
@@ -476,14 +707,14 @@ struct Spawned {
 #[cfg_attr(not(windows), allow(unused_variables))]
 fn spawn(
     mut cmd: Command,
-    policy: Policy,
+    policy: &Policy,
     executable: &Path,
     args: &[String],
     workspace: &Path,
     environment: &[(String, std::ffi::OsString)],
 ) -> Result<Spawned, String> {
     #[cfg(windows)]
-    if policy == Policy::Parser && crate::windows_container::available() {
+    if matches!(policy, Policy::Parser) && crate::windows_container::available() {
         let mut job = None;
         let (child, pipes) =
             crate::windows_container::spawn(executable, args, workspace, environment, |handle| {
@@ -601,7 +832,7 @@ mod tests {
                 work,
                 &AtomicBool::new(false),
                 four_hours,
-                &|_| {},
+                &|_| Ok(()),
                 Policy::Parser,
             )
             .unwrap()

@@ -1,5 +1,5 @@
 //! Owned transient ADB server. Never uses or terminates the user's default server.
-use crate::{engines::Catalog, process};
+use crate::{engines::Catalog, process, process::AdbEndpoint};
 use std::{
     net::{TcpListener, TcpStream},
     path::Path,
@@ -12,7 +12,7 @@ use std::{
 };
 
 pub struct Session {
-    port: u16,
+    endpoint: AdbEndpoint,
     stop: Arc<AtomicBool>,
     worker: Mutex<Option<JoinHandle<Result<process::Output, String>>>>,
     /// Marks the private HOME as in use (see `session::hold`); released
@@ -25,41 +25,33 @@ impl Session {
         Self::start_with_usb(catalog, true)
     }
     fn start_with_usb(catalog: &Catalog, usb: bool) -> Result<Self, String> {
+        Self::start_on(catalog, usb, false)
+    }
+    /// `port` asks for a loopback port even where a socket file would do.
+    fn start_on(catalog: &Catalog, usb: bool, port: bool) -> Result<Self, String> {
         let (program, _) = catalog.resolve("adb")?;
-        let work = Arc::new(
-            tempfile::Builder::new()
-                .prefix("enigm-adb-")
-                .tempdir()
-                .map_err(|_| "workspace_failed")?,
-        );
+        let work = Arc::new(private_workspace()?);
         let lock = crate::session::hold(work.path()).map_err(|_| "workspace_failed")?;
-        let reservation = TcpListener::bind("127.0.0.1:0").map_err(|_| "adb_port_unavailable")?;
-        let port = reservation
-            .local_addr()
-            .map_err(|_| "adb_port_unavailable")?
-            .port();
+        let endpoint = endpoint(work.path(), port)?;
         let stop = Arc::new(AtomicBool::new(false));
         let thread_stop = stop.clone();
         let thread_work = work.clone();
-        drop(reservation);
+        let thread_endpoint = endpoint.clone();
         let worker = std::thread::spawn(move || {
             process::run_with_usb(
                 &program,
-                &[
-                    "-L".into(),
-                    format!("tcp:{port}"),
-                    "server".into(),
-                    "nodaemon".into(),
-                ],
+                &server_arguments(&thread_endpoint),
                 thread_work.path(),
                 &thread_stop,
                 Duration::from_secs(3600),
                 usb,
-                process::Policy::AdbServer { port },
+                process::Policy::AdbServer {
+                    endpoint: thread_endpoint,
+                },
             )
         });
         let session = Self {
-            port,
+            endpoint,
             stop,
             worker: Mutex::new(Some(worker)),
             lock: Mutex::new(Some(lock)),
@@ -70,12 +62,7 @@ impl Session {
             if !session.alive() {
                 return Err("adb_server_failed".into());
             }
-            if TcpStream::connect_timeout(
-                &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
-                Duration::from_millis(100),
-            )
-            .is_ok()
-            {
+            if accepts(&session.endpoint) {
                 return Ok(session);
             }
             std::thread::sleep(Duration::from_millis(50));
@@ -125,11 +112,13 @@ impl Session {
         let (program, _) = catalog.resolve("adb")?;
         process::run(
             &program,
-            &client_arguments(self.port, args),
+            &client_arguments(&self.endpoint, args),
             work,
             cancel,
             timeout,
-            process::Policy::AdbClient { port: self.port },
+            process::Policy::AdbClient {
+                endpoint: self.endpoint.clone(),
+            },
         )
     }
 }
@@ -142,7 +131,7 @@ impl Session {
         work: &Path,
         cancel: &AtomicBool,
         timeout: Duration,
-        observe: &dyn Fn(&[u8]),
+        observe: &dyn Fn(&[u8]) -> Result<(), String>,
     ) -> Result<process::Output, String> {
         if !self.alive() {
             return Err("adb_session_expired".into());
@@ -150,24 +139,106 @@ impl Session {
         let (program, _) = catalog.resolve("adb")?;
         process::run_monitored(
             &program,
-            &client_arguments(self.port, args),
+            &client_arguments(&self.endpoint, args),
             work,
             cancel,
             timeout,
             observe,
-            process::Policy::AdbClient { port: self.port },
+            process::Policy::AdbClient {
+                endpoint: self.endpoint.clone(),
+            },
         )
     }
 }
-fn client_arguments(port: u16, args: &[String]) -> Vec<String> {
-    // An explicit numeric host is treated as remote by ADB's server launcher.
-    // If this owned server exits, clients fail instead of creating a detached daemon.
-    let mut all = vec![
-        "-H".into(),
-        "127.0.0.1".into(),
-        "-P".into(),
-        port.to_string(),
-    ];
+/// The session's folder, open to this user only: the default mode follows
+/// the user's umask (often 0775 on Linux desktops), so it is set here.
+fn private_workspace() -> Result<tempfile::TempDir, String> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("enigm-adb-");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(std::fs::Permissions::from_mode(0o700));
+    }
+    let work = builder.tempdir().map_err(|_| "workspace_failed")?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(work.path())
+            .map_err(|_| "workspace_failed")?
+            .permissions()
+            .mode();
+        if mode & 0o077 != 0 {
+            return Err("workspace_failed".into());
+        }
+    }
+    Ok(work)
+}
+/// The longest socket path every system accepts (macOS allows 104 bytes).
+const MAX_SOCKET_PATH: usize = 100;
+/// Where the server listens: a socket file in the private folder, which only
+/// this user can open, where ADB supports one; otherwise a loopback port as
+/// before (Windows, or a folder whose path is too long for a socket).
+fn endpoint(work: &Path, port: bool) -> Result<AdbEndpoint, String> {
+    let socket = work.join("adb.sock");
+    if !port
+        && cfg!(unix)
+        && socket
+            .to_str()
+            .is_some_and(|path| path.len() <= MAX_SOCKET_PATH)
+    {
+        return Ok(AdbEndpoint::Socket(socket));
+    }
+    let reservation = TcpListener::bind("127.0.0.1:0").map_err(|_| "adb_port_unavailable")?;
+    let port = reservation
+        .local_addr()
+        .map_err(|_| "adb_port_unavailable")?
+        .port();
+    Ok(AdbEndpoint::Port(port))
+}
+/// Whether the server already accepts connections.
+fn accepts(endpoint: &AdbEndpoint) -> bool {
+    match endpoint {
+        #[cfg(unix)]
+        AdbEndpoint::Socket(path) => std::os::unix::net::UnixStream::connect(path).is_ok(),
+        #[cfg(not(unix))]
+        AdbEndpoint::Socket(_) => false,
+        AdbEndpoint::Port(port) => TcpStream::connect_timeout(
+            &std::net::SocketAddr::from(([127, 0, 0, 1], *port)),
+            Duration::from_millis(100),
+        )
+        .is_ok(),
+    }
+}
+fn socket_spec(endpoint: &AdbEndpoint) -> String {
+    match endpoint {
+        AdbEndpoint::Socket(path) => format!("localfilesystem:{}", path.display()),
+        AdbEndpoint::Port(port) => format!("tcp:{port}"),
+    }
+}
+fn server_arguments(endpoint: &AdbEndpoint) -> Vec<String> {
+    vec![
+        "-L".into(),
+        socket_spec(endpoint),
+        "server".into(),
+        "nodaemon".into(),
+    ]
+}
+fn client_arguments(endpoint: &AdbEndpoint, args: &[String]) -> Vec<String> {
+    let mut all: Vec<String> = match endpoint {
+        // The explicit endpoint keeps clients on this session's private
+        // socket instead of the shared default ADB server.
+        AdbEndpoint::Socket(_) => vec!["-L".into(), socket_spec(endpoint)],
+        // An explicit numeric host is treated as remote by ADB's server
+        // launcher: if this owned server exits, clients fail instead of
+        // creating a detached daemon.
+        AdbEndpoint::Port(port) => vec![
+            "-H".into(),
+            "127.0.0.1".into(),
+            "-P".into(),
+            port.to_string(),
+        ],
+    };
     all.extend_from_slice(args);
     all
 }
@@ -179,20 +250,27 @@ impl Drop for Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    #[ignore = "requires the packaged official ADB binary; never enables USB"]
-    fn packaged_server_is_temporary_and_clients_cannot_restart_it() {
+    fn packaged_catalog() -> Catalog {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../src-tauri/resources/engines")
             .canonicalize()
             .unwrap();
-        let catalog = Catalog::new(
+        Catalog::new(
             root.clone(),
             &std::fs::read(root.join("manifest.json")).unwrap(),
         )
-        .unwrap();
-        let session = Session::start_with_usb(&catalog, false).unwrap();
-        let port = session.port;
+        .unwrap()
+    }
+    /// The server answers its own clients, goes away with the session, and
+    /// a client run afterwards neither succeeds nor starts another server.
+    fn server_is_temporary_and_clients_cannot_restart_it(port: bool) {
+        let catalog = packaged_catalog();
+        let session = Session::start_on(&catalog, false, port).unwrap();
+        let endpoint = session.endpoint.clone();
+        assert_eq!(
+            matches!(endpoint, AdbEndpoint::Port(_)),
+            port || cfg!(not(unix))
+        );
         let work = tempfile::tempdir().unwrap();
         let args = vec!["devices".into(), "-l".into()];
         let result = session
@@ -220,26 +298,64 @@ mod tests {
         assert!(session.shutdown());
         assert!(!private_path.exists());
         drop(session);
-        assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
+        assert!(!accepts(&endpoint));
         let (program, _) = catalog.resolve("adb").unwrap();
         let result = process::run_with_usb(
             &program,
-            &client_arguments(port, &args),
+            &client_arguments(&endpoint, &args),
             work.path(),
             &AtomicBool::new(false),
             Duration::from_secs(10),
             false,
-            process::Policy::AdbClient { port },
+            process::Policy::AdbClient {
+                endpoint: endpoint.clone(),
+            },
         )
         .unwrap();
         assert_ne!(result.code, Some(0));
-        assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
+        assert!(!accepts(&endpoint));
     }
     #[test]
-    fn clients_always_use_explicit_numeric_loopback_and_owned_port() {
+    #[ignore = "requires the packaged official ADB binary; never enables USB"]
+    fn packaged_server_on_a_private_socket_is_temporary() {
+        server_is_temporary_and_clients_cannot_restart_it(false);
+    }
+    #[test]
+    #[ignore = "requires the packaged official ADB binary; never enables USB"]
+    fn packaged_server_on_a_loopback_port_is_temporary() {
+        server_is_temporary_and_clients_cannot_restart_it(true);
+    }
+    #[test]
+    fn clients_use_the_sessions_own_endpoint() {
         assert_eq!(
-            client_arguments(43128, &["devices".into(), "-l".into()]),
+            client_arguments(&AdbEndpoint::Port(43128), &["devices".into(), "-l".into()]),
             vec!["-H", "127.0.0.1", "-P", "43128", "devices", "-l"]
         );
+        assert_eq!(
+            client_arguments(
+                &AdbEndpoint::Socket("/private/adb.sock".into()),
+                &["devices".into()]
+            ),
+            vec!["-L", "localfilesystem:/private/adb.sock", "devices"]
+        );
+        assert_eq!(
+            server_arguments(&AdbEndpoint::Port(43128)),
+            vec!["-L", "tcp:43128", "server", "nodaemon"]
+        );
+    }
+    #[test]
+    fn a_socket_file_where_the_system_allows_one_and_a_port_otherwise() {
+        let short = endpoint(Path::new("/tmp/enigm-adb-x"), false).unwrap();
+        assert_eq!(
+            matches!(short, AdbEndpoint::Socket(_)),
+            cfg!(unix),
+            "{short:?}"
+        );
+        let long = endpoint(&Path::new("/tmp").join("a".repeat(120)), false).unwrap();
+        assert!(matches!(long, AdbEndpoint::Port(_)));
+        assert!(matches!(
+            endpoint(Path::new("/tmp/enigm-adb-x"), true).unwrap(),
+            AdbEndpoint::Port(_)
+        ));
     }
 }

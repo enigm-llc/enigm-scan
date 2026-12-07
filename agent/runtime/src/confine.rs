@@ -10,17 +10,28 @@
 //! engine starts under Apple's sandbox with a profile written for it.
 
 /// The access an engine gets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
 pub enum Policy {
     /// MVT: analysis and decryption. No network of any kind.
     Parser,
     /// The iPhone transport: Apple's USB multiplexer, a local socket. No TCP.
     Iphone,
-    /// The private ADB server: USB devices and its own loopback port.
-    AdbServer { port: u16 },
+    /// The private ADB server: USB devices and its own endpoint.
+    AdbServer { endpoint: AdbEndpoint },
     /// An ADB command: only a connection to the session's server.
-    AdbClient { port: u16 },
+    AdbClient { endpoint: AdbEndpoint },
+}
+
+/// Where the session's private ADB server listens.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
+pub enum AdbEndpoint {
+    /// A socket file in a folder only this user can open (macOS, Linux).
+    Socket(std::path::PathBuf),
+    /// A loopback port, where ADB has no socket files (Windows) or the
+    /// folder's path is too long for one.
+    Port(u16),
 }
 
 /// Apple's sandbox launcher, which applies a profile and runs the engine.
@@ -79,7 +90,7 @@ pub fn prepare_workspace(path: &std::path::Path) {
 
 #[cfg(target_os = "macos")]
 mod macos {
-    use super::{sandbox_profile, Policy, Support, SANDBOX_EXEC};
+    use super::{sandbox_profile, AdbEndpoint, Policy, Support, SANDBOX_EXEC};
     use std::path::Path;
 
     pub fn support() -> Support {
@@ -92,14 +103,25 @@ mod macos {
 
     /// The sandbox profile of an engine, or None where it cannot be written
     /// (a path that is not text, a folder that does not exist).
-    pub fn profile(policy: Policy, engine: &Path, workspace: &Path) -> Option<String> {
+    pub fn profile(policy: &Policy, engine: &Path, workspace: &Path) -> Option<String> {
         if !support().files {
             return None;
         }
         // The sandbox matches resolved paths: /var is /private/var.
         let engine = std::fs::canonicalize(engine).ok()?;
         let work = std::fs::canonicalize(workspace).ok()?;
-        Some(sandbox_profile(policy, engine.to_str()?, work.to_str()?))
+        let mut policy = policy.clone();
+        if let Policy::AdbServer {
+            endpoint: AdbEndpoint::Socket(socket),
+        }
+        | Policy::AdbClient {
+            endpoint: AdbEndpoint::Socket(socket),
+        } = &mut policy
+        {
+            let name = socket.file_name()?.to_owned();
+            *socket = std::fs::canonicalize(socket.parent()?).ok()?.join(name);
+        }
+        Some(sandbox_profile(&policy, engine.to_str()?, work.to_str()?))
     }
 }
 
@@ -112,7 +134,7 @@ fn quoted(text: &str) -> String {
 /// The macOS sandbox profile for `policy`, given resolved paths. Written in
 /// plain Rust so that it is built and tested on every platform.
 #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-fn sandbox_profile(policy: Policy, engine: &str, work: &str) -> String {
+fn sandbox_profile(policy: &Policy, engine: &str, work: &str) -> String {
     let (engine, work) = (quoted(engine), quoted(work));
     let mut rules = format!(
         r#"(version 1)
@@ -161,7 +183,24 @@ fn sandbox_profile(policy: Policy, engine: &str, work: &str) -> String {
 "#,
             );
         }
-        Policy::AdbServer { port } => {
+        Policy::AdbServer {
+            endpoint: AdbEndpoint::Socket(socket),
+        } => {
+            // The session only uses a socket whose path is plain text.
+            let adb_socket = quoted(&socket.to_string_lossy());
+            rules.push_str(&format!(
+                r#"(allow network-bind (local unix-socket (path-literal {adb_socket})))
+(allow network-inbound (local unix-socket (path-literal {adb_socket})))
+(allow network-outbound (remote unix-socket (path-literal {adb_socket})))
+(allow iokit-open)
+(allow iokit-get-properties)
+(allow iokit-set-properties)
+"#
+            ));
+        }
+        Policy::AdbServer {
+            endpoint: AdbEndpoint::Port(port),
+        } => {
             rules.push_str(&format!(
                 r#"(allow network-bind (local ip "localhost:{port}"))
 (allow network-inbound (local ip "localhost:{port}"))
@@ -172,7 +211,18 @@ fn sandbox_profile(policy: Policy, engine: &str, work: &str) -> String {
 "#
             ));
         }
-        Policy::AdbClient { port } => {
+        Policy::AdbClient {
+            endpoint: AdbEndpoint::Socket(socket),
+        } => {
+            // The session only uses a socket whose path is plain text.
+            let adb_socket = quoted(&socket.to_string_lossy());
+            rules.push_str(&format!(
+                "(allow network-outbound (remote unix-socket (path-literal {adb_socket})))\n"
+            ));
+        }
+        Policy::AdbClient {
+            endpoint: AdbEndpoint::Port(port),
+        } => {
             rules.push_str(&format!(
                 "(allow network-outbound (remote ip \"localhost:{port}\"))\n"
             ));
@@ -183,7 +233,7 @@ fn sandbox_profile(policy: Policy, engine: &str, work: &str) -> String {
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use super::{Policy, Support};
+    use super::{AdbEndpoint, Policy, Support};
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
     use std::os::unix::ffi::OsStrExt;
     use std::path::Path;
@@ -238,7 +288,6 @@ mod linux {
         allowed_access: u64,
         port: u64,
     }
-
     /// The Landlock version this kernel speaks, 0 when it has none.
     fn abi() -> i64 {
         static ABI: OnceLock<i64> = OnceLock::new();
@@ -303,7 +352,7 @@ mod linux {
         filter: Vec<libc::sock_filter>,
     }
     impl Prepared {
-        pub fn new(policy: Policy, engine: &Path, workspace: &Path) -> Self {
+        pub fn new(policy: &Policy, engine: &Path, workspace: &Path) -> Self {
             Self {
                 ruleset: ruleset(policy, engine, workspace),
                 filter: if seccomp() {
@@ -326,6 +375,9 @@ mod linux {
                 return Err(std::io::Error::last_os_error());
             }
             if let Some(ruleset) = &self.ruleset {
+                // Resolve this after fork so /proc/self names the confined
+                // child, not the application that prepared the ruleset.
+                add_proc_self(ruleset);
                 if libc::syscall(SYS_RESTRICT_SELF, ruleset.as_raw_fd(), 0u32) != 0 {
                     return Err(std::io::Error::last_os_error());
                 }
@@ -348,7 +400,7 @@ mod linux {
         }
     }
 
-    fn ruleset(policy: Policy, engine: &Path, workspace: &Path) -> Option<OwnedFd> {
+    fn ruleset(policy: &Policy, engine: &Path, workspace: &Path) -> Option<OwnedFd> {
         let abi = abi();
         if abi < 1 {
             return None;
@@ -393,14 +445,16 @@ mod linux {
             (Path::new("/bin"), system),
             (Path::new("/sbin"), system),
             (Path::new("/etc"), READ),
-            (Path::new("/proc"), READ),
             (Path::new("/sys"), READ),
+            // The kernel's version, read by the iPhone transport when it
+            // loads (to tell WSL apart); nothing about other processes.
+            (Path::new("/proc/version"), READ_FILE),
             (Path::new("/dev/null"), READ_FILE | WRITE_FILE),
             (Path::new("/dev/zero"), READ_FILE),
             (Path::new("/dev/random"), READ_FILE),
             (Path::new("/dev/urandom"), READ_FILE),
         ];
-        if let Policy::AdbServer { .. } = policy {
+        if matches!(policy, Policy::AdbServer { .. }) {
             // USB devices are opened and driven through ioctl.
             paths.push((Path::new("/dev/bus/usb"), READ | WRITE_FILE | IOCTL_DEV));
             paths.push((Path::new("/run/udev"), READ));
@@ -409,10 +463,15 @@ mod linux {
             add_path(&ruleset, path, access & fs);
         }
         if net != 0 {
+            // A server on a loopback port: only that port, as before.
             let ports: &[(u16, u64)] = match policy {
-                Policy::AdbServer { port } => &[(port, BIND_TCP | CONNECT_TCP)],
-                Policy::AdbClient { port } => &[(port, CONNECT_TCP)],
-                Policy::Parser | Policy::Iphone => &[],
+                Policy::AdbServer {
+                    endpoint: AdbEndpoint::Port(port),
+                } => &[(*port, BIND_TCP | CONNECT_TCP)],
+                Policy::AdbClient {
+                    endpoint: AdbEndpoint::Port(port),
+                } => &[(*port, CONNECT_TCP)],
+                _ => &[],
             };
             for &(port, access) in ports {
                 let rule = NetPortAttr {
@@ -436,6 +495,39 @@ mod linux {
             }
         }
         Some(ruleset)
+    }
+
+    /// Grants read access to only the confined process's procfs directory.
+    /// This must run in the child because `/proc/self` resolves per process.
+    unsafe fn add_proc_self(ruleset: &OwnedFd) {
+        const PROC_SELF: &[u8] = b"/proc/self\0";
+        // SAFETY: PROC_SELF is a static, nul-terminated path.
+        // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
+        let fd = libc::open(
+            PROC_SELF.as_ptr().cast(),
+            libc::O_PATH | libc::O_CLOEXEC | libc::O_DIRECTORY,
+        );
+        if fd < 0 {
+            // procfs is optional; without this rule it remains inaccessible.
+            return;
+        }
+        // SAFETY: open returned a new descriptor that nothing else owns.
+        // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
+        let parent = OwnedFd::from_raw_fd(fd);
+        let rule = PathBeneathAttr {
+            allowed_access: READ,
+            parent_fd: parent.as_raw_fd(),
+        };
+        // A failed compatibility grant leaves procfs denied by the ruleset.
+        // SAFETY: rule outlives the call; both descriptors are ours.
+        // nosemgrep: rust.lang.security.unsafe-usage.unsafe-usage
+        libc::syscall(
+            SYS_ADD_RULE,
+            ruleset.as_raw_fd(),
+            RULE_PATH_BENEATH,
+            &rule as *const PathBeneathAttr,
+            0u32,
+        );
     }
 
     /// Grants `access` beneath `path`; a path that does not exist is skipped.
@@ -477,8 +569,9 @@ mod linux {
     // seccomp: which sockets an engine may open. Landlock already limits TCP
     // to the allowed ports; this closes UDP, raw and netlink sockets, and,
     // for MVT, connecting anywhere at all (a local socket such as the
-    // desktop's message bus included). io_uring could do the same calls
-    // without them, so it is refused too.
+    // desktop's message bus included). The iPhone engine receives usbmuxd
+    // from a broker instead. io_uring could do the same calls without these
+    // checks, so it is refused too.
     #[cfg(target_arch = "x86_64")]
     const ARCH: u32 = 0xC000_003E; // AUDIT_ARCH_X86_64
     #[cfg(target_arch = "aarch64")]
@@ -490,6 +583,8 @@ mod linux {
     const OFF_ARCH: u32 = 4;
     const OFF_ARG0: u32 = 16;
     const OFF_ARG1: u32 = 24;
+    const OFF_ARG4: u32 = 48;
+    const OFF_ARG4_HI: u32 = 52;
 
     fn stmt(code: u32, k: u32) -> libc::sock_filter {
         libc::sock_filter {
@@ -514,13 +609,27 @@ mod linux {
     const RET_K: u32 = libc::BPF_RET | libc::BPF_K;
 
     #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
-    fn socket_filter(policy: Policy) -> Vec<libc::sock_filter> {
+    fn socket_filter(policy: &Policy) -> Vec<libc::sock_filter> {
         let (inet, netlink, connect) = match policy {
             Policy::Parser => (false, false, false),
-            Policy::Iphone => (false, false, true),
-            Policy::AdbServer { .. } => (true, true, true),
-            Policy::AdbClient { .. } => (true, false, true),
+            // Linux iPhone engines receive preconnected usbmuxd descriptors
+            // from the runtime; destination-blind connect is never needed.
+            Policy::Iphone => (false, false, false),
+            Policy::AdbServer {
+                endpoint: AdbEndpoint::Socket(_),
+            } => (false, true, true),
+            Policy::AdbClient {
+                endpoint: AdbEndpoint::Socket(_),
+            } => (false, false, true),
+            // A loopback port needs IP sockets, limited by Landlock to it.
+            Policy::AdbServer {
+                endpoint: AdbEndpoint::Port(_),
+            } => (true, true, true),
+            Policy::AdbClient {
+                endpoint: AdbEndpoint::Port(_),
+            } => (true, false, true),
         };
+        let restricted_unix = matches!(policy, Policy::Parser | Policy::Iphone);
         let verdict = |allowed: bool| stmt(RET_K, if allowed { RET_ALLOW } else { RET_EACCES });
         let mut f = vec![
             stmt(LD_W_ABS, OFF_ARCH),
@@ -536,6 +645,31 @@ mod linux {
             stmt(RET_K, RET_EACCES),
             jump(JEQ_K, libc::SYS_connect as u32, 0, 1),
             verdict(connect),
+        ]);
+        if restricted_unix {
+            f.extend([
+                // Confined engines must use existing channels only.
+                // Keep endpoint creation in the parent runtime.
+                jump(JEQ_K, libc::SYS_bind as u32, 0, 1),
+                stmt(RET_K, RET_EACCES),
+                jump(JEQ_K, libc::SYS_sendmsg as u32, 0, 1),
+                stmt(RET_K, RET_EACCES),
+                jump(JEQ_K, libc::SYS_sendmmsg as u32, 0, 1),
+                stmt(RET_K, RET_EACCES),
+                // send()/sendall() use sendto with a null destination on a
+                // connected usbmuxd descriptor. Addressed sends have a
+                // non-null arg4 and are denied for every pathname/encoding.
+                jump(JEQ_K, libc::SYS_sendto as u32, 0, 7),
+                stmt(LD_W_ABS, OFF_ARG4),
+                jump(JEQ_K, 0, 1, 0),
+                stmt(RET_K, RET_EACCES),
+                stmt(LD_W_ABS, OFF_ARG4_HI),
+                jump(JEQ_K, 0, 0, 1),
+                stmt(RET_K, RET_ALLOW),
+                stmt(RET_K, RET_EACCES),
+            ]);
+        }
+        f.extend([
             jump(JEQ_K, libc::SYS_socket as u32, 1, 0),
             stmt(RET_K, RET_ALLOW),
             // socket(domain, type, protocol)
@@ -556,7 +690,7 @@ mod linux {
         f
     }
     #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
-    fn socket_filter(_policy: Policy) -> Vec<libc::sock_filter> {
+    fn socket_filter(_policy: &Policy) -> Vec<libc::sock_filter> {
         Vec::new()
     }
 }
@@ -567,14 +701,14 @@ mod tests {
     use crate::process::{run, Output};
     use std::{path::Path, sync::atomic::AtomicBool, time::Duration};
 
-    fn python(policy: Policy, work: &Path, code: &str) -> Output {
+    fn python(policy: &Policy, work: &Path, code: &str) -> Output {
         run(
             Path::new("/usr/bin/python3"),
             &["-I".into(), "-c".into(), code.into()],
             work,
             &AtomicBool::new(false),
             Duration::from_secs(20),
-            policy,
+            policy.clone(),
         )
         .unwrap()
     }
@@ -598,16 +732,21 @@ mod tests {
         for policy in [
             Policy::Parser,
             Policy::Iphone,
-            Policy::AdbClient { port: 5037 },
+            Policy::AdbClient {
+                endpoint: AdbEndpoint::Port(5037),
+            },
+            Policy::AdbClient {
+                endpoint: AdbEndpoint::Socket(work.path().join("adb.sock")),
+            },
         ] {
             let read = python(
-                policy,
+                &policy,
                 work.path(),
                 &attempt(&format!("open({:?}).read()", secret.to_str().unwrap())),
             );
             assert!(says(&read, "denied"), "{policy:?} read a file outside");
             let write = python(
-                policy,
+                &policy,
                 work.path(),
                 &attempt(&format!(
                     "open({:?}, 'w').write('x')",
@@ -616,7 +755,7 @@ mod tests {
             );
             assert!(says(&write, "denied"), "{policy:?} wrote outside");
             let own = python(
-                policy,
+                &policy,
                 work.path(),
                 &attempt("open('result.txt', 'w').write('x'); open('/etc/hostname').read()"),
             );
@@ -651,22 +790,34 @@ mod tests {
         ));
         // MVT: nothing at all, a local socket such as the desktop bus included.
         for code in [tcp(port), udp.clone(), unix.clone()] {
-            assert!(says(&python(Policy::Parser, work.path(), &code), "denied"));
+            assert!(says(&python(&Policy::Parser, work.path(), &code), "denied"));
         }
-        // The iPhone transport: its local socket, never TCP.
+        // The iPhone transport: no TCP, and on Linux no connection of its
+        // own either; the runtime hands it connected usbmuxd sockets.
         assert!(says(
-            &python(Policy::Iphone, work.path(), &tcp(port)),
+            &python(&Policy::Iphone, work.path(), &tcp(port)),
             "denied"
         ));
-        assert!(says(&python(Policy::Iphone, work.path(), &unix), "ok"));
-        // ADB: its own port only, over TCP only.
-        let client = Policy::AdbClient { port };
-        assert!(says(&python(client, work.path(), &tcp(port)), "ok"));
+        assert!(says(&python(&Policy::Iphone, work.path(), &unix), "denied"));
+        // ADB on a loopback port: its own port only, over TCP only.
+        let client = Policy::AdbClient {
+            endpoint: AdbEndpoint::Port(port),
+        };
+        assert!(says(&python(&client, work.path(), &tcp(port)), "ok"));
         assert!(says(
-            &python(client, work.path(), &tcp(other_port)),
+            &python(&client, work.path(), &tcp(other_port)),
             "denied"
         ));
-        assert!(says(&python(client, work.path(), &udp), "denied"));
+        assert!(says(&python(&client, work.path(), &udp), "denied"));
+        // ADB on a socket file: that socket, and no TCP at all.
+        let socket_client = Policy::AdbClient {
+            endpoint: AdbEndpoint::Socket(unix_path.clone()),
+        };
+        assert!(says(&python(&socket_client, work.path(), &unix), "ok"));
+        assert!(says(
+            &python(&socket_client, work.path(), &tcp(port)),
+            "denied"
+        ));
     }
 }
 
@@ -699,25 +850,50 @@ mod profile_tests {
     fn each_macos_engine_gets_only_its_own_network() {
         let engine = "/Applications/Enigm Scan.app/Contents/Resources/engines/mvt-engine";
         let work = "/private/var/folders/x/T/enigm-scan-\"odd\\name";
-        let parser = sandbox_profile(Policy::Parser, engine, work);
+        let parser = sandbox_profile(&Policy::Parser, engine, work);
         assert!(parser.starts_with("(version 1)\n(deny default)\n"));
         assert!(!parser.contains("network"));
         assert!(!parser.contains("iokit-open"));
         // Paths are quoted, quotes and backslashes escaped.
         assert!(parser.contains(r#"(subpath "/private/var/folders/x/T/enigm-scan-\"odd\\name")"#));
         assert!(parser.contains("(allow file-write* (subpath \"/private/var"));
-        let iphone = sandbox_profile(Policy::Iphone, engine, work);
+        let iphone = sandbox_profile(&Policy::Iphone, engine, work);
         assert!(
             iphone.contains(r#"(remote unix-socket (path-literal "/private/var/run/usbmuxd"))"#)
         );
         assert!(!iphone.contains("remote ip"));
-        let server = sandbox_profile(Policy::AdbServer { port: 40123 }, engine, work);
+        let port = AdbEndpoint::Port(40123);
+        let server = sandbox_profile(
+            &Policy::AdbServer {
+                endpoint: port.clone(),
+            },
+            engine,
+            work,
+        );
         assert!(server.contains(r#"(allow network-bind (local ip "localhost:40123"))"#));
         assert!(server.contains("(allow iokit-open)"));
-        let client = sandbox_profile(Policy::AdbClient { port: 40123 }, engine, work);
+        let client = sandbox_profile(&Policy::AdbClient { endpoint: port }, engine, work);
         assert!(client.contains(r#"(allow network-outbound (remote ip "localhost:40123"))"#));
         assert!(!client.contains("network-bind") && !client.contains("iokit-open"));
-        for profile in [parser, iphone, server, client] {
+        let socket = AdbEndpoint::Socket("/private/var/folders/x/T/enigm-adb-1/adb.sock".into());
+        let socket_server = sandbox_profile(
+            &Policy::AdbServer {
+                endpoint: socket.clone(),
+            },
+            engine,
+            work,
+        );
+        assert!(socket_server.contains(
+            r#"(allow network-bind (local unix-socket (path-literal "/private/var/folders/x/T/enigm-adb-1/adb.sock")))"#
+        ));
+        assert!(socket_server.contains("(allow iokit-open)"));
+        assert!(!socket_server.contains("ip \"localhost"));
+        let socket_client = sandbox_profile(&Policy::AdbClient { endpoint: socket }, engine, work);
+        assert!(socket_client.contains(
+            r#"(allow network-outbound (remote unix-socket (path-literal "/private/var/folders/x/T/enigm-adb-1/adb.sock")))"#
+        ));
+        assert!(!socket_client.contains("network-bind") && !socket_client.contains("iokit-open"));
+        for profile in [parser, iphone, server, client, socket_server, socket_client] {
             assert!(balanced(&profile), "{profile}");
         }
     }
