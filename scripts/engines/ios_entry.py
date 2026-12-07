@@ -762,7 +762,8 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
     members = _MemberBudget()
     started = time.monotonic()
     with archive.open("rb") as compressed, \
-            tarfile.open(fileobj=compressed, mode="r|gz", bufsize=SYSDIAGNOSE_STREAM_BUFFER) as tar:
+            tarfile.open(fileobj=compressed, mode="r|gz", bufsize=SYSDIAGNOSE_STREAM_BUFFER,
+                         tarinfo=_bounded_tarinfo()) as tar:
         def check_budget():
             _check_archive_budget(tar, compressed, started)
         check_budget()
@@ -776,6 +777,35 @@ def extract_shutdown_log(archive, destination, top_level=None, logarchive=None):
             check_budget()
         check_budget()
     return found, copied
+
+
+def _bounded_tarinfo():
+    """A TarInfo whose extended headers (PAX, GNU long names) are refused
+    past SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES before they are read: tarfile
+    reads each one whole into memory, before any member reaches the checks
+    above."""
+    import tarfile
+
+    def bounded(header, archive):
+        if header.size > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
+            raise ValueError("sysdiagnose_metadata_limit")
+
+    class BoundedTarInfo(tarfile.TarInfo):
+        def _proc_pax(self, archive):
+            bounded(self, archive)
+            member = super()._proc_pax(archive)
+            # Global headers apply to every later member: keep them small too.
+            shared = archive.pax_headers
+            if len(shared) > 128 or sum(len(k) + len(v) for k, v in shared.items()) \
+                    > SYSDIAGNOSE_MAX_MEMBER_METADATA_BYTES:
+                raise ValueError("sysdiagnose_metadata_limit")
+            return member
+
+        def _proc_gnulong(self, archive):
+            bounded(self, archive)
+            return super()._proc_gnulong(archive)
+
+    return BoundedTarInfo
 
 
 class _MemberBudget:

@@ -234,6 +234,34 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(found)
             self.assertEqual((Path(work) / "shutdown.log").read_bytes(), current + b"\n" + older)
 
+    def test_extended_tar_headers_of_an_ordinary_archive_still_read(self):
+        # Long member names (GNU long-name records) and non-ASCII names with
+        # extended attributes (PAX records), as macOS's tar writes them.
+        import io, tarfile
+        log = b"remaining client pid: 1 (/usr/libexec/x)\nSIGTERM: [1795700854]\n"
+        deep = "s/system_logs.logarchive/Persist/" + "0" * 120 + ".tracev3"  # over 100 characters
+        for fmt in (tarfile.GNU_FORMAT, tarfile.PAX_FORMAT):
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode="w:gz", format=fmt) as tar:
+                for name, data in (("s/system_logs.logarchive/Extra/shutdown.log", log),
+                                   (deep, b"trace"),
+                                   ("s/ps.txt", "Información ñ\n".encode())):
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    if fmt == tarfile.PAX_FORMAT:
+                        info.pax_headers = {"LIBARCHIVE.xattr.com.apple.provenance": "AQIAAAAAAAAA"}
+                    tar.addfile(info, io.BytesIO(data))
+            with tempfile.TemporaryDirectory() as work:
+                archive = Path(work) / "a.tar.gz"
+                archive.write_bytes(buffer.getvalue())
+                kept = Path(work) / "kept"
+                kept.mkdir()
+                found, copied = adapter.extract_shutdown_log(
+                    archive, Path(work) / "shutdown.log", kept, Path(work) / "logarchive")
+                self.assertTrue(found, fmt)
+                self.assertEqual(copied["files"], 1, fmt)
+                self.assertEqual((kept / "ps.txt").read_bytes(), "Información ñ\n".encode())
+
     async def test_absent_or_still_generating_sysdiagnose_is_reported_not_invented(self):
         status, kept, shutdown = await self.collect({"a.ips": (b"{}", 1)})
         self.assertEqual(status["sysdiagnose"], {"status": "absent"})
