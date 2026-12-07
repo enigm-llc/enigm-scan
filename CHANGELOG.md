@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- iPhone: a frame inside the region iOS reserves for its shared cache is
+  Apple's code, even when spindump names no library there. iOS keeps that
+  region (from 0x180000000, 6 GB since iOS 17.4) the same in every process
+  and maps nothing of a process's own inside it, so code an attack brings
+  lies outside it. A real iPhone on iOS 26.5 showed ten such frames in eight
+  of Apple's processes, some a few kilobytes apart in different processes,
+  and two were reported as injected code.
+
 ## 1.1.4 — 5 December 2026
 
 Two more false alarms from a real iPhone report, and the same kind looked for
