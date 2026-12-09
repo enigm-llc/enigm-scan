@@ -12,3 +12,6 @@ publishers; only the indicators, which are facts, and a short quote are kept her
 - Zimperium, "URGENT: Active iOS Exploits via Poisoned JavaScript on BBC, Zoom,
   CNN and Other Major Websites", 17 November 2026,
   https://zimperium.com/blog/urgent-ios-exploits-are-being-actively-deployed-via-poisoned-javascript-on-bbc-zoom-cnn-and-other-major-websites
+- The Citizen Lab, "Exposing AdFection: How Discover-Tech Turned Targeted Ads
+  Into a Pipeline for Zero-Click Mercenary Spyware", 15 October 2026,
+  https://citizenlab.ca/research/how-discover-tech-turned-targeted-ads-into-a-pipeline-for-spyware/
