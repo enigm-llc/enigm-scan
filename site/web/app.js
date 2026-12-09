@@ -39,13 +39,13 @@ const CLIP = { x: 639, y: 154, h: 460 };
 const STEPS = [
   ["Conectar", "Con un cable y la pantalla desbloqueada. En iPhone acepta «Confiar» e introduce tu código; en Android, activa la depuración USB."],
   ["Extraer", "Mensajes, ajustes y apps se copian a una carpeta temporal de tu ordenador. El porcentaje lo da el propio móvil y tus fotos y vídeos se quedan en él."],
-  ["Analizar", "Tu ordenador compara cada archivo con 12.461 indicadores firmados y con los módulos forenses de MVT, y busca comportamientos de espionaje."],
+  ["Analizar", "Tu ordenador compara cada archivo con 12.465 indicadores firmados y con los módulos forenses de MVT, y busca comportamientos de espionaje."],
   ["Informe", "Un informe claro con lo que se revisó, lo que se encontró y qué hacer. Puedes guardarlo en PDF; al cerrar la app, se borra."],
 ];
 const STATES = [
   { step: 0, img: "search", q: "screen=search", alt: "La app busca el móvil conectado" },
   { step: 1, img: "copy", q: "screen=copy", alt: "La app copia el iPhone al ordenador" },
-  { step: 2, img: "analyze", q: "screen=analysis", alt: "La app busca spyware con 12.461 indicadores firmados" },
+  { step: 2, img: "analyze", q: "screen=analysis", alt: "La app busca spyware con 12.465 indicadores firmados" },
   { step: 3, img: "report", q: "screen=report", alt: "Informe con indicios encontrados" },
 ];
 const STEP_SUBS = [[], [], [], []];

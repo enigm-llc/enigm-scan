@@ -221,7 +221,7 @@ async function answer(command: string): Promise<unknown> {
     case "capabilities":
       return {
         connectorProtocol: 1,
-        rules: 12461,
+        rules: 12465,
         ruleVersion: 2026112301,
         iosUsb: true,
         androidUsb: true,
