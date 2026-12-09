@@ -37,6 +37,88 @@
       ],
       "quote": "blocking connections to secondary exploit-staging servers (1688360[.]cc, webshell[.]lol)",
       "leftOut": []
+    },
+    {
+      "url": "https://citizenlab.ca/research/how-discover-tech-turned-targeted-ads-into-a-pipeline-for-spyware/",
+      "publisher": "The Citizen Lab",
+      "published": "2026-10-15",
+      "family": "Candiru",
+      "description": "Candiru servers of the AdFection attacks, in which Discover-Tech ads led targeted devices to a Candiru validator and then to its command servers, described by The Citizen Lab",
+      "indicators": [
+        { "kind": "domain", "value": "keyadapter.com" },
+        { "kind": "domain", "value": "sharethere.net" },
+        { "kind": "domain", "value": "insightenterprisells.com" },
+        { "kind": "domain", "value": "plasticbells.com" }
+      ],
+      "quote": "Both keyadapter[.]com and sharethere[.]net returned banners that matched the following regular expression on Censys. […] Four of the servers matched it (fearevolve[.]com, insightenterprisells[.]com, jobmarcher[.]com, plasticbells[.]com).",
+      "leftOut": [
+        {
+          "values": [
+            "discover-tech.io",
+            "mtrtb.com",
+            "mydsp.io",
+            "controlium.net",
+            "powerium.net",
+            "platc-tester.com",
+            "myweb3id.io",
+            "myipinfo.io",
+            "akedo.gg",
+            "volasim.com",
+            "noas.mtrtb.com",
+            "infinoas.mtrtb.com",
+            "ppv2.mtrtb.com",
+            "pqv2.mtrtb.com",
+            "events.platc-tester.com",
+            "events.myweb3id.io",
+            "noas.powerium.net",
+            "qa-noas.powerium.net",
+            "noas.adtimizer.co",
+            "noas.impchkdsp.com",
+            "noas.trakking.co",
+            "dtech.adtimizer.co",
+            "tracookiepixel.xyz",
+            "cookiesurfer.com",
+            "cookie-sync.xyz",
+            "ads-monitor.xyz",
+            "checkmyimp.com",
+            "ads-impressions.com",
+            "nutralove.co"
+          ],
+          "reason": "Discover-Tech's ad platform, ad servers and tracking (Appendix C). Its ads were shown hundreds of millions of times in more than 75,000 apps and 120,000 websites, and the report says that in most cases the user who sees the ad is not selected for targeting. Contact only shows that an ad was displayed, so these would flag ordinary phones."
+        },
+        {
+          "values": [
+            "fearevolve.com",
+            "jobmarcher.com",
+            "outdooutcome.com",
+            "suggestutterly.com"
+          ],
+          "reason": "Already signed from MVT's Candiru indicators."
+        },
+        {
+          "values": ["sincereaccertain.com"],
+          "reason": "Registered alongside two Candiru servers, but the report says it never matched the Candiru fingerprint."
+        },
+        {
+          "values": [
+            "beachvibesnow.com",
+            "enjoymultiplecats.com",
+            "icecreamtester.com",
+            "pickarest.com",
+            "infoanalytics.live",
+            "bd-mainserver.herokuapp.com",
+            "archer.westeurope.cloudapp.azure.com",
+            "52.174.65.77"
+          ],
+          "reason": "Servers the report links to Bindecy only tentatively (certificates and a shared operator address), with no sign that targeted devices contacted them. The IP address belongs to a cloud provider and is reused."
+        },
+        {
+          "values": [
+            "255869de85e2a171993fc5eb8a556d873a1b8966e040f6f55926f2fa2d595cc8"
+          ],
+          "reason": "A Windows DLL, which is never on a phone."
+        }
+      ]
     }
   ]
 }

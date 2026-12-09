@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--582be61d-c356-5e57-ac73-8b7429f38072",
+ "id": "bundle--d70ca356-2310-5154-af32-f420ef0048bb",
  "objects": [
   {
    "type": "malware",
@@ -153,6 +153,142 @@
    "relationship_type": "indicates",
    "source_ref": "indicator--11d6ad7b-9cec-52ea-a6f9-90f0f8012811",
    "target_ref": "malware--d7d0e832-2d8a-5e7e-a257-3968d57ae132"
+  },
+  {
+   "type": "malware",
+   "spec_version": "2.1",
+   "id": "malware--eb1a7ba4-66a6-54b6-a473-41a82592dc64",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "name": "Candiru",
+   "description": "Candiru servers of the AdFection attacks, in which Discover-Tech ads led targeted devices to a Candiru validator and then to its command servers, described by The Citizen Lab.",
+   "is_family": true,
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://citizenlab.ca/research/how-discover-tech-turned-targeted-ads-into-a-pipeline-for-spyware/"
+    }
+   ]
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--307cf8c5-3db4-50a5-a7d1-640857b64236",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "valid_from": "2026-10-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'insightenterprisells.com']",
+   "name": "Candiru domain",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://citizenlab.ca/research/how-discover-tech-turned-targeted-ads-into-a-pipeline-for-spyware/"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--93e1baf0-a14a-5e5b-a95f-d37ebf5e7a9a",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--307cf8c5-3db4-50a5-a7d1-640857b64236",
+   "target_ref": "malware--eb1a7ba4-66a6-54b6-a473-41a82592dc64"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--41185982-09e5-53e3-a64d-eb03fea86112",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "valid_from": "2026-10-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'keyadapter.com']",
+   "name": "Candiru domain",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://citizenlab.ca/research/how-discover-tech-turned-targeted-ads-into-a-pipeline-for-spyware/"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--d7c39e5f-5468-51ee-a1cd-c5db9f6277a7",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--41185982-09e5-53e3-a64d-eb03fea86112",
+   "target_ref": "malware--eb1a7ba4-66a6-54b6-a473-41a82592dc64"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--df198fcb-4e70-5c57-a15b-d8f0b7ddcc14",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "valid_from": "2026-10-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'plasticbells.com']",
+   "name": "Candiru domain",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://citizenlab.ca/research/how-discover-tech-turned-targeted-ads-into-a-pipeline-for-spyware/"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--edc348dd-940a-5818-a729-e97d1c0f7cbb",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--df198fcb-4e70-5c57-a15b-d8f0b7ddcc14",
+   "target_ref": "malware--eb1a7ba4-66a6-54b6-a473-41a82592dc64"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--da0e46a6-3459-59b9-aeda-42f870d59472",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "valid_from": "2026-10-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'sharethere.net']",
+   "name": "Candiru domain",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://citizenlab.ca/research/how-discover-tech-turned-targeted-ads-into-a-pipeline-for-spyware/"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--156a161e-49b3-5925-a821-bd71a1abb640",
+   "created": "2026-10-15T00:00:00.000Z",
+   "modified": "2026-10-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--da0e46a6-3459-59b9-aeda-42f870d59472",
+   "target_ref": "malware--eb1a7ba4-66a6-54b6-a473-41a82592dc64"
   }
  ]
 }

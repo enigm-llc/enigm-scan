@@ -148,7 +148,7 @@
   {
     "file": "research_articles.stix2",
     "url": "https://github.com/enigm-llc/enigm-scan/blob/main/intelligence/reviewed-research.json",
-    "commit": "sha256:f55abc15aad56a16e7dcd785c3e1d8b76707c2c1a882a82eb838ef3e9f98b4b9",
-    "sha256": "9889e6f5fcf8458026d487ce933aaaa2d9f8a75dbce9870c965784dbab733e97"
+    "commit": "sha256:3289531fcb31e4c1619fb220ef68fad193229e2eb9fd4858c86e13beac2d3b75",
+    "sha256": "57d7601c035ccb4ecf5b2538e252c94c99d1b0b55606ca193c82b8c101e512af"
   }
 ]
