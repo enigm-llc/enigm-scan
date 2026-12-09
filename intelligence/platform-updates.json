@@ -1,20 +1,20 @@
 {
-  "checked": "2026-11-29",
+  "checked": "2026-12-09",
   "sources": {
     "apple": {
       "url": "https://support.apple.com/en-us/100100",
-      "sha256": "72294d916e818436cfc4c717898677850904148f0a0252f24baf8262d5a72868"
+      "sha256": "a8a2097814f32118686df802c86f83f10f6f591442b4aa1e5448d483a44868a3"
     },
     "android": {
       "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-      "sha256": "5d9a37d14a11249f498df1afa1bfccd6eb47039339eab91184fbd174afdeb025"
+      "sha256": "d0b48f4bf186476fd5b6e9c6cdd54a7ab6a8126d89d44677061196f3f3e0abe9"
     },
     "kev": {
       "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-      "sha256": "05be4bfcfd70004c57756f02231e308e4273cd0c0ae513695c91bf45de483b3d"
+      "sha256": "9d3982cc8fc0afcd9911e4e17d11277024bd1e8467d2df3d61a71d2442f5c801"
     }
   },
-  "kevVersion": "2026.11.27",
+  "kevVersion": "2026.12.08",
   "ios": [
     {
       "version": "27.2.1",
@@ -443,7 +443,7 @@
     }
   ],
   "android": {
-    "latestPatch": "2026-11-05"
+    "latestPatch": "2026-12-05"
   },
   "exploited": {
     "ios": [

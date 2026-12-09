@@ -34,8 +34,9 @@ listed with its SHA-256 in `sources/manifest.json`:
   converted by `scripts/intel/emerging-threats.mjs`, which keeps only spyware
   families, whole domains and rules under ET's BSD licence;
 - indicators taken by hand from public research articles after the daily
-  review below (so far Zimperium's ArcticRAT app identifiers and two staging
-  servers of the Coruna and DarkSword iPhone exploits), listed in
+  review below (so far Zimperium's ArcticRAT app identifiers, two staging
+  servers of the Coruna and DarkSword iPhone exploits and four Candiru servers
+  from Citizen Lab's AdFection report), listed in
   `reviewed-research.json` with the sentence each comes from and converted by
   `scripts/intel/research-articles.mjs`.
 
@@ -182,8 +183,8 @@ Threats Open) without changing anything.
 
 `release.json` describes the current release: its version, the number of
 indicators by kind, what was omitted and why, and the validity window. The
-current release, 2026112601, has 11,669 indicators and expires on
-25 February 2027.
+current release, 2026120901, has 12,465 indicators and expires on
+9 March 2027.
 
 ## What a match means
 
