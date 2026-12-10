@@ -1,0 +1,48 @@
+{
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "packages": [
+    {
+      "id": "com.cloud.photos.backup",
+      "path": "/data/app/~~a1==/com.cloud.photos.backup-b2==/base.apk",
+      "installer": "com.android.vending",
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "ACCESS_FINE_LOCATION",
+        "READ_SMS"
+      ],
+      "initiator": "com.android.shell"
+    },
+    {
+      "id": "com.whatsapp",
+      "path": "/data/app/~~a1==/com.whatsapp-b2==/base.apk",
+      "installer": "com.android.vending",
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "CAMERA",
+        "READ_CONTACTS"
+      ],
+      "initiator": "com.android.vending"
+    }
+  ],
+  "launchable": [
+    "com.whatsapp",
+    "com.cloud.photos.backup"
+  ],
+  "notificationListeners": [
+    "com.cloud.photos.backup/.Notif",
+    "com.whatsapp/.Notif"
+  ]
+}

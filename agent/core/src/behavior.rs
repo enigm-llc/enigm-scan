@@ -357,6 +357,33 @@ pub fn parse_package_grants(text: &str) -> BTreeMap<String, (BTreeSet<String>, O
     }
     out
 }
+/// Who started each install, filtered on the phone. Read right after the
+/// package list: the choice of which certificates to read depends on it.
+pub const INITIATORS_COMMAND: &str =
+    "dumpsys package packages 2>/dev/null | grep -E '^  Package \\[|initiatingPackageName='; true";
+/// The package that started each install (`initiatingPackageName=` lines of
+/// `dumpsys package`, Android 11 and later), by app.
+pub fn parse_initiators(text: &str) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let mut current: Option<String> = None;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("Package [") {
+            current = rest
+                .split(']')
+                .next()
+                .filter(|id| valid_package(id))
+                .map(str::to_owned);
+        } else if let Some(value) = trimmed.strip_prefix("initiatingPackageName=") {
+            if let Some(id) = current.take() {
+                if valid_package(value) && out.len() < 4000 {
+                    out.insert(id, value.to_string());
+                }
+            }
+        }
+    }
+    out
+}
 /// When an app was last on screen and last ran without being on screen, from
 /// the yearly section of the phone's usage statistics. Times are the phone's
 /// local time, as it prints them.
@@ -696,13 +723,11 @@ enum Origin {
 fn origin(package: &Package) -> Origin {
     if package.system {
         Origin::System
-    } else if package
-        .installer
-        .as_deref()
-        .is_some_and(|i| crate::android::STORES.contains(&i))
-    {
+    } else if package.from_store() {
         Origin::Store
-    } else if package.installer.as_deref() == Some("com.android.shell") {
+    } else if package.installer.as_deref() == Some("com.android.shell")
+        || package.store_claimed_over_usb()
+    {
         Origin::Usb
     } else if package
         .installer
@@ -738,6 +763,9 @@ struct Profile {
     tampered: bool,
     /// Ran recently without being on screen for weeks (`works_unseen`).
     unseen: Option<String>,
+    /// Its records name a store it did not come from (see
+    /// `Package::store_claimed_over_usb`).
+    claimed_store: Option<String>,
 }
 fn words(id: &str, list: &[&str]) -> Vec<String> {
     let mut found: Vec<String> = id
@@ -803,6 +831,10 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
     p.disguise_words = words(id, DISGUISE_WORDS);
     p.monitoring_words = words(id, MONITORING_WORDS);
     p.unseen = works_unseen(inventory, id);
+    p.claimed_store = package
+        .store_claimed_over_usb()
+        .then(|| package.installer.clone())
+        .flatten();
     off_screen_use(inventory, id, &mut p);
     p
 }
@@ -866,7 +898,11 @@ fn verdict(origin: Origin, id: &str, p: &Profile) -> Verdict {
     // Working out of sight under a system-like name is how stalkerware that
     // keeps its icon passes as a system service.
     let disguised_worker = p.unseen.is_some() && !p.disguise_words.is_empty();
-    let conceals = p.hidden || p.imitates_system || p.tampered || disguised_worker;
+    let conceals = p.hidden
+        || p.imitates_system
+        || p.tampered
+        || disguised_worker
+        || p.claimed_store.is_some();
     let sensitive = p.capabilities.len();
     let channels = p.channels.len();
     // Recording out of sight always weighs; following the location only for
@@ -892,6 +928,7 @@ fn verdict(origin: Origin, id: &str, p: &Profile) -> Verdict {
             if strong {
                 Verdict::SpywareBehaviour
             } else if channels >= 1
+                || p.claimed_store.is_some()
                 || sensitive >= 4
                 || background
                 || p.imitates_system
@@ -921,6 +958,11 @@ fn describe(package: &Package, origin: Origin, p: &Profile) -> String {
     }];
     if let Some(time) = &package.first_install {
         facts.push(format!("first installed {time} (phone time)"));
+    }
+    if let Some(store) = &p.claimed_store {
+        facts.push(format!(
+            "its records name {store} as installer, but the install was started from a computer"
+        ));
     }
     if p.hidden {
         facts.push("no icon in the app launcher".into());
@@ -1383,6 +1425,79 @@ mod tests {
         assert_eq!(
             days_between("2026-13-01 00:00:00", "2026-12-10 00:00:00"),
             None
+        );
+    }
+
+    #[test]
+    fn reads_who_started_each_install() {
+        // As Android 16 prints them, filtered on the phone.
+        let text = "  Package [com.duckduckgo.mobile.android] (5d1c2a0):\n    initiatingPackageName=com.android.vending\n    firstInstallTime=2026-11-24 16:30:49\n  Package [com.sys.sync] (1):\n    initiatingPackageName=com.android.shell\n  Package [bad;id] (2):\n    initiatingPackageName=com.android.shell\n  Package [com.no.initiator] (3):\n    firstInstallTime=2026-11-24 16:30:49\n";
+        let initiators = parse_initiators(text);
+        assert_eq!(
+            initiators,
+            BTreeMap::from([
+                (
+                    "com.duckduckgo.mobile.android".into(),
+                    "com.android.vending".into()
+                ),
+                ("com.sys.sync".into(), "com.android.shell".into()),
+            ])
+        );
+    }
+
+    #[test]
+    fn a_store_named_as_installer_of_an_app_installed_over_usb_is_concealment() {
+        let grants = &["RECORD_AUDIO", "ACCESS_FINE_LOCATION"];
+        let with = |id: &str, initiator: &str| Package {
+            initiator: Some(initiator.into()),
+            ..package(id, Some("com.android.vending"), grants)
+        };
+        let mut inv = inventory(vec![
+            // `adb install -i com.android.vending`: claims the Play Store.
+            with("com.claims.store", "com.android.shell"),
+            // Really from the Play Store.
+            with("com.whatsapp", "com.android.vending"),
+        ]);
+        inv.notification_listeners = vec!["com.claims.store/.L".into()];
+        inv.launchable
+            .as_mut()
+            .unwrap()
+            .push("com.claims.store".into());
+        assert!(inv.packages[0].store_claimed_over_usb());
+        assert!(!inv.packages[0].from_store());
+        assert!(crate::android::needs_certificate(&inv.packages[0]));
+        assert!(inv.packages[1].from_store());
+        assert_eq!(inv.trusted("com.claims.store"), Some(false));
+        let mut report = Report::new("android", 1);
+        analyze(&inv, &mut report);
+        let f = report
+            .findings
+            .iter()
+            .find(|f| f.evidence.starts_with("com.claims.store"))
+            .unwrap();
+        assert_eq!(f.rule, "enigm.behavior.android_spyware_profile");
+        assert!(f.evidence.contains("over USB (ADB)"), "{}", f.evidence);
+        assert!(
+            f.evidence.contains("name com.android.vending as installer"),
+            "{}",
+            f.evidence
+        );
+        assert!(report
+            .findings
+            .iter()
+            .all(|f| !f.evidence.starts_with("com.whatsapp")));
+        // Without special access or sensitive permissions it is still worth a look.
+        let mut bare = inventory(vec![with("com.claims.store", "com.android.shell")]);
+        bare.launchable
+            .as_mut()
+            .unwrap()
+            .push("com.claims.store".into());
+        bare.packages[0].granted.clear();
+        let mut report = Report::new("android", 1);
+        analyze(&bare, &mut report);
+        assert_eq!(
+            report.findings[0].rule,
+            "enigm.heuristic.android_surveillance_capabilities"
         );
     }
 

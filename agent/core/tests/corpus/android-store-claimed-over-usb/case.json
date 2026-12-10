@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "No indicator: an app installed from a computer with `adb install -i com.android.vending`, so its records name the Play Store as installer while Android records that the shell started the install. It keeps its icon, has notification access and microphone, location and SMS.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_spyware_profile | started from a computer"
+  ],
+  "allow": []
+}

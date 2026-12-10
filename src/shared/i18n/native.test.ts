@@ -266,6 +266,10 @@ it("translates the spyware intelligence texts", () => {
       "com.device.sync.service: instalada desde un archivo APK, no desde una tienda; funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del teléfono",
     ],
     [
+      "com.cloud.photos.backup: installed from a computer over USB (ADB), not from an app store; its records name com.android.vending as installer, but the install was started from a computer",
+      "com.cloud.photos.backup: instalada desde un ordenador por USB (ADB), no desde una tienda; su registro indica com.android.vending como instalador, pero la instalación se inició desde un ordenador",
+    ],
+    [
       "org.kde.kdeconnect_tp: runs in the background but has not been on screen for 69 days",
       "org.kde.kdeconnect_tp: funciona en segundo plano pero lleva 69 días sin estar en pantalla",
     ],
@@ -276,7 +280,7 @@ it("translates the spyware intelligence texts", () => {
   // Every other language of the app has them too, with no English phrase
   // left behind.
   const englishPhrases =
-    /contacted by|dynamic DNS name|tunnel that|link to|Seen \d|executable ran|never run code|reboot\(s\)|sysdiagnose was created|installed from a computer|while not on screen| ago\b|about every|jailbroken|jailbreak's|global HTTP proxy|runs in the background|on screen/;
+    /contacted by|dynamic DNS name|tunnel that|link to|Seen \d|executable ran|never run code|reboot\(s\)|sysdiagnose was created|installed from a computer|while not on screen| ago\b|about every|jailbroken|jailbreak's|global HTTP proxy|runs in the background|on screen|as installer|started from a computer/;
   for (const language of ["fr", "de", "it", "pt"] as const) {
     for (const id of ["ios_running_processes", "ios_lockdown_mode"])
       expect(checkName(id, language)).not.toBe(id);
