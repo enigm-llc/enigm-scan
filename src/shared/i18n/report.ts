@@ -21,6 +21,7 @@ export type ReportCopy = {
   generatedNote: string;
   findingsLead: string;
   noFindingsLead: string;
+  usbDebuggingNote: string;
   page: string;
   promoTitle: string;
   promoCta: string;
@@ -72,6 +73,8 @@ export const reportCopy: Record<Language, ReportCopy> = {
     execReview:
       "Además, hay {reviews} {reviews|punto|puntos} a revisar: {reviews|un ajuste o app que no es spyware conocido, pero conviene comprobar que lo reconoces|ajustes o apps que no son spyware conocido, pero conviene comprobar que los reconoces}.",
     eventDate: "Fecha del evento",
+    usbDebuggingNote:
+      "Cuando termines, desactiva la depuración USB y revoca sus autorizaciones en Opciones de desarrollador: quien revise el móvil podría notar que está activada.",
     qrCaption: "Escanea para abrir enigm.io",
     promoPoints: [
       "Mensajes y llamadas cifrados de extremo a extremo",
@@ -118,6 +121,8 @@ export const reportCopy: Record<Language, ReportCopy> = {
     execReview:
       "There {reviews|is|are} also {reviews} {reviews|point|points} to review: {reviews|a setting or app that is not known spyware, but worth checking that you recognise it|settings or apps that are not known spyware, but worth checking that you recognise them}.",
     eventDate: "Event date",
+    usbDebuggingNote:
+      "When you are done, turn off USB debugging and revoke its authorisations in Developer options: someone checking the phone could notice it is on.",
     qrCaption: "Scan to open enigm.io",
     promoPoints: [
       "End-to-end encrypted messages and calls",
@@ -161,6 +166,8 @@ export const reportCopy: Record<Language, ReportCopy> = {
     execReview:
       "Il y a aussi {reviews} {reviews|point|points} à vérifier : {reviews|un réglage ou une application qui n’est pas un logiciel espion connu, mais qu’il vaut mieux reconnaître|des réglages ou applications qui ne sont pas des logiciels espions connus, mais qu’il vaut mieux reconnaître}.",
     eventDate: "Date de l’événement",
+    usbDebuggingNote:
+      "Quand vous avez terminé, désactivez le débogage USB et révoquez ses autorisations dans les Options pour les développeurs : quelqu’un qui examine le téléphone pourrait remarquer qu’il est activé.",
     qrCaption: "Scannez pour ouvrir enigm.io",
     promoPoints: [
       "Messages et appels chiffrés de bout en bout",
@@ -207,6 +214,8 @@ export const reportCopy: Record<Language, ReportCopy> = {
     execReview:
       "Außerdem gibt es {reviews} {reviews|zu prüfenden Punkt: eine Einstellung oder App, die keine bekannte Spyware ist, die Sie aber kennen sollten|zu prüfende Punkte: Einstellungen oder Apps, die keine bekannte Spyware sind, die Sie aber kennen sollten}.",
     eventDate: "Datum des Ereignisses",
+    usbDebuggingNote:
+      "Wenn Sie fertig sind, schalten Sie USB-Debugging aus und widerrufen Sie die Autorisierungen in den Entwickleroptionen: Wer das Telefon prüft, könnte bemerken, dass es aktiv ist.",
     qrCaption: "Scannen, um enigm.io zu öffnen",
     promoPoints: [
       "Ende-zu-Ende-verschlüsselte Nachrichten und Anrufe",
@@ -250,6 +259,8 @@ export const reportCopy: Record<Language, ReportCopy> = {
     execReview:
       "{reviews|C’è anche|Ci sono anche} {reviews} {reviews|punto|punti} da verificare: {reviews|un’impostazione o app che non è uno spyware noto, ma che conviene riconoscere|impostazioni o app che non sono spyware noti, ma che conviene riconoscere}.",
     eventDate: "Data dell’evento",
+    usbDebuggingNote:
+      "Quando hai finito, disattiva il debug USB e revoca le sue autorizzazioni nelle Opzioni sviluppatore: chi controlla il telefono potrebbe notare che è attivo.",
     qrCaption: "Scansiona per aprire enigm.io",
     promoPoints: [
       "Messaggi e chiamate cifrati end-to-end",
@@ -293,6 +304,8 @@ export const reportCopy: Record<Language, ReportCopy> = {
     execReview:
       "Há ainda {reviews} {reviews|ponto|pontos} a rever: {reviews|uma definição ou app que não é spyware conhecido, mas convém confirmar que a reconhece|definições ou apps que não são spyware conhecido, mas convém confirmar que os reconhece}.",
     eventDate: "Data do evento",
+    usbDebuggingNote:
+      "Quando terminar, desative a depuração USB e revogue as suas autorizações nas Opções de programador: alguém que verifique o telemóvel pode notar que está ativada.",
     qrCaption: "Leia o código para abrir enigm.io",
     promoPoints: [
       "Mensagens e chamadas encriptadas de ponta a ponta",

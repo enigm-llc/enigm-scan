@@ -164,3 +164,17 @@ it("lights at most the three most severe signs on the drawn phone", () => {
     cells.map((cell) => cell.querySelector("text.caption")?.textContent),
   ).toEqual(["App", "File", "App"]);
 });
+
+it("reminds to turn USB debugging off after an Android scan only", () => {
+  render(<Report report={report([])} t={dictionaries.en} language="en" />);
+  expect(screen.getByText(/turn off USB debugging/)).toBeTruthy();
+  cleanup();
+  render(
+    <Report
+      report={{ ...report([]), device: "ios" }}
+      t={dictionaries.en}
+      language="en"
+    />,
+  );
+  expect(screen.queryByText(/turn off USB debugging/)).toBeNull();
+});

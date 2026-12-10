@@ -486,6 +486,10 @@ export async function buildPdf(
     y += rows.length * 14 + 4;
   }
   y += 8;
+  if (report.device === "android") {
+    paragraph(r.usbDebuggingNote, 9.5, INK);
+    y += 6;
+  }
   paragraph(r.generatedNote, 9, TONE);
 
   // What to do, in order, from what was found: last, before the back page,

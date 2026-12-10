@@ -407,6 +407,9 @@ export function Report({
           </div>
         </section>
       )}
+      {report.device === "android" && (
+        <p className="report-lead">{r.usbDebuggingNote}</p>
+      )}
     </section>
   );
 }
