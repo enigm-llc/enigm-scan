@@ -381,6 +381,17 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
     ),
   ],
   [
+    /^Behavioural detection: no published indicator names this process\. Every app process runs with the user ID/,
+    t(
+      "Detección por comportamiento: ningún indicador publicado nombra este proceso. Todo proceso de una app se ejecuta con el identificador de usuario de una app instalada; uno que no pertenece a ninguna viene de una app oculta en las dos listas, como Predator ocultaba sus apps. Una app instalada o eliminada durante el análisis también puede causarlo una vez.",
+      "Behavioural detection: no published indicator names this process. Every app process runs with the user ID of an installed app; one that belongs to none comes from an app hidden from both lists, as Predator hid its apps. An app installed or removed while the scan ran can also cause it once.",
+      "Détection comportementale : aucun indicateur publié ne cite ce processus. Tout processus d’application s’exécute avec l’identifiant utilisateur d’une application installée ; celui qui n’appartient à aucune vient d’une application cachée des deux listes, comme Predator cachait ses applications. Une application installée ou supprimée pendant l’analyse peut aussi le provoquer une fois.",
+      "Verhaltenserkennung: Kein veröffentlichter Indikator nennt diesen Prozess. Jeder App-Prozess läuft mit der Nutzerkennung einer installierten App; einer, der zu keiner gehört, stammt von einer App, die in beiden Listen versteckt ist, wie Predator seine Apps versteckte. Eine während der Prüfung installierte oder entfernte App kann das auch einmal verursachen.",
+      "Rilevamento comportamentale: nessun indicatore pubblicato cita questo processo. Ogni processo di un’app viene eseguito con l’ID utente di un’app installata; uno che non appartiene a nessuna proviene da un’app nascosta in entrambi gli elenchi, come Predator nascondeva le sue app. Anche un’app installata o rimossa durante l’analisi può causarlo una volta.",
+      "Deteção por comportamento: nenhum indicador publicado nomeia este processo. Todo o processo de uma app é executado com o identificador de utilizador de uma app instalada; um que não pertence a nenhuma vem de uma app oculta das duas listas, como o Predator ocultava as suas apps. Uma app instalada ou removida durante a análise também o pode causar uma vez.",
+    ),
+  ],
+  [
     /^Behavioural detection: no published indicator names this process\. Apps never run as root/,
     t(
       "Detección por comportamiento: ningún indicador publicado nombra este proceso. Las apps nunca se ejecutan como root; un proceso que lo hace dentro del aislamiento de una app ha escapado de él por un fallo de Android, como hacen los exploits de root.",
@@ -2938,6 +2949,17 @@ export const PATTERNS: Array<[RegExp, T]> = [
       "die Codesignatur-Schutzmechanismen des Kernels waren für {1?einen Prozess|$1 Prozesse} ausgeschaltet",
       "le protezioni di firma del codice del kernel erano disattivate per {1?un processo|$1 processi}",
       "as proteções de assinatura de código do kernel estavam desativadas em {1?um processo|$1 processos}",
+    ),
+  ],
+  [
+    /: an app process ran with user ID (\d+) \(([^)]+)\), which belongs to no app in the list of installed apps nor in the system's records/,
+    t(
+      ": un proceso de app se ejecutó con el identificador de usuario $1 ($2), que no pertenece a ninguna app de la lista de apps instaladas ni de los registros del sistema",
+      ": an app process ran with user ID $1 ($2), which belongs to no app in the list of installed apps nor in the system’s records",
+      " : un processus d’application a tourné avec l’identifiant utilisateur $1 ($2), qui n’appartient à aucune application de la liste des applications installées ni des registres du système",
+      ": ein App-Prozess lief mit der Nutzerkennung $1 ($2), die zu keiner App in der Liste der installierten Apps oder in den Einträgen des Systems gehört",
+      ": un processo di un’app è stato eseguito con l’ID utente $1 ($2), che non appartiene a nessuna app dell’elenco delle app installate né dei registri del sistema",
+      ": um processo de app foi executado com o identificador de utilizador $1 ($2), que não pertence a nenhuma app da lista de apps instaladas nem dos registos do sistema",
     ),
   ],
   [

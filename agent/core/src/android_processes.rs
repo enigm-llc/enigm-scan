@@ -10,7 +10,10 @@
 //!   from `/data/local/tmp`);
 //! - only apps signed with the phone maker's key can run with the identity
 //!   of Android's own system (a user ID under 10000); such keys have leaked
-//!   and signed malware.
+//!   and signed malware;
+//! - every app process runs with the user ID of an installed app: one whose
+//!   ID belongs to no app in the list nor in the system's records belongs to
+//!   an app hidden from both (Predator hid its apps from the list).
 use crate::model::{bounded, Finding, Report};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -108,6 +111,26 @@ fn app_domain(domain: &str) -> bool {
                         || (!v.is_empty() && v.bytes().all(|c| c.is_ascii_digit()))
                 })
     })
+}
+/// The user ID of a process of an ordinary app of the phone's main user:
+/// `u0_a291` is 10291. Other users, isolated processes (`u0_i…`) and the SDK
+/// sandbox are left out.
+fn app_uid(user: &str) -> Option<u32> {
+    let n: u32 = user.strip_prefix("u0_a")?.parse().ok()?;
+    (n < 10_000).then_some(10_000 + n)
+}
+/// App domains whose processes belong to an installed app. Isolated and SDK
+/// sandbox processes and instant apps run without one in the list.
+fn listed_app_domain(domain: &str) -> bool {
+    app_domain(domain)
+        && ![
+            "isolated_app",
+            "isolated_compute_app",
+            "ephemeral_app",
+            "sdk_sandbox",
+        ]
+        .iter()
+        .any(|d| domain.starts_with(d))
 }
 /// The domains of rooting tools (Magisk, KernelSU, APatch) and of `su`.
 fn root_domain(domain: &str) -> bool {
@@ -223,6 +246,7 @@ pub fn analyze(inventory: &crate::android::Inventory, report: &mut Report) {
         item.subject = Some(bounded(&format!("process {}", process.name), 300));
         report.findings.push(item);
     }
+    signs += unlisted_app_processes(inventory, report);
     // The system's identity outside the system.
     let mut examined = 0;
     for package in inventory.packages.iter().take(crate::android::MAX_PACKAGES) {
@@ -269,6 +293,62 @@ pub fn analyze(inventory: &crate::android::Inventory, report: &mut Report) {
     }
 }
 
+/// App processes whose user ID belongs to no installed app: an app hidden
+/// from the list of installed apps and from the system's records. Apps in
+/// the records but missing from the list are the hidden-app check's; a
+/// process name is the app's choice, so only those may be skipped by name.
+fn unlisted_app_processes(inventory: &crate::android::Inventory, report: &mut Report) -> usize {
+    // Only with every app's user ID: a list without them cannot be compared.
+    if inventory.packages_status != "completed"
+        || inventory.packages.is_empty()
+        || inventory.packages.iter().any(|p| p.uid.is_none())
+    {
+        return 0;
+    }
+    let uids: BTreeSet<u32> = inventory.packages.iter().filter_map(|p| p.uid).collect();
+    let listed: BTreeSet<&str> = inventory.packages.iter().map(|p| p.id.as_str()).collect();
+    let recorded_only: BTreeSet<&str> = inventory
+        .recorded
+        .iter()
+        .map(|r| r.id.as_str())
+        .filter(|id| !listed.contains(id))
+        .collect();
+    let mut seen = BTreeSet::new();
+    let mut signs = 0;
+    for process in &inventory.processes {
+        let Some(uid) = app_uid(&process.user) else {
+            continue;
+        };
+        let package = process.name.split(':').next().unwrap_or("");
+        if uids.contains(&uid)
+            || !listed_app_domain(process.domain())
+            || recorded_only.contains(package)
+            || !seen.insert(uid)
+        {
+            continue;
+        }
+        if report.findings.len() >= 500 {
+            break;
+        }
+        signs += 1;
+        let mut item = finding(
+            "enigm.behavior.android_unlisted_app_process",
+            "android_hidden_app",
+            "high",
+            "medium",
+            &format!(
+                "{}: an app process ran with user ID {uid} ({}, {}), which belongs to no app in the list of installed apps nor in the system's records",
+                process.name,
+                process.user,
+                process.domain()
+            ),
+            "Behavioural detection: no published indicator names this process. Every app process runs with the user ID of an installed app; one that belongs to none comes from an app hidden from both lists, as Predator hid its apps. An app installed or removed while the scan ran can also cause it once.",
+        );
+        item.subject = Some(bounded(&format!("process {}", process.name), 300));
+        report.findings.push(item);
+    }
+    signs
+}
 fn finding(
     rule: &str,
     category: &str,
@@ -361,6 +441,74 @@ u:r:shell:s0                   shell         7002  7001 ps
                 && !app_domain("radio_daemon")
                 && !app_domain("system_app_service")
         );
+    }
+
+    #[test]
+    fn an_app_process_of_no_installed_app_is_a_hidden_app() {
+        let app = |id: &str, uid: u32| Package {
+            id: id.into(),
+            uid: Some(uid),
+            ..Package::default()
+        };
+        let listed = || {
+            vec![
+                app("com.android.systemui", 10170),
+                app("com.google.android.gms", 10120),
+                app("com.whatsapp", 10181),
+                app("com.termux", 10090),
+                app("com.android.chrome", 10150),
+            ]
+        };
+        let extra = "u:r:untrusted_app:s0:c135,c257,c512,c768 u0_a391 9100 820 com.hidden.agent
+u:r:untrusted_app:s0:c135,c257,c512,c768 u0_a391 9101 820 com.hidden.agent:remote
+u:r:ephemeral_app:s0:c512,c768 u0_a400 9200 820 com.instant.game
+u:r:sdk_sandbox_next:s0:c512,c768 u0_a401 9300 820 com.whatsapp_sdk_sandbox
+u:r:untrusted_app:s0:c512,c768 u10_a55 9400 820 com.work.profile.app
+u:r:untrusted_app:s0:c512,c768 u0_a402 9500 820 com.recorded.only
+u:r:untrusted_app:s0:c512,c768 u0_a403 9600 820 com.whatsapp:svc
+";
+        let mut inv = inventory(&format!("{ORDINARY}{extra}"), listed());
+        inv.packages_status = "completed".into();
+        inv.recorded = ["com.recorded.only", "com.whatsapp"]
+            .iter()
+            .map(|id| crate::android_integrity::Recorded {
+                id: (*id).into(),
+                ..Default::default()
+            })
+            .collect();
+        let mut report = Report::new("android", 1);
+        analyze(&inv, &mut report);
+        let rules: Vec<_> = report
+            .findings
+            .iter()
+            .map(|f| (f.rule.as_str(), f.evidence.as_str()))
+            .collect();
+        // Once per user ID; instant apps, the SDK sandbox, other users and
+        // apps the records hold but the list misses are left out. A process
+        // that borrows the name of a listed app is still caught.
+        assert_eq!(
+            rules,
+            vec![
+                (
+                    "enigm.behavior.android_unlisted_app_process",
+                    "com.hidden.agent: an app process ran with user ID 10391 (u0_a391, untrusted_app), which belongs to no app in the list of installed apps nor in the system's records"
+                ),
+                (
+                    "enigm.behavior.android_unlisted_app_process",
+                    "com.whatsapp:svc: an app process ran with user ID 10403 (u0_a403, untrusted_app), which belongs to no app in the list of installed apps nor in the system's records"
+                ),
+            ]
+        );
+        // Without a package list, nothing can be compared.
+        let mut unread = inventory(&format!("{ORDINARY}{extra}"), Vec::new());
+        unread.packages_status = "failed".into();
+        let mut report = Report::new("android", 1);
+        analyze(&unread, &mut report);
+        assert!(report.findings.is_empty());
+        assert_eq!(app_uid("u0_a391"), Some(10391));
+        assert_eq!(app_uid("u0_i12"), None);
+        assert_eq!(app_uid("u10_a55"), None);
+        assert_eq!(app_uid("u0_a99999"), None);
     }
 
     #[test]

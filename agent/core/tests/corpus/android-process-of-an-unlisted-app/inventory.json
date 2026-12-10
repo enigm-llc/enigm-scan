@@ -1,0 +1,123 @@
+{
+  "packages": [
+    {
+      "id": "com.android.systemui",
+      "path": "/system_ext/priv-app/SystemUI/SystemUI.apk",
+      "installer": null,
+      "sha256": null,
+      "system": true,
+      "granted": [],
+      "uid": 10170
+    },
+    {
+      "id": "com.google.android.gms",
+      "path": "/product/priv-app/GmsCore/GmsCore.apk",
+      "installer": null,
+      "sha256": null,
+      "system": true,
+      "granted": [],
+      "uid": 10120
+    },
+    {
+      "id": "com.whatsapp",
+      "path": "/data/app/~~a1==/com.whatsapp-b2==/base.apk",
+      "installer": "com.android.vending",
+      "sha256": null,
+      "system": false,
+      "granted": [],
+      "uid": 10181
+    }
+  ],
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "launchable": [
+    "com.whatsapp"
+  ],
+  "processesStatus": "completed",
+  "processes": [
+    {
+      "label": "u:r:init:s0",
+      "user": "root",
+      "pid": 1,
+      "ppid": 0,
+      "name": "init"
+    },
+    {
+      "label": "u:r:zygote:s0",
+      "user": "root",
+      "pid": 820,
+      "ppid": 1,
+      "name": "zygote64"
+    },
+    {
+      "label": "u:r:system_server:s0",
+      "user": "system",
+      "pid": 1450,
+      "ppid": 820,
+      "name": "system_server"
+    },
+    {
+      "label": "u:r:platform_app:s0:c512,c768",
+      "user": "u0_a170",
+      "pid": 1890,
+      "ppid": 820,
+      "name": "com.android.systemui"
+    },
+    {
+      "label": "u:r:priv_app:s0:c512,c768",
+      "user": "u0_a120",
+      "pid": 2010,
+      "ppid": 820,
+      "name": "com.google.android.gms.persistent"
+    },
+    {
+      "label": "u:r:untrusted_app:s0:c181,c257,c512,c768",
+      "user": "u0_a181",
+      "pid": 5512,
+      "ppid": 820,
+      "name": "com.whatsapp"
+    },
+    {
+      "label": "u:r:untrusted_app:s0:c135,c257,c512,c768",
+      "user": "u0_a391",
+      "pid": 9100,
+      "ppid": 820,
+      "name": "com.android.vending.update"
+    },
+    {
+      "label": "u:r:isolated_app:s0:c512,c768",
+      "user": "u0_i12",
+      "pid": 6001,
+      "ppid": 900,
+      "name": "com.whatsapp:sandboxed_process0"
+    }
+  ],
+  "recorded": [
+    {
+      "id": "com.android.systemui",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/system_ext/priv-app/SystemUI"
+    },
+    {
+      "id": "com.google.android.gms",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/product/priv-app/GmsCore"
+    },
+    {
+      "id": "com.whatsapp",
+      "installed": true,
+      "hidden": false,
+      "codePath": "/data/app/~~a1==/com.whatsapp-b2=="
+    }
+  ]
+}

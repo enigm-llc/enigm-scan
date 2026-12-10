@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Synthetic: an app process running with user ID 10391, which belongs to no app in the list of installed apps nor in the system's records: an app hidden from both, as Predator hid its apps (Cisco Talos, 2023). Isolated processes are left out.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_unlisted_app_process | user ID 10391"
+  ],
+  "allow": []
+}
