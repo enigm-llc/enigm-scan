@@ -105,6 +105,11 @@ pub struct Inventory {
     pub default_sms: Option<String>,
     #[serde(default)]
     pub always_on_vpn: Option<String>,
+    /// Holders of each role (`behavior::parse_roles`), by role name.
+    #[serde(default)]
+    pub roles: std::collections::BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    pub roles_status: String,
     #[serde(default)]
     pub admins_status: String,
     #[serde(default)]

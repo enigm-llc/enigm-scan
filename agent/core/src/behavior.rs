@@ -253,6 +253,52 @@ pub fn parse_components(value: &str) -> Vec<String> {
     }
     out
 }
+/// Who holds each role of the phone's first user (`dumpsys role`).
+pub const ROLES_COMMAND: &str = "dumpsys role 2>/dev/null; true";
+/// Roles that let an app handle the phone's calls and texts, with what they
+/// allow. The default SMS app is also read from the settings.
+pub const CALL_ROLES: &[(&str, &str)] = &[
+    ("android.app.role.SMS", "default SMS app"),
+    (
+        "android.app.role.DIALER",
+        "default phone app (handles every call)",
+    ),
+    (
+        "android.app.role.CALL_SCREENING",
+        "call screening (sees every incoming call)",
+    ),
+];
+/// `dumpsys role`: the holders of each role of the first user listed (the
+/// phone's owner, user 0). Other users' roles are not read.
+pub fn parse_roles(text: &str) -> BTreeMap<String, Vec<String>> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut users = 0;
+    let mut role: Option<&str> = None;
+    for line in text.lines().take(5000) {
+        let line = line.trim();
+        if line.starts_with("user_id=") {
+            users += 1;
+            if users > 1 {
+                break;
+            }
+        } else if let Some(name) = line.strip_prefix("name=") {
+            role = (name.starts_with("android.app.role.") && name.len() <= 128).then_some(name);
+        } else if let (Some(name), Some(holders)) = (role, line.strip_prefix("holders=")) {
+            let holders: Vec<String> = holders
+                .split(',')
+                .map(str::trim)
+                .filter(|h| valid_package(h))
+                .take(8)
+                .map(String::from)
+                .collect();
+            if !holders.is_empty() && out.len() < 100 {
+                out.insert(name.to_string(), holders);
+            }
+            role = None;
+        }
+    }
+    out
+}
 /// Output of a shell loop printing `key=value` per secure setting.
 pub fn parse_settings(text: &str) -> BTreeMap<String, String> {
     text.lines()
@@ -857,8 +903,15 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
     {
         p.channels.push("keyboard enabled (can record typing)");
     }
-    if inventory.default_sms.as_deref() == Some(id) {
-        p.channels.push("default SMS app");
+    for (role, channel) in CALL_ROLES {
+        let holds = inventory
+            .roles
+            .get(*role)
+            .is_some_and(|holders| holders.iter().any(|h| h == id));
+        let sms = *role == "android.app.role.SMS" && inventory.default_sms.as_deref() == Some(id);
+        if holds || sms {
+            p.channels.push(channel);
+        }
     }
     if inventory.always_on_vpn.as_deref() == Some(id) {
         p.channels.push("always-on VPN (receives all traffic)");
@@ -1094,6 +1147,10 @@ fn coverage(inventory: &Inventory) -> (String, &'static str) {
     part(
         inventory.admins_status == "completed",
         "device administrators",
+    );
+    part(
+        inventory.roles_status == "completed",
+        "default phone and call screening apps",
     );
     part(inventory.launchable.is_some(), "launcher icons");
     part(
@@ -1411,6 +1468,7 @@ mod tests {
             behavior_status: "completed".into(),
             settings_status: "completed".into(),
             admins_status: "completed".into(),
+            roles_status: "completed".into(),
             permissions_status: "completed".into(),
             app_ops_status: "completed".into(),
             integrity_status: "completed".into(),
@@ -1475,6 +1533,80 @@ mod tests {
         assert_eq!(
             days_between("2026-13-01 00:00:00", "2026-12-10 00:00:00"),
             None
+        );
+    }
+
+    #[test]
+    fn reads_the_holders_of_the_first_users_roles() {
+        // As Android 16 prints them; a second user's roles are not read.
+        let text = "ROLE STATE (dumpsys role):\n{\n  user_states={\n    user_id=0\n    roles=[\n      {\n        name=android.app.role.SMS\n        fallback_enabled=true\n        holders=com.google.android.apps.messaging\n      }\n      {\n        name=android.app.role.CALL_SCREENING\n        fallback_enabled=true\n      }\n      {\n        name=android.app.role.DIALER\n        holders=com.example.calls,bad;id\n      }\n      {\n        name=not.a.role\n        holders=com.example.other\n      }\n    ]\n    user_id=10\n    roles=[\n      {\n        name=android.app.role.DIALER\n        holders=com.second.user\n      }\n    ]\n";
+        assert_eq!(
+            parse_roles(text),
+            BTreeMap::from([
+                (
+                    "android.app.role.DIALER".into(),
+                    vec!["com.example.calls".to_string()]
+                ),
+                (
+                    "android.app.role.SMS".into(),
+                    vec!["com.google.android.apps.messaging".to_string()]
+                ),
+            ])
+        );
+    }
+
+    #[test]
+    fn an_app_that_takes_the_phones_calls_has_a_channel() {
+        let grants = &["RECORD_AUDIO", "READ_CALL_LOG"];
+        let mut inv = inventory(vec![
+            // Installed from a file, no icon, and the phone's calls go to it.
+            package(
+                "com.calls.helper",
+                Some("com.google.android.packageinstaller"),
+                grants,
+            ),
+            // A store app that screens calls, with nothing else.
+            package("com.whatsapp", Some("com.android.vending"), &[]),
+        ]);
+        inv.roles = BTreeMap::from([
+            (
+                "android.app.role.DIALER".into(),
+                vec!["com.calls.helper".to_string()],
+            ),
+            (
+                "android.app.role.CALL_SCREENING".into(),
+                vec!["com.whatsapp".to_string()],
+            ),
+        ]);
+        let mut report = Report::new("android", 1);
+        analyze(&inv, &mut report);
+        let f = report
+            .findings
+            .iter()
+            .find(|f| f.evidence.starts_with("com.calls.helper"))
+            .unwrap();
+        assert_eq!(f.rule, "enigm.behavior.android_spyware_profile");
+        assert!(
+            f.evidence
+                .contains("default phone app (handles every call)"),
+            "{}",
+            f.evidence
+        );
+        assert!(report
+            .findings
+            .iter()
+            .all(|f| !f.evidence.starts_with("com.whatsapp")));
+        let check = report
+            .checks
+            .iter()
+            .find(|c| c.id == "android_behavior")
+            .unwrap();
+        assert!(
+            check
+                .detail
+                .contains("default phone and call screening apps"),
+            "{}",
+            check.detail
         );
     }
 

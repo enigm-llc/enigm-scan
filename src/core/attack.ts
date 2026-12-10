@@ -13,6 +13,7 @@ export const ATTACK_TECHNIQUES: Record<string, string> = {
   T1512: "Video Capture",
   T1513: "Screen Capture",
   T1517: "Access Notifications",
+  T1616: "Call Control",
   "T1626.001": "Device Administrator Permissions",
   T1628: "Hide Artifacts",
   "T1628.001": "Suppress Application Icon",

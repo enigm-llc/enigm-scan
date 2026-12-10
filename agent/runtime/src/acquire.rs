@@ -913,6 +913,13 @@ fn behavior_inventory(
         }
         _ => inventory.admins_status = "unsupported".into(),
     }
+    match shell(behavior::ROLES_COMMAND, 60) {
+        Some(text) if text.contains("roles=") => {
+            inventory.roles = behavior::parse_roles(&text);
+            inventory.roles_status = "completed".into();
+        }
+        _ => inventory.roles_status = "unsupported".into(),
+    }
     inventory.launchable = shell(&BehaviorCommand::Launcher.text(), 60)
         .and_then(|text| behavior::parse_launchable(&text));
     match shell(&BehaviorCommand::Permissions.text(), 120) {

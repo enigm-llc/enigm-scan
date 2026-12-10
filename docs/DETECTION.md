@@ -67,8 +67,8 @@ proof of an infection, and no figure is a probability of infection.
   our signed indicators.
 - **Android apps.** Without root, over USB: how each app was installed,
   whether it hides its icon, the special access it holds (accessibility,
-  notifications, device administrator, keyboard, default SMS app, always-on
-  VPN), the sensitive permissions it was granted, its recent use of the
+  notifications, device administrator, keyboard, default SMS app, default
+  phone app, call screening, always-on VPN), the sensitive permissions it was granted, its recent use of the
   microphone, camera, location and screen recording while not on screen and
   of drawing over other apps, and signs of a modified system. Every APK of
   each app is hashed, split parts included. The APK of each app that did not

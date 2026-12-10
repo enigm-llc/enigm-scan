@@ -2244,6 +2244,28 @@ export const FRAGMENTS: Array<[string, T]> = [
     ),
   ],
   [
+    "default phone app (handles every call)",
+    t(
+      "app de teléfono predeterminada (gestiona todas las llamadas)",
+      "default phone app (handles every call)",
+      "application Téléphone par défaut (gère tous les appels)",
+      "Standard-Telefon-App (verwaltet alle Anrufe)",
+      "app Telefono predefinita (gestisce tutte le chiamate)",
+      "app de telefone predefinida (gere todas as chamadas)",
+    ),
+  ],
+  [
+    "call screening (sees every incoming call)",
+    t(
+      "filtro de llamadas (ve cada llamada entrante)",
+      "call screening (sees every incoming call)",
+      "filtrage des appels (voit chaque appel entrant)",
+      "Anrufprüfung (sieht jeden eingehenden Anruf)",
+      "filtro chiamate (vede ogni chiamata in arrivo)",
+      "filtragem de chamadas (vê cada chamada recebida)",
+    ),
+  ],
+  [
     "default SMS app",
     t(
       "app de SMS predeterminada",
