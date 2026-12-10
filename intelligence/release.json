@@ -1,7 +1,7 @@
 {
-  "version": 2026120901,
-  "rules": 12465,
-  "rulesSchema2": 11976,
+  "version": 2026121001,
+  "rules": 12466,
+  "rulesSchema2": 11977,
   "rulesByKind": {
     "android_property": 3,
     "app_cert_sha1": 486,
@@ -12,7 +12,7 @@
     "email": 65,
     "file_name": 14,
     "file_path": 49,
-    "ip": 114,
+    "ip": 115,
     "process_name": 83,
     "sha256": 4022
   },
@@ -46,7 +46,7 @@
     "org.thoughtcrime.securesms"
   ],
   "platformUpdates": {
-    "checked": "2026-12-09",
+    "checked": "2026-12-10",
     "sources": {
       "apple": {
         "url": "https://support.apple.com/en-us/100100",
@@ -54,14 +54,14 @@
       },
       "android": {
         "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-        "sha256": "d0b48f4bf186476fd5b6e9c6cdd54a7ab6a8126d89d44677061196f3f3e0abe9"
+        "sha256": "8991d72bfa2b394cff1c3e712702069cd6e9a5f99a0a6a942b4a285043f91aa2"
       },
       "kev": {
         "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-        "sha256": "9d3982cc8fc0afcd9911e4e17d11277024bd1e8467d2df3d61a71d2442f5c801"
+        "sha256": "e52246df1ddef71e97e65ba470503d0270fa725e7dd48d9f6217317b7349aa58"
       }
     },
-    "kevVersion": "2026.12.08"
+    "kevVersion": "2026.12.10"
   },
   "omittedUnsupportedPatterns": 10,
   "omittedSharedInfrastructure": [
@@ -71,6 +71,7 @@
     "2026-05-26_btmob_btmob.stix2: ip 74.125.132.95",
     "2026-05-26_btmob_btmob.stix2: ip 74.125.202.103"
   ],
+  "omittedWithdrawn": [],
   "popularDomains": {
     "kept": 16,
     "monitoring": 6,
@@ -84,8 +85,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1796819929,
-  "expiresAt": 1804595929,
+  "issuedAt": 1796916463,
+  "expiresAt": 1804692463,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -185,10 +186,10 @@
     },
     {
       "url": "https://github.com/enigm-llc/enigm-scan/blob/main/intelligence/reviewed-research.json",
-      "sha256": "57d7601c035ccb4ecf5b2538e252c94c99d1b0b55606ca193c82b8c101e512af"
+      "sha256": "19af175ef8016288a9b847f3acef5bcd1d0214b7765ea746acda37f5fb774b3a"
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "0bbc396835596435df23a86c1eadb535b28ac36e1e95a88d6250ad4d703f591e",
-  "payloadV3Sha256": "a9eb3543becb0e7b0533c7b42b04b9688af9e752764ff6d33bc6508c8cbe8898"
+  "payloadSha256": "d47e1ac5a05420c6d68c916a1aec2d7c861cca2a2451df48cbbdcda045c5339b",
+  "payloadV3Sha256": "7dbbe373569a916750992f2cb7bd6ce01cae7212356183ec3b374597e665adfe"
 }
