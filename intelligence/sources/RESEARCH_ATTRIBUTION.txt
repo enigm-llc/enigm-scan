@@ -15,3 +15,6 @@ publishers; only the indicators, which are facts, and a short quote are kept her
 - The Citizen Lab, "Exposing AdFection: How Discover-Tech Turned Targeted Ads
   Into a Pipeline for Zero-Click Mercenary Spyware", 15 October 2026,
   https://citizenlab.ca/research/how-discover-tech-turned-targeted-ads-into-a-pipeline-for-spyware/
+- The Citizen Lab, "Graphite Caught: First Forensic Confirmation of Paragon's
+  iOS Mercenary Spyware Finds Journalists Targeted", 12 June 2025,
+  https://citizenlab.ca/research/first-forensic-confirmation-of-paragons-ios-mercenary-spyware-finds-journalists-targeted/

@@ -96,7 +96,9 @@
           "reason": "Already signed from MVT's Candiru indicators."
         },
         {
-          "values": ["sincereaccertain.com"],
+          "values": [
+            "sincereaccertain.com"
+          ],
           "reason": "Registered alongside two Candiru servers, but the report says it never matched the Candiru fingerprint."
         },
         {
@@ -117,6 +119,41 @@
             "255869de85e2a171993fc5eb8a556d873a1b8966e040f6f55926f2fa2d595cc8"
           ],
           "reason": "A Windows DLL, which is never on a phone."
+        }
+      ]
+    },
+    {
+      "url": "https://citizenlab.ca/research/first-forensic-confirmation-of-paragons-ios-mercenary-spyware-finds-journalists-targeted/",
+      "publisher": "The Citizen Lab",
+      "published": "2025-06-12",
+      "family": "Graphite (Paragon)",
+      "description": "Paragon's Graphite spyware on an iPhone running iOS 18.2.1, in January and early February 2025, described by The Citizen Lab",
+      "indicators": [
+        { "kind": "ip", "value": "46.183.184.91" }
+      ],
+      "quote": "logs on the device indicated that it made a series of requests to a server that, during the same time period, matched our published Fingerprint P1",
+      "leftOut": [
+        {
+          "values": [
+            "84.110.122.27",
+            "178.237.39.204",
+            "84.110.47.82",
+            "84.110.47.83",
+            "84.110.47.85",
+            "84.110.47.86",
+            "forti.external-staging-02.com",
+            "awake-wood.io",
+            "forti.paraccess.com",
+            "modern-money.org",
+            "ancient-thing.it"
+          ],
+          "reason": "Infrastructure found by certificate scans (\"Virtue or Vice?\", March 2025), with no sign that a phone contacted it."
+        },
+        {
+          "values": [
+            "appleaccountd"
+          ],
+          "reason": "An Apple process (SMALLPRETZEL); the report does not link it to any spyware."
         }
       ]
     }
