@@ -596,6 +596,7 @@ pub fn android_inventory(
     if let Some(text) = shell("pm list packages -s", 120) {
         android::mark_system(&mut inventory.packages, &text);
     }
+    read_initiators(&shell, &mut inventory.packages);
     let paths: Vec<String> = inventory
         .packages
         .iter()
@@ -701,6 +702,22 @@ pub fn android_inventory(
     inventory.http_proxy = setting("http_proxy");
     behavior_inventory(&shell, &mut inventory);
     inventory
+}
+/// Who started each install (Android 11 and later): an app whose records
+/// name a store while a computer started the install is then not taken for a
+/// store app when certificates are chosen.
+fn read_initiators(
+    shell: &dyn Fn(&str, u64) -> Option<String>,
+    packages: &mut [enigm_scan_core::android::Package],
+) {
+    use enigm_scan_core::behavior;
+    let Some(text) = shell(behavior::INITIATORS_COMMAND, 120) else {
+        return;
+    };
+    let initiators = behavior::parse_initiators(&text);
+    for package in packages.iter_mut() {
+        package.initiator = initiators.get(&package.id).cloned();
+    }
 }
 /// At most this many APKs, and this many bytes in all, are copied for their
 /// signing certificate: spyware is a small app, and the copy must stay quick.
@@ -835,7 +852,7 @@ impl BehaviorCommand {
             Self::Launcher => "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null; true".into(),
             // Filtered on the phone: the full dump exceeds the bounded output.
             Self::Permissions => format!(
-                "dumpsys package packages 2>/dev/null | grep -E '^  Package \\[|firstInstallTime=|initiatingPackageName=|^    codePath=|^    User 0: |archiveState=|permission\\.({}): granted=true'; true",
+                "dumpsys package packages 2>/dev/null | grep -E '^  Package \\[|firstInstallTime=|^    codePath=|^    User 0: |archiveState=|permission\\.({}): granted=true'; true",
                 behavior::SENSITIVE_PERMISSIONS
                     .iter()
                     .map(|(p, _)| *p)
@@ -902,9 +919,7 @@ fn behavior_inventory(
         Some(text) if text.contains("Package [") => {
             inventory.recorded = enigm_scan_core::android_integrity::parse_recorded(&text);
             let grants = behavior::parse_package_grants(&text);
-            let initiators = behavior::parse_initiators(&text);
             for package in inventory.packages.iter_mut() {
-                package.initiator = initiators.get(&package.id).cloned();
                 if let Some((granted, installed)) = grants.get(&package.id) {
                     package.granted = granted.iter().cloned().collect();
                     package.first_install = installed.clone();
@@ -1581,6 +1596,26 @@ esac"#,
         assert!(integrity.contains("#selinux\nEnforcing\n#su\n"));
         assert_eq!(behavior::parse_properties(&integrity).len(), 2);
     }
+    #[test]
+    fn an_app_claiming_a_store_over_usb_has_its_certificate_read() {
+        use enigm_scan_core::android::{needs_certificate, Package};
+        let app = |id: &str| Package {
+            id: id.into(),
+            path: format!("/data/app/~~x==/{id}-1==/base.apk"),
+            installer: Some("com.android.vending".into()),
+            ..Default::default()
+        };
+        let mut packages = vec![app("com.claims.store"), app("com.whatsapp")];
+        assert!(packages.iter().all(|p| !needs_certificate(p)));
+        let shell = |command: &str, _: u64| {
+            assert_eq!(command, enigm_scan_core::behavior::INITIATORS_COMMAND);
+            Some("  Package [com.claims.store] (1):\n    initiatingPackageName=com.android.shell\n  Package [com.whatsapp] (2):\n    initiatingPackageName=com.android.vending\n".to_string())
+        };
+        read_initiators(&shell, &mut packages);
+        assert!(needs_certificate(&packages[0]));
+        assert!(!needs_certificate(&packages[1]));
+    }
+
     #[test]
     fn rejects_argument_injection_serials() {
         assert!(!valid_id("-s evil device"));

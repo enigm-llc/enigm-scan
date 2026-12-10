@@ -357,6 +357,10 @@ pub fn parse_package_grants(text: &str) -> BTreeMap<String, (BTreeSet<String>, O
     }
     out
 }
+/// Who started each install, filtered on the phone. Read right after the
+/// package list: the choice of which certificates to read depends on it.
+pub const INITIATORS_COMMAND: &str =
+    "dumpsys package packages 2>/dev/null | grep -E '^  Package \\[|initiatingPackageName='; true";
 /// The package that started each install (`initiatingPackageName=` lines of
 /// `dumpsys package`, Android 11 and later), by app.
 pub fn parse_initiators(text: &str) -> BTreeMap<String, String> {
