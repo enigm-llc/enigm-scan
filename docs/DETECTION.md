@@ -213,6 +213,13 @@ analyses the app runs, with the signed indicators the app ships
   list, a Pegasus domain published in 2018 as a review point, phones up to
   date and behind on security updates).
 
+The same cases also measure how much the analysis finds without any
+published indicator, which is what matters for spyware nobody has described
+yet: of the 37 cases with spyware, 13 are detected by the app's own analysis,
+14 reach a review point and 10 need an indicator. A test keeps the first group
+from shrinking (`tests/corpus/coverage.json`) and writes the table to
+`agent/core/target/corpus-coverage.md`.
+
 Every false alarm we correct becomes a case, so it cannot come back. The
 corpus is synthetic: it shows that the analysis handles these situations, not
 how much spyware is detected on real phones, which needs real devices and
