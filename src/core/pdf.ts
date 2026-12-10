@@ -7,7 +7,7 @@ import { reportFont, fontRanges } from "./report-font";
 import { reportCopy } from "../shared/i18n/report";
 import { productCopy } from "../shared/i18n/product";
 import { findingLabel } from "../shared/i18n/findings";
-import { detectionKind, groupFindings, splitFindings } from "./findings";
+import { groupFindings, verdictText } from "./findings";
 import { actionsFor } from "./actions";
 import { actionCopy, actionsLead, actionsTitle } from "../shared/i18n/actions";
 import {
@@ -209,11 +209,7 @@ export async function buildPdf(
   y = 112;
   text(r.resultLabel.toUpperCase(), M, y, 8, TONE);
   y += 26;
-  const found =
-    detectionKind(splitFindings(report.findings).detections) === "known"
-      ? p.knownTraces
-      : p.spywareSigns;
-  const verdict = total ? found : !enough ? p.insufficient : p.noSignals;
+  const verdict = verdictText(report.findings, enough, p);
   const verdictTint: Rgb = total ? RED : enough ? GREEN : TONE;
   // Long verdicts (French, German) take two lines; the bar spans them.
   const verdictLines = lines(verdict, 24, CW - 14);
