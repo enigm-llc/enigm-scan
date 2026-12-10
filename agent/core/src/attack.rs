@@ -10,42 +10,31 @@
 //! trademark of The MITRE Corporation.
 use crate::model::{Finding, Report};
 
-/// Techniques every finding of a rule shows.
-const BY_RULE: &[(&str, &[&str])] = &[
-    ("enigm.behavior.android_hidden_app", &["T1628"]),
-    ("enigm.behavior.android_unlisted_app_process", &["T1628"]),
-    ("enigm.behavior.android_root_in_app_sandbox", &["T1404"]),
-    (
-        "enigm.behavior.android_system_process_from_writable_storage",
-        &["T1404"],
-    ),
-    ("enigm.behavior.android_privileged_temp_files", &["T1404"]),
-    ("enigm.behavior.android_repackaged_app", &["T1655"]),
-    (
-        "enigm.heuristic.android_protection_disabled",
-        &["T1629.003"],
-    ),
-    ("enigm.behavior.ios_disguised_attachment", &["T1664"]),
-    ("enigm.heuristic.ios_message_parser_crashes", &["T1664"]),
-    (
-        "enigm.heuristic.ios_pointer_authentication_crash",
-        &["T1664"],
-    ),
-    ("enigm.heuristic.ios_messages_cleared", &["T1630.002"]),
-    ("enigm.heuristic.ios_disguised_program", &["T1655.001"]),
-    ("enigm.behavior.ios_code_outside_loaded_images", &["T1631"]),
-    ("enigm.heuristic.ios_code_outside_loaded_images", &["T1631"]),
-    ("enigm.behavior.ios_code_signing_bypassed", &["T1632.001"]),
-    ("enigm.behavior.ios_app_with_system_signature", &["T1632"]),
-    (
-        "enigm.behavior.ios_staged_service_without_apple_signature",
-        &["T1655.001"],
-    ),
-    ("enigm.heuristic.ios_configuration_profile", &["T1632"]),
-    ("enigm.heuristic.suspicious_link", &["T1660"]),
-    ("enigm.heuristic.network_beacon", &["T1437"]),
-    ("enigm.heuristic.suspicious_hosting", &["T1481"]),
-];
+/// Techniques every finding of a rule shows: one rule per line, then its
+/// technique IDs.
+const BY_RULE: &str = "\
+enigm.behavior.android_hidden_app T1628
+enigm.behavior.android_unlisted_app_process T1628
+enigm.behavior.android_root_in_app_sandbox T1404
+enigm.behavior.android_system_process_from_writable_storage T1404
+enigm.behavior.android_privileged_temp_files T1404
+enigm.behavior.android_repackaged_app T1655
+enigm.heuristic.android_protection_disabled T1629.003
+enigm.behavior.ios_disguised_attachment T1664
+enigm.heuristic.ios_message_parser_crashes T1664
+enigm.heuristic.ios_pointer_authentication_crash T1664
+enigm.heuristic.ios_messages_cleared T1630.002
+enigm.heuristic.ios_disguised_program T1655.001
+enigm.behavior.ios_code_outside_loaded_images T1631
+enigm.heuristic.ios_code_outside_loaded_images T1631
+enigm.behavior.ios_code_signing_bypassed T1632.001
+enigm.behavior.ios_app_with_system_signature T1632
+enigm.behavior.ios_staged_service_without_apple_signature T1655.001
+enigm.heuristic.ios_configuration_profile T1632
+enigm.heuristic.suspicious_link T1660
+enigm.heuristic.network_beacon T1437
+enigm.heuristic.suspicious_hosting T1481
+";
 
 /// Techniques of the behaviour findings on Android apps, from the facts their
 /// evidence lists (`behavior::describe`).
@@ -74,9 +63,11 @@ const BY_FACT_RULES: &[&str] = &[
 
 fn techniques(finding: &Finding) -> Vec<String> {
     let mut found: Vec<String> = BY_RULE
-        .iter()
-        .filter(|(rule, _)| *rule == finding.rule)
-        .flat_map(|(_, ids)| ids.iter().map(ToString::to_string))
+        .lines()
+        .map(str::split_whitespace)
+        .filter_map(|mut words| (words.next() == Some(finding.rule.as_str())).then_some(words))
+        .flatten()
+        .map(ToString::to_string)
         .collect();
     if BY_FACT_RULES.contains(&finding.rule.as_str()) {
         for (fact, id) in BY_FACT {
@@ -143,9 +134,12 @@ mod tests {
             include_str!("android.rs"),
         ]
         .concat();
-        for (rule, ids) in BY_RULE {
+        for line in BY_RULE.lines() {
+            let mut words = line.split_whitespace();
+            let rule = words.next().unwrap_or_default();
             assert!(sources.contains(&format!("\"{rule}\"")), "{rule}");
-            assert!(!ids.is_empty());
+            assert!(words.all(|id| id.starts_with('T')), "{line}");
+            assert!(line.split_whitespace().count() > 1, "{line}");
         }
         for rule in BY_FACT_RULES {
             assert!(sources.contains(&format!("\"{rule}\"")), "{rule}");
