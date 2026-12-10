@@ -19,6 +19,8 @@ export type AcquisitionProgress = {
   capturing?: boolean;
   /** A sysdiagnose the owner started during the copy (iPhone). */
   sysdiagnose?: "generating" | "ready";
+  /** The iPhone locked itself while the deep check waits for it. */
+  locked?: boolean;
   /** What the copy does once the data is out of the phone. */
   step?: "extracted" | "diagnostics" | "apps" | "connections";
   /** Android: installed apps whose permissions and access were read. */

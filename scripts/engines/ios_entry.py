@@ -371,6 +371,8 @@ def publish(work):
         status["sysdiagnose"] = SESSION["sysdiagnose"]
     if SESSION.get("step") in ("extracted", "diagnostics"):
         status["step"] = SESSION["step"]
+    if SESSION.get("locked"):
+        status["locked"] = True
     for key in ("kept", "discarded", "receivedBytes", "storedBytes"):
         status[key] = SESSION[key]
     temporary = work / "acquisition-status.tmp"
@@ -1110,6 +1112,33 @@ START_POLL_SECONDS = 0.5
 COPY_CHOICES = ("network", "no-network")
 
 
+async def connect_unlocked(client, work, stop):
+    """The phone's diagnostic files can only be listed while it is unlocked,
+    and an iPhone locks itself while the person reaches for the buttons. Wait
+    for it, telling the app (`locked` in the status) so it can ask the person
+    to unlock it, until `stop()` is true; returns None then."""
+    from pymobiledevice3 import exceptions as e
+    while True:
+        manager = diagnostics_api()(client)
+        try:
+            await asyncio.wait_for(manager.afc.connect(), 10)
+        except e.PasswordRequiredError:
+            if not SESSION.get("locked"):
+                SESSION["locked"] = True
+                publish(work)
+            if stop():
+                # The copy goes on without the deep check: no longer waiting.
+                SESSION["locked"] = False
+                publish(work)
+                return None
+            await asyncio.sleep(DEEP_POLL_SECONDS)
+            continue
+        if SESSION.get("locked"):
+            SESSION["locked"] = False
+            publish(work)
+        return manager
+
+
 async def wait_for_deep_check(client, work, limit=DEEP_WAIT_SECONDS, until=None):
     """With the deep check chosen, hold the copy until the phone is preparing
     a sysdiagnose (the owner pressed the three buttons): it is started after
@@ -1121,9 +1150,13 @@ async def wait_for_deep_check(client, work, limit=DEEP_WAIT_SECONDS, until=None)
     loop = asyncio.get_running_loop()
     deadline = None if limit is None else loop.time() + limit
     manager = None
+    def stop():
+        return ((deadline is not None and loop.time() >= deadline) or (work / DEEP_SKIP).exists()
+                or (until is not None and until()))
     try:
-        manager = diagnostics_api()(client)
-        await asyncio.wait_for(manager.afc.connect(), 10)
+        manager = await connect_unlocked(client, work, stop)
+        if manager is None:
+            return False
         try:
             baseline = set(await manager.afc.listdir(SYSDIAGNOSE_DIR))
         except Exception:
