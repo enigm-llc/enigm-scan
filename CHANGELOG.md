@@ -32,6 +32,11 @@ does on the phone, and the report says more plainly what it found.
   secure connections.
 - iPhone: the deep check waits for a phone that locked itself while the
   person reached for the buttons, and asks to unlock it, instead of failing.
+- iPhone: with the phone prepared before Start, the copy screen shows as
+  soon as Start is pressed, and the passcode prompt follows it, instead of a
+  few seconds of a generic screen.
+- Report: a check that could not run says why in words, never with an
+  internal code, and what to do when there is something to do.
 - Indicators 2026121001: 12,466, with Candiru's servers from Citizen Lab's
   AdFection report and the server a Graphite-infected iPhone contacted.
   Indicators found to be false positives stay out of every later release.
