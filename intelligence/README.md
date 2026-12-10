@@ -116,6 +116,14 @@ decision is recorded. The compiler leaves it out whatever source publishes it,
 so a corrected false positive does not come back when a source adds it again,
 and `release.json` lists what was left out (`omittedWithdrawn`).
 
+### Pull requests
+
+Every pull request that touches the indicators or their compiler prepares a
+release without signing it and writes to its run summary what that release
+would add and remove compared with the bundle the app ships, by kind and by
+family, with the values and their sources
+(`.github/workflows/intelligence-diff.yml`, `scripts/intel/diff-release.mjs`).
+
 ### Popular domains
 
 A spyware domain is almost never among the most visited on the internet, so
