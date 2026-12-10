@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { normalizeValue } from "./normalize.mjs";
 import { isWithdrawn, loadWithdrawn } from "./withdrawn.mjs";
 
 const lower = (kind, value) => (value ? value.toLowerCase() : null);
@@ -39,8 +40,21 @@ it("refuses an entry without reason, date or reference", () => {
   );
 });
 
+it("the compiler's normalization refuses an unknown kind", () => {
+  expect(() =>
+    loadWithdrawn(list(entry({ kind: "domian" })), normalizeValue),
+  ).toThrow(/invalid/);
+  const entries = loadWithdrawn(list(entry()), normalizeValue);
+  expect(isWithdrawn(entries, { kind: "domain", value: "example.com" })).toBe(
+    true,
+  );
+});
+
 it("the shipped list is valid", () => {
   expect(() =>
-    loadWithdrawn(readFileSync("intelligence/withdrawn.json", "utf8"), lower),
+    loadWithdrawn(
+      readFileSync("intelligence/withdrawn.json", "utf8"),
+      normalizeValue,
+    ),
   ).not.toThrow();
 });

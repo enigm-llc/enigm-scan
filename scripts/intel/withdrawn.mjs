@@ -21,7 +21,7 @@ export function loadWithdrawn(text, normalize) {
       throw new Error(`withdrawn.json: ${value} needs a reason`);
     if (!DATE.test(entry.date ?? ""))
       throw new Error(`withdrawn.json: ${value} needs a date`);
-    if (!/^https:\/\//.test(entry.reference ?? ""))
+    if (!String(entry.reference ?? "").startsWith("https://"))
       throw new Error(`withdrawn.json: ${value} needs an https reference`);
     const key = `${entry.kind}\u0000${value}`;
     if (entries.has(key)) throw new Error(`withdrawn.json: ${value} twice`);

@@ -1,7 +1,8 @@
 // Writes the figures of the signed release (intelligence/release.json) into
 // the website and the demo screen, which state them as text: the total in
 // the landing page data, the step and image text in every language and the
-// demo's analysis screen, and the families shown in the landing page.
+// demo's analysis screen, the rounded figure of the FAQ, and the families
+// shown in the landing page.
 //
 //   node scripts/intel/site-figures.mjs
 //
@@ -26,26 +27,28 @@ export function readContent(text) {
   return JSON.parse(text.slice(start, end + 1));
 }
 
-/** Every way a total is written in the site: 12465, 12.465, 12,465, 12 465. */
-export function writtenTotal(total) {
-  const digits = String(total);
-  if (digits.length <= 3)
-    return new RegExp(`(?<![\\d.,])${digits}(?![\\d])`, "g");
-  const head = digits.slice(0, -3);
-  const tail = digits.slice(-3);
-  return new RegExp(
-    `(?<![\\d.,])${head}([.,\\u00a0\\u202f ]?)${tail}(?![\\d])`,
-    "g",
+// A figure of four to six digits, with or without a thousands separator:
+// 12465, 12.465, 12,465, 12 465 (also with no-break spaces).
+const FIGURE = /(?<![\d.,])(\d{1,3})([.,   ]?)(\d{3})(?![\d.,]?\d)/g;
+// A figure followed, in the same sentence, by the word for indicator in one
+// of the site's languages.
+const COUNTED =
+  /(?<![\d.,])(\d{1,3})[.,   ]?(\d{3})(?=[^"\n.;:]{0,30}?(?:indica|indika))/gi;
+
+/** Replaces the figure `from` by `to`, keeping each one's separator. */
+export function replaceTotal(text, from, to) {
+  const target = String(to);
+  return text.replace(FIGURE, (match, head, separator, tail) =>
+    `${head}${tail}` === String(from)
+      ? `${target.slice(0, -3)}${separator}${target.slice(-3)}`
+      : match,
   );
 }
 
-/** Replaces `from` by `to` keeping each occurrence's thousands separator. */
-export function replaceTotal(text, from, to) {
-  const digits = String(to);
-  const head = digits.slice(0, -3);
-  const tail = digits.slice(-3);
-  return text.replace(writtenTotal(from), (_, separator = "") =>
-    digits.length <= 3 ? digits : `${head}${separator}${tail}`,
+/** Every indicator count a text states, as a number. */
+export function statedTotals(text) {
+  return [...text.matchAll(COUNTED)].map(([, head, tail]) =>
+    Number(`${head}${tail}`),
   );
 }
 
@@ -53,10 +56,9 @@ function main() {
   const release = JSON.parse(readFileSync("intelligence/release.json", "utf8"));
   const contentPath = "site/web/content.js";
   const contentText = readFileSync(contentPath, "utf8");
-  const content = readContent(contentText);
-  const previous = content.total;
-  const families = JSON.stringify(release.families, null, 1).replace(
-    /\n/g,
+  const previous = readContent(contentText).total;
+  const families = JSON.stringify(release.families, null, 1).replaceAll(
+    "\n",
     "\n ",
   );
   const updated = contentText
@@ -64,11 +66,17 @@ function main() {
     .replace(/"families": \[[\s\S]*?\n \]/, `"families": ${families}`);
   writeFileSync(contentPath, updated);
   if (previous !== release.rules) {
-    for (const file of SITE_FILES)
-      writeFileSync(
-        file,
-        replaceTotal(readFileSync(file, "utf8"), previous, release.rules),
-      );
+    // The FAQ states the total rounded down to the thousand ("more than
+    // 12,000"); the step and image text state it exactly.
+    const rounded = (n) => Math.floor(n / 1000) * 1000;
+    for (const file of [contentPath, ...SITE_FILES]) {
+      let text = readFileSync(file, "utf8");
+      if (file !== contentPath)
+        text = replaceTotal(text, previous, release.rules);
+      if (rounded(previous) !== rounded(release.rules))
+        text = replaceTotal(text, rounded(previous), rounded(release.rules));
+      writeFileSync(file, text);
+    }
     const demo = "src/demo/main.tsx";
     writeFileSync(
       demo,
