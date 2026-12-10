@@ -53,7 +53,9 @@ export function diffRules(before, after) {
 }
 
 const cell = (text) =>
-  String(text).replaceAll("|", "\\|").replaceAll("\n", " ");
+  String(text)
+    .replaceAll("|", String.raw`\|`)
+    .replaceAll("\n", " ");
 
 function table(title, rows, header) {
   if (!rows.length) return "";
