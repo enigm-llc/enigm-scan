@@ -1,0 +1,4 @@
+{
+  "about": "Indicators withdrawn by hand: values that turned out to be false positives or to belong to someone else now. The compiler leaves them out whatever source publishes them, so a corrected false positive does not come back. Each one keeps its reason, the date and where the decision is recorded. Popular domains are decided in reviewed-popular.json and shared infrastructure in shared-infrastructure.json.",
+  "withdrawn": []
+}

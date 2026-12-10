@@ -108,6 +108,14 @@ A value published by several sources is kept once, with the first source in
 sources disagree, a monitoring app (watchware) wins over stalkerware: the
 less alarming reading of the same value.
 
+### Withdrawn indicators
+
+A value that turns out to be a false positive, or to belong to someone else
+now, goes into `withdrawn.json` with its reason, the date and where the
+decision is recorded. The compiler leaves it out whatever source publishes it,
+so a corrected false positive does not come back when a source adds it again,
+and `release.json` lists what was left out (`omittedWithdrawn`).
+
 ### Popular domains
 
 A spyware domain is almost never among the most visited on the internet, so
@@ -143,7 +151,11 @@ With the key on the maintainer's computer, in `.secrets/`:
 
 ```sh
 node scripts/build-intelligence.mjs --version=2026112901 --days=90 --popular=top-1m.csv
+node scripts/intel/site-figures.mjs
 ```
+
+The second command writes the new total and families into the website and the
+demo screen, which state them as text; a test fails while they differ.
 
 Better, with the key on a computer that never connects to anything, or in a
 hardware security module that signs Ed25519, the release is prepared here,
