@@ -4,9 +4,7 @@ import { ATTACK_TECHNIQUES, cardTechniques, techniqueLabel } from "./attack";
 
 it("names every technique the engine can give", () => {
   const engine = readFileSync("agent/core/src/attack.rs", "utf8");
-  const used = new Set(
-    engine.match(/"T\d{4}(?:\.\d{3})?"/g)?.map((q) => q.slice(1, -1)),
-  );
+  const used = new Set(engine.match(/\bT\d{4}(?:\.\d{3})?\b/g));
   expect(used.size).toBeGreaterThan(0);
   for (const id of used) expect(ATTACK_TECHNIQUES[id], id).toBeTruthy();
   for (const id of Object.keys(ATTACK_TECHNIQUES))
