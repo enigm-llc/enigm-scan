@@ -1021,9 +1021,15 @@ fn start_scan(
                     };
                     format!("Observed for {duration:.0} of at least 120 seconds: {why}.")
                 };
+                // A silent observation checked nothing: it counts as a gap in
+                // coverage, so the report says its coverage is partial.
                 report.check(
                     "network_observation",
-                    if complete { "completed" } else { "failed" },
+                    if complete && !silent {
+                        "completed"
+                    } else {
+                        "failed"
+                    },
                     &detail,
                 );
                 if silent {
