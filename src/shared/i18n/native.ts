@@ -1278,6 +1278,17 @@ const DETAILS: Record<string, Rule[]> = {
       ["n", "n", "n"],
     ],
     [
+      /^No traffic to or from the phone was captured/,
+      t(
+        "No se capturó tráfico del móvil, así que no había nada que comparar con servidores de spyware conocidos.",
+        "No traffic to or from the phone was captured, so there was nothing to compare with known spyware servers.",
+        "Aucun trafic du téléphone n’a été capturé : il n’y avait donc rien à comparer aux serveurs de logiciels espions connus.",
+        "Es wurde kein Verkehr des Geräts erfasst, daher gab es nichts mit bekannten Spyware-Servern abzugleichen.",
+        "Non è stato catturato traffico del telefono, quindi non c’era nulla da confrontare con server di spyware noti.",
+        "Não foi capturado tráfego do telemóvel, por isso não havia nada a comparar com servidores de spyware conhecidos.",
+      ),
+    ],
+    [
       /^Network observation was not requested/,
       t(
         "No se pidió observar la red o no está disponible para este móvil.",

@@ -678,14 +678,25 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
     ),
   ],
   [
-    /^Captured for at least 120 seconds, and while the copy ran up to 15 minutes/,
+    /^Captured for at least 120 seconds, and while the copy ran up to 2 hours/,
     t(
-      "La red se observó al menos 120 segundos, y mientras duró la copia hasta 15 minutos, por el servicio USB autorizado del móvil. Es una observación limitada, no una vigilancia continua ni una prueba de que no haya espionaje.",
-      "The network was observed for at least 120 seconds, and while the copy ran up to 15 minutes, through the phone’s authorised USB service. It is a limited observation, not continuous monitoring or proof that there is no surveillance.",
-      "Le réseau a été observé au moins 120 secondes, et jusqu’à 15 minutes tant que la copie durait, via le service USB autorisé du téléphone. C’est une observation limitée, pas une surveillance continue ni la preuve d’une absence d’espionnage.",
-      "Das Netzwerk wurde mindestens 120 Sekunden und während der Kopie bis zu 15 Minuten über den autorisierten USB-Dienst beobachtet. Das ist eine begrenzte Beobachtung, keine Dauerüberwachung und kein Beweis, dass keine Überwachung stattfindet.",
-      "La rete è stata osservata almeno 120 secondi, e fino a 15 minuti mentre durava la copia, tramite il servizio USB autorizzato del telefono. È un’osservazione limitata, non un monitoraggio continuo né una prova di assenza di sorveglianza.",
-      "A rede foi observada pelo menos 120 segundos, e até 15 minutos enquanto durou a cópia, através do serviço USB autorizado do telemóvel. É uma observação limitada, não uma monitorização contínua nem prova de que não há vigilância.",
+      "La red se observó al menos 120 segundos, y mientras duró la copia hasta 2 horas, por el servicio USB autorizado del móvil. Es una observación limitada, no una vigilancia continua ni una prueba de que no haya espionaje.",
+      "The network was observed for at least 120 seconds, and while the copy ran up to 2 hours, through the phone’s authorised USB service. It is a limited observation, not continuous monitoring or proof that there is no surveillance.",
+      "Le réseau a été observé au moins 120 secondes, et jusqu’à 2 heures tant que la copie durait, via le service USB autorisé du téléphone. C’est une observation limitée, pas une surveillance continue ni la preuve d’une absence d’espionnage.",
+      "Das Netzwerk wurde mindestens 120 Sekunden und während der Kopie bis zu 2 Stunden über den autorisierten USB-Dienst beobachtet. Das ist eine begrenzte Beobachtung, keine Dauerüberwachung und kein Beweis, dass keine Überwachung stattfindet.",
+      "La rete è stata osservata almeno 120 secondi, e fino a 2 ore mentre durava la copia, tramite il servizio USB autorizzato del telefono. È un’osservazione limitata, non un monitoraggio continuo né una prova di assenza di sorveglianza.",
+      "A rede foi observada pelo menos 120 segundos, e até 2 horas enquanto durou a cópia, através do serviço USB autorizado do telemóvel. É uma observação limitada, não uma monitorização contínua nem prova de que não há vigilância.",
+    ),
+  ],
+  [
+    /^The phone sent and received nothing while its network was observed/,
+    t(
+      "El móvil no envió ni recibió nada mientras se observaba su red, así que la comprobación de red no podía mostrar una amenaza. Conéctalo a wifi o a datos móviles y vuelve a analizarlo para incluirla.",
+      "The phone sent and received nothing while its network was observed, so the network check could not show a threat. Connect it to Wi-Fi or mobile data and scan again to include it.",
+      "Le téléphone n’a rien envoyé ni reçu pendant l’observation de son réseau : la vérification réseau ne pouvait donc pas révéler de menace. Connectez-le au Wi-Fi ou aux données mobiles et relancez l’analyse pour l’inclure.",
+      "Das Gerät hat während der Netzwerkbeobachtung nichts gesendet oder empfangen, daher konnte die Netzwerkprüfung keine Bedrohung zeigen. Verbinde es mit WLAN oder mobilen Daten und scanne erneut, um sie einzuschließen.",
+      "Il telefono non ha inviato né ricevuto nulla mentre se ne osservava la rete, quindi il controllo di rete non poteva mostrare una minaccia. Collegalo al Wi-Fi o ai dati mobili e ripeti l’analisi per includerlo.",
+      "O telemóvel não enviou nem recebeu nada enquanto a rede era observada, por isso a verificação da rede não podia mostrar uma ameaça. Liga-o ao Wi-Fi ou aos dados móveis e analisa de novo para a incluir.",
     ),
   ],
   [
@@ -3578,6 +3589,17 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     ],
   ],
   network_observation: [
+    [
+      /^Observed for (\d+) seconds without a single packet/,
+      t(
+        "Red observada durante {0} s sin un solo paquete: probablemente el móvil no estaba conectado a wifi ni a datos móviles.",
+        "Network observed for {0} s without a single packet: the phone was probably not connected to Wi-Fi or mobile data.",
+        "Réseau observé pendant {0} s sans un seul paquet : le téléphone n’était probablement connecté ni au Wi-Fi ni aux données mobiles.",
+        "Netzwerk {0} s beobachtet, ohne ein einziges Paket: das Gerät war wahrscheinlich weder mit WLAN noch mit mobilen Daten verbunden.",
+        "Rete osservata per {0} s senza un solo pacchetto: probabilmente il telefono non era collegato al Wi-Fi né ai dati mobili.",
+        "Rede observada durante {0} s sem um único pacote: provavelmente o telemóvel não estava ligado ao Wi-Fi nem aos dados móveis.",
+      ),
+    ],
     [
       /^Observed for (\d+) seconds \(at least 120, longer while the copy ran\)/,
       t(

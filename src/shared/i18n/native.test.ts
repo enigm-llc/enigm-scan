@@ -133,6 +133,16 @@ it("translates what the network analysis writes", () => {
       "Red observada durante 342 s",
     ],
     [
+      "network_pcap",
+      "No traffic to or from the phone was captured, so there was nothing to compare with known spyware servers.",
+      "no había nada que comparar",
+    ],
+    [
+      "network_observation",
+      "Observed for 3182 seconds without a single packet: the phone was probably not connected to Wi-Fi or mobile data.",
+      "sin un solo paquete",
+    ],
+    [
       "network_observation",
       "Observed for 61 of at least 120 seconds: the phone ended the capture and it could not be resumed.",
       "el móvil cerró la captura y no se pudo reanudar",
@@ -177,8 +187,9 @@ it("translates what the network analysis writes", () => {
     expect(checkDetail(id, detail, es)).toContain(expected);
   // Limitations and recommendations.
   for (const text of [
-    "Captured for at least 120 seconds, and while the copy ran up to 15 minutes, through the selected phone’s authorized USB service. This is a limited observation, not continuous monitoring or proof of no surveillance.",
+    "Captured for at least 120 seconds, and while the copy ran up to 2 hours, through the selected phone’s authorized USB service. This is a limited observation, not continuous monitoring or proof of no surveillance.",
     "Network coverage is partial: the observation did not reach 120 seconds or could not be verified. The captured traffic is analyzed without implying a complete observation.",
+    "The phone sent and received nothing while its network was observed, so the network check could not show a threat. Connect the phone to Wi-Fi or mobile data and scan again to include it.",
     "IP endpoints, DNS questions and answers, TLS server names and HTTP hosts are decoded. QUIC (HTTP/3) and encrypted Client Hello hide server names, and encrypted DNS, tunnels, IP fragments and missing packets reduce coverage. No exfiltration inference is made.",
     "Review point: the phone contacted this address at a steady pace without ever looking up a name for it, which spyware does to leave no domain behind. Some services also connect by address.",
     "If you do not recognise this destination, find which app uses it and ask an expert to review the phone.",

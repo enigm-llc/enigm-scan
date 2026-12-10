@@ -165,10 +165,12 @@ stay in protected GitHub environments and with Apple and Microsoft; see
 ## Network check
 
 On iPhone the optional check captures the phone's own traffic through its USB
-packet service for at least 120 seconds and, while the copy runs, up to 15
-minutes (at most 256 MiB: each packet keeps only its headers and what the
+packet service for at least 120 seconds and, while the copy runs, up to 2
+hours (at most 256 MiB: each packet keeps only its headers and what the
 analysis reads, never the content). If the phone ends the capture early it is started
-again, and the report says how long it lasted and why it ended. The analysis
+again, and the report says how long it lasted and why it ended, and whether
+the phone sent anything at all: one without a connection sends nothing, and
+the report says the network could not be checked. The analysis
 reads the addresses, the DNS questions and answers, the server names that
 encrypted connections announce in their TLS Client Hello and the hosts of
 unencrypted HTTP requests, and compares them with the signed indicators. It
