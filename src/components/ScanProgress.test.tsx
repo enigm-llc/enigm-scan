@@ -573,3 +573,54 @@ it("counts the time in hours and minutes once a scan passes an hour", () => {
     vi.useRealTimers();
   }
 });
+
+it("shows a prepared iPhone copying from Start, before its passcode prompt", () => {
+  vi.useFakeTimers();
+  document.documentElement.lang = "es";
+  const a = agentDictionaries.es;
+  const props = {
+    a,
+    t: dictionaries.es,
+    encrypted: false,
+    network: true,
+    ios: true,
+    onCancel: vi.fn(),
+  };
+  const status = (phase: string, acquisition: object = {}) => ({
+    phase,
+    artifacts: 0,
+    error: null,
+    report: null,
+    acquisition: {
+      phase,
+      kept: 0,
+      discarded: 0,
+      receivedBytes: 0,
+      storedBytes: 0,
+      ...acquisition,
+    },
+  });
+  // Trust given and the deep check confirmed before Start: the adapter still
+  // says so while it starts the network observation and the copy.
+  const { rerender } = render(
+    <ScanProgress
+      {...props}
+      status={status("deep_ready", { sysdiagnose: "generating" })}
+    />,
+  );
+  const step = () =>
+    document.querySelector('[aria-current="step"]')?.textContent;
+  const title = () => screen.getByRole("status").textContent;
+  expect(step()).toBe(a.stepExtract);
+  expect(title()).toBe(a.acquiring);
+  rerender(<ScanProgress {...props} status={status("trusted")} />);
+  expect(step()).toBe(a.stepExtract);
+  expect(title()).toBe(a.acquiring);
+  // The passcode prompt waits behind the copy screen, as after Trust.
+  rerender(<ScanProgress {...props} status={status("awaiting_passcode")} />);
+  expect(screen.queryByRole("alert")).toBeNull();
+  act(() => vi.advanceTimersByTime(2500));
+  expect(screen.getByRole("alert").textContent).toBe(a.passcodeNow);
+  expect(step()).toBe(a.stepExtract);
+  vi.useRealTimers();
+});

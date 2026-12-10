@@ -102,8 +102,12 @@ function size(bytes: number, language: string) {
  * exclusively from the app's engines (the percentage is the phone's own report);
  * times are measured locally and the remaining time is a labelled estimate.
  */
+/** How an iPhone prepared before Start reports itself (Trust given, the
+ *  deep check confirmed) until the copy starts a few seconds later. */
+const PREPARED_PHASES = new Set(["trusted", "deep_ready"]);
+
 export function ScanProgress({
-  status: reported,
+  status: given,
   a,
   t,
   encrypted,
@@ -128,6 +132,19 @@ export function ScanProgress({
   onCancel: () => void;
   cancelLabel?: string;
 }>) {
+  // After Start the iPhone is already copying: the seconds it still reports
+  // how it was prepared are the copy starting, never an unknown step.
+  const reported: AgentStatus =
+    ios && PREPARED_PHASES.has(given.phase)
+      ? {
+          ...given,
+          phase: "acquiring",
+          acquisition: given.acquisition && {
+            ...given.acquisition,
+            phase: "acquiring",
+          },
+        }
+      : given;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -698,10 +715,7 @@ export function ScanProgress({
               {/* What is being done now; now and then, how long it has taken. */}
               {/* A new kind of line arrives; a minute more on the same
                   line only changes its number. */}
-              <b
-                key={cardKey}
-                className="progress-card-line"
-              >
+              <b key={cardKey} className="progress-card-line">
                 {cardLine}
               </b>
             </span>
