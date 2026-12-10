@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.3.0 — 10 December 2026
+
+Scan finds more spyware that no published indicator names yet, by what it
+does on the phone, and the report says more plainly what it found.
+
+- Android: apps that work without being seen. An app with a system-like
+  name that keeps running in the background while it has not been on screen
+  for weeks, or that wakes the phone about every hour, is weighed like a
+  hidden icon. The phone's yearly usage statistics and its alarm records are
+  read for this, over USB and without root.
+- Android: apps installed from a computer over USB that name an app store
+  as their installer, and app processes running under an app that is not in
+  the list of installed apps, are signs of concealment.
+- Android: apps that take the phone's calls. Being the default phone app or
+  screening calls counts as special access, like being the default SMS app.
+- iPhone: a sign in Messages followed within a week by code that iOS does
+  not run is reported as the sequence of a zero-click attack.
+- Report: the verdict says "We found traces of known spyware" when a signed
+  indicator matched and "We found signs of spyware" when only Scan's own
+  analysis found them. Each of Scan's own findings lists its MITRE ATT&CK
+  techniques.
+- Report: a network observation that saw no traffic, because the phone had
+  no connection, is reported as such and counts as partial coverage. The
+  network is observed for up to 2 hours while the copy runs, as the report
+  now says.
+- Report: on Android, a reminder to turn USB debugging off after the scan.
+- iPhone: a configuration profile that installs a person's own certificate
+  with its issuer's intermediate authority, as national identity
+  certificates do, is no longer reported: only a root certificate can read
+  secure connections.
+- iPhone: the deep check waits for a phone that locked itself while the
+  person reached for the buttons, and asks to unlock it, instead of failing.
+- Indicators 2026121001: 12,466, with Candiru's servers from Citizen Lab's
+  AdFection report and the server a Graphite-infected iPhone contacted.
+  Indicators found to be false positives stay out of every later release.
+
 ## 1.2.0 — 7 December 2026
 
 The programs that talk to the phone are more isolated, the engine is ready
