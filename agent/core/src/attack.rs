@@ -100,21 +100,7 @@ mod tests {
     use super::*;
 
     fn finding(rule: &str, evidence: &str) -> Finding {
-        Finding {
-            id: "x".into(),
-            category: "x".into(),
-            source: "https://github.com/enigm-llc/enigm-scan".into(),
-            evidence: evidence.into(),
-            severity: "high".into(),
-            confidence: "medium".into(),
-            timestamp: None,
-            rule: rule.into(),
-            rule_version: "1".into(),
-            limitations: vec![],
-            recommendation: String::new(),
-            subject: None,
-            techniques: vec![],
-        }
+        crate::model::test_finding("x", rule, evidence, None)
     }
 
     #[test]
