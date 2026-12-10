@@ -22,6 +22,7 @@ import {
 } from "node:crypto";
 import { BlockList, isIP } from "node:net";
 import { topFamilies } from "./intel/families.mjs";
+import { loadWithdrawn, isWithdrawn } from "./intel/withdrawn.mjs";
 // Sorts text by code unit, the order Array.prototype.sort uses by default.
 const byText = (a, b) => (a > b) - (a < b);
 const args = process.argv.slice(2);
@@ -217,10 +218,15 @@ const label = (m) => {
   if (/^Stalkerware/i.test(description)) return `${name} (stalkerware)`;
   return name;
 };
+const withdrawn = loadWithdrawn(
+  readFileSync("intelligence/withdrawn.json", "utf8"),
+  normalizeValue,
+);
 const rules = [];
 let expiry = now + days * 86400;
 let omitted = 0;
 const omittedShared = [];
+const omittedWithdrawn = new Set();
 for (const source of sources) {
   if (!/^[a-zA-Z0-9_.-]+$/.test(source.file))
     throw new Error("Invalid source path");
@@ -255,6 +261,10 @@ for (const source of sources) {
     const { kind, value } = parsed;
     if (isShared(parsed)) {
       omittedShared.push(`${source.file}: ${kind} ${value}`);
+      continue;
+    }
+    if (isWithdrawn(withdrawn, parsed)) {
+      omittedWithdrawn.add(`${kind} ${value}`);
       continue;
     }
     const malware = family.get(obj.id);
@@ -438,6 +448,7 @@ const summary = {
   },
   omittedUnsupportedPatterns: omitted,
   omittedSharedInfrastructure: omittedShared,
+  omittedWithdrawn: [...omittedWithdrawn].sort(byText),
   popularDomains: popular,
   duplicatesMerged: duplicates,
   issuedAt: now,
