@@ -369,7 +369,7 @@ pub struct Usage {
 }
 /// The phone's clock, then one line per app of the yearly usage statistics
 /// (Android 9 and later), filtered on the phone to stay small.
-pub const USAGE_COMMAND: &str = "date '+#now %Y-%m-%d %H:%M:%S'; dumpsys usagestats 2>/dev/null | sed -n '/In-memory yearly stats/,/UsageStatsDatabase/p' | grep -E '^ +package=[A-Za-z0-9._]+ totalTimeUsed='; true";
+pub const USAGE_COMMAND: &str = "date '+#now %Y-%m-%d %H:%M:%S'; dumpsys usagestats 2>/dev/null | sed -n '/In-memory yearly stats/,/UsageStatsDatabase/p' | grep -E '^ +timeRange=|^ +package=[A-Za-z0-9._]+ totalTimeUsed='; true";
 const MAX_USAGE: usize = 5000;
 fn quoted<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     let start = line.find(&format!(" {key}=\""))? + key.len() + 3;
@@ -387,13 +387,43 @@ fn is_phone_time(value: &str) -> bool {
             _ => c.is_ascii_digit(),
         })
 }
-/// Output of `USAGE_COMMAND`: the phone's time and each app's last times.
-pub fn parse_usage(text: &str) -> (Option<String>, Vec<Usage>) {
+/// The start of a `timeRange="24/11/2026, 16:27 – 10/12/2026, 11:34"`,
+/// written in the phone's locale: day and month may come in either order, so
+/// the later reading is kept, which can only make the records look shorter.
+fn range_start(line: &str) -> Option<String> {
+    let range = line.split_once("timeRange=\"")?.1;
+    let start = range.split('\u{2013}').next()?;
+    let numbers: Vec<u32> = start
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|n| !n.is_empty())
+        .filter_map(|n| n.parse().ok())
+        .collect();
+    let readings = match numbers.as_slice() {
+        // 2026-11-24, 16:27
+        [y, m, d, ..] if *y >= 1000 => vec![(*y, *m, *d)],
+        // 24/11/2026 or 11/24/2026
+        [a, b, y, ..] if *y >= 1000 => vec![(*y, *b, *a), (*y, *a, *b)],
+        _ => return None,
+    };
+    readings
+        .into_iter()
+        .filter(|(_, m, d)| (1..=12).contains(m) && (1..=31).contains(d))
+        .map(|(y, m, d)| format!("{y:04}-{m:02}-{d:02} 23:59:59"))
+        .max()
+}
+/// Output of `USAGE_COMMAND`: the phone's time, when the yearly records
+/// began, and each app's last times.
+pub fn parse_usage(text: &str) -> (Option<String>, Option<String>, Vec<Usage>) {
     let mut now = None;
+    let mut since = None;
     let mut usage: BTreeMap<String, Usage> = BTreeMap::new();
     for line in text.lines() {
         if let Some(value) = line.trim().strip_prefix("#now ") {
             now = is_phone_time(value).then(|| value.to_string());
+            continue;
+        }
+        if line.trim_start().starts_with("timeRange=") {
+            since = since.or_else(|| range_start(line));
             continue;
         }
         let Some(rest) = line.trim_start().strip_prefix("package=") else {
@@ -421,7 +451,7 @@ pub fn parse_usage(text: &str) -> (Option<String>, Vec<Usage>) {
             quoted(line, "lastTimeComponentUsed"),
         );
     }
-    (now, usage.into_values().collect())
+    (now, since, usage.into_values().collect())
 }
 /// Seconds of a `YYYY-MM-DD HH:MM:SS` phone time from an arbitrary origin
 /// (days from the civil calendar), enough to subtract two of them.
@@ -461,6 +491,11 @@ const RAN_RECENTLY_DAYS: i64 = 2;
 const UNSEEN_DAYS: i64 = 14;
 fn works_unseen(inventory: &Inventory, id: &str) -> Option<String> {
     let now = inventory.usage_now.as_deref()?;
+    // The records start over each year: an app absent from them, or last seen
+    // long ago, only counts when they cover at least the unseen period.
+    if days_between(inventory.usage_since.as_deref()?, now)? < UNSEEN_DAYS {
+        return None;
+    }
     let usage = inventory.usage.iter().find(|u| u.package == id)?;
     let ran = days_between(usage.last_background.as_deref()?, now)?;
     if !(0..RAN_RECENTLY_DAYS).contains(&ran) {
@@ -1289,6 +1324,7 @@ mod tests {
             integrity_status: "completed".into(),
             usage_status: "completed".into(),
             usage_now: Some("2026-12-10 11:34:00".into()),
+            usage_since: Some("2026-01-01 23:59:59".into()),
             launchable: Some(vec![
                 "com.whatsapp".into(),
                 "com.example.notes".into(),
@@ -1301,9 +1337,10 @@ mod tests {
     #[test]
     fn reads_when_apps_were_last_on_screen_and_last_ran() {
         // Lines as Android 16 prints them on a Nothing Phone (3a).
-        let text = "#now 2026-12-10 11:34:47\n      package=com.nothing.camera totalTimeUsed=\"00:01\" lastTimeUsed=\"2026-11-24 19:59:37\" totalTimeVisible=\"00:04\" lastTimeVisible=\"2026-11-24 19:59:39\" lastTimeComponentUsed=\"2026-12-10 10:06:51\" totalTimeFS=\"00:00\" lastTimeFS=\"1970-01-01 00:00:00\" appLaunchCount=2 \n      package=com.google.android.networkstack.tethering totalTimeUsed=\"00:00\" lastTimeUsed=\"1970-01-01 00:00:00\" totalTimeVisible=\"00:00\" lastTimeVisible=\"1970-01-01 00:00:00\" lastTimeComponentUsed=\"1970-01-01 00:00:00\" \n      package=com.nothing.camera totalTimeUsed=\"00:00\" lastTimeVisible=\"2026-11-20 08:00:00\" lastTimeComponentUsed=\"2026-12-09 08:00:00\" \n      package=bad;id lastTimeVisible=\"2026-12-01 00:00:00\"\n";
-        let (now, usage) = parse_usage(text);
+        let text = "#now 2026-12-10 11:34:47\n  timeRange=\"24/11/2026, 16:27\u{2009}\u{2013}\u{2009}10/12/2026, 11:34\" \n      package=com.nothing.camera totalTimeUsed=\"00:01\" lastTimeUsed=\"2026-11-24 19:59:37\" totalTimeVisible=\"00:04\" lastTimeVisible=\"2026-11-24 19:59:39\" lastTimeComponentUsed=\"2026-12-10 10:06:51\" totalTimeFS=\"00:00\" lastTimeFS=\"1970-01-01 00:00:00\" appLaunchCount=2 \n      package=com.google.android.networkstack.tethering totalTimeUsed=\"00:00\" lastTimeUsed=\"1970-01-01 00:00:00\" totalTimeVisible=\"00:00\" lastTimeVisible=\"1970-01-01 00:00:00\" lastTimeComponentUsed=\"1970-01-01 00:00:00\" \n      package=com.nothing.camera totalTimeUsed=\"00:00\" lastTimeVisible=\"2026-11-20 08:00:00\" lastTimeComponentUsed=\"2026-12-09 08:00:00\" \n      package=bad;id lastTimeVisible=\"2026-12-01 00:00:00\"\n";
+        let (now, since, usage) = parse_usage(text);
         assert_eq!(now.as_deref(), Some("2026-12-10 11:34:47"));
+        assert_eq!(since.as_deref(), Some("2026-11-24 23:59:59"));
         assert_eq!(
             usage,
             vec![
@@ -1320,6 +1357,21 @@ mod tests {
             ]
         );
         assert_eq!(parse_usage("#now 10/12/2026\n").0, None);
+        // Day and month in either order: the later reading is kept.
+        let since = |range: &str| range_start(&format!("  timeRange=\"{range}\u{2013}x\""));
+        assert_eq!(
+            since("03/04/2026, 4:27 PM").as_deref(),
+            Some("2026-04-03 23:59:59")
+        );
+        assert_eq!(
+            since("11/24/2026, 4:27 PM").as_deref(),
+            Some("2026-11-24 23:59:59")
+        );
+        assert_eq!(
+            since("2026-11-24 16:27").as_deref(),
+            Some("2026-11-24 23:59:59")
+        );
+        assert_eq!(since("yesterday"), None);
         assert_eq!(
             days_between("2026-11-24 19:59:39", "2026-12-10 11:34:47"),
             Some(15)
@@ -1422,6 +1474,15 @@ mod tests {
         stale.usage[0].last_background = Some("2026-12-01 10:30:00".into());
         let mut report = Report::new("android", 1);
         analyze(&stale, &mut report);
+        assert!(report
+            .findings
+            .iter()
+            .all(|f| f.rule != "enigm.behavior.android_spyware_profile"));
+        // Records that started over a few days ago cover too little.
+        let mut fresh = inv.clone();
+        fresh.usage_since = Some("2026-12-05 23:59:59".into());
+        let mut report = Report::new("android", 1);
+        analyze(&fresh, &mut report);
         assert!(report
             .findings
             .iter()

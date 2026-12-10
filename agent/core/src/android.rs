@@ -133,6 +133,9 @@ pub struct Inventory {
     /// The phone's local time when the usage statistics were read.
     #[serde(default)]
     pub usage_now: Option<String>,
+    /// When the yearly usage records began, in the phone's local time.
+    #[serde(default)]
+    pub usage_since: Option<String>,
     #[serde(default)]
     pub usage: Vec<crate::behavior::Usage>,
 }

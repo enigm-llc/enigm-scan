@@ -963,7 +963,7 @@ fn behavior_inventory(
         }
         _ => inventory.hardening_status = "unsupported".into(),
     }
-    let (now, usage) = shell(&BehaviorCommand::Usage.text(), 60)
+    let (now, since, usage) = shell(&BehaviorCommand::Usage.text(), 60)
         .map(|text| behavior::parse_usage(&text))
         .unwrap_or_default();
     inventory.usage_status = if now.is_some() && !usage.is_empty() {
@@ -973,6 +973,7 @@ fn behavior_inventory(
     }
     .into();
     inventory.usage_now = now;
+    inventory.usage_since = since;
     inventory.usage = usage;
     // Restricted settings exist from Android 13; older phones say nothing.
     if let Some(text) = shell(
