@@ -1464,7 +1464,58 @@ function mvtCoverage(id: string, detail: string, language: Language) {
   }
   return null;
 }
+/** A check that could not run reports why with a code; people read a
+ *  sentence, never the code. */
+const CODES: Array<[RegExp, T]> = [
+  [
+    /^engine_isolation_failed$/,
+    t(
+      "No se pudo ejecutar aislado del resto del ordenador, así que no se ejecutó. Si la app está en una carpeta creada por un administrador, muévela a una tuya, como Descargas, y vuelve a analizar.",
+      "It could not run isolated from the rest of the computer, so it did not run. If the app is in a folder an administrator created, move it to one of yours, such as Downloads, and scan again.",
+      "Impossible de l’exécuter isolé du reste de l’ordinateur : il n’a donc pas été exécuté. Si l’app se trouve dans un dossier créé par un administrateur, déplacez-la dans l’un des vôtres, comme Téléchargements, et relancez l’analyse.",
+      "Es ließ sich nicht vom übrigen Computer isoliert ausführen und wurde daher nicht ausgeführt. Liegt die App in einem Ordner, den ein Administrator angelegt hat, verschieben Sie sie in einen eigenen, etwa Downloads, und scannen Sie erneut.",
+      "Non è stato possibile eseguirlo isolato dal resto del computer, quindi non è stato eseguito. Se l’app si trova in una cartella creata da un amministratore, spostala in una tua, come Download, e ripeti l’analisi.",
+      "Não foi possível executá-lo isolado do resto do computador, por isso não foi executado. Se a app estiver numa pasta criada por um administrador, move-a para uma tua, como Transferências, e analisa de novo.",
+    ),
+  ],
+  [
+    /^engine_(not_installed|integrity_failed|manifest_invalid|unreadable|permissions_invalid|version_unsupported)$/,
+    t(
+      "Falta una herramienta de análisis de la app o ha cambiado. Descarga de nuevo la app desde scan.enigm.io.",
+      "One of the app's analysis tools is missing or has changed. Download the app again from scan.enigm.io.",
+      "Un outil d’analyse de l’app manque ou a été modifié. Téléchargez à nouveau l’app depuis scan.enigm.io.",
+      "Ein Analysewerkzeug der App fehlt oder wurde verändert. Laden Sie die App erneut von scan.enigm.io herunter.",
+      "Manca uno strumento di analisi dell’app o è stato modificato. Scarica di nuovo l’app da scan.enigm.io.",
+      "Falta uma ferramenta de análise da app ou foi alterada. Transfere de novo a app em scan.enigm.io.",
+    ),
+  ],
+  [
+    /^engine_timeout$/,
+    t(
+      "Tardó más del tiempo máximo y se detuvo.",
+      "It took longer than the time allowed and was stopped.",
+      "Il a dépassé le temps autorisé et a été arrêté.",
+      "Es dauerte länger als erlaubt und wurde angehalten.",
+      "Ha superato il tempo massimo ed è stato interrotto.",
+      "Demorou mais do que o tempo máximo e foi interrompido.",
+    ),
+  ],
+  [
+    /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/,
+    t(
+      "No se pudo completar.",
+      "It could not be completed.",
+      "Il n’a pas pu être mené à bien.",
+      "Es konnte nicht abgeschlossen werden.",
+      "Non è stato possibile completarlo.",
+      "Não foi possível concluí-lo.",
+    ),
+  ],
+];
+
 export function checkDetail(id: string, detail: string, language: Language) {
+  const code = CODES.find(([pattern]) => pattern.test(detail));
+  if (code) return code[1][language];
   if (id === "android_network_settings") {
     const parts = DNS.map((rule) => {
       const match = rule[0].exec(detail);

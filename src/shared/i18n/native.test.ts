@@ -543,3 +543,29 @@ it("translates the attack sequence check and its note in every language", () => 
     expect(nativeText(note, language)).not.toMatch(/In sequence with/);
   }
 });
+
+it("never shows an error code as a check's detail", () => {
+  expect(
+    checkDetail("mvt_artifact_analysis", "engine_isolation_failed", "es"),
+  ).toMatch(/muévela a una tuya, como Descargas/);
+  expect(
+    checkDetail("mvt_artifact_analysis", "engine_integrity_failed", "en"),
+  ).toBe(
+    "One of the app's analysis tools is missing or has changed. Download the app again from scan.enigm.io.",
+  );
+  expect(checkDetail("network_pcap", "pcap_header_invalid", "fr")).toBe(
+    "Il n’a pas pu être mené à bien.",
+  );
+  for (const language of ["es", "en", "fr", "de", "it", "pt"] as const)
+    expect(
+      checkDetail("mvt_artifact_analysis", "mvt_failed", language),
+    ).not.toMatch(/_/);
+  // Sentences are left to their own translations.
+  expect(
+    checkDetail(
+      "network_pcap",
+      "Network observation was not requested or is unavailable.",
+      "es",
+    ),
+  ).toBe("No se pidió observar la red o no está disponible para este móvil.");
+});
