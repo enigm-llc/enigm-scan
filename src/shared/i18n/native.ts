@@ -184,6 +184,14 @@ const NAMES: Record<string, T> = {
     "Limite di avvisi",
     "Limite de alertas",
   ),
+  attack_sequence: t(
+    "Secuencia de ataque",
+    "Attack sequence",
+    "Séquence d’attaque",
+    "Angriffsablauf",
+    "Sequenza d’attacco",
+    "Sequência de ataque",
+  ),
   evidence_correlation: t(
     "Correlación de eventos",
     "Event correlation",
@@ -1226,6 +1234,20 @@ const DETAILS: Record<string, Rule[]> = {
         "Il traffico del telefono è passato da una VPN (WireGuard): le sue destinazioni viaggiano cifrate al suo interno e non è stato possibile leggerle. Per controllarle, disconnetti la VPN mentre l’analisi osserva la rete.",
         "O tráfego do telemóvel passou por uma VPN (WireGuard): os seus destinos viajam encriptados dentro dela e não foi possível lê-los. Para os verificar, desligue a VPN enquanto a análise observa a rede.",
       ),
+    ],
+  ],
+  attack_sequence: [
+    [
+      /^(\d+) sequences/,
+      t(
+        "{0} {0?secuencia|secuencias} de una señal en Mensajes seguida en menos de una semana por código que iOS no ejecuta. Las señales sin hora no se ordenan; que no haya secuencia no descarta el spyware.",
+        "{0} {0?sequence|sequences} of a sign in Messages followed within a week by code that iOS does not run. Signs without a time are not ordered; no sequence does not rule out spyware.",
+        "{0} {0?séquence|séquences} d’un signe dans Messages suivi en moins d’une semaine par du code qu’iOS n’exécute pas. Les signes sans heure ne sont pas ordonnés ; l’absence de séquence n’exclut pas un logiciel espion.",
+        "{0} {0?Ablauf|Abläufe} aus einem Hinweis in Nachrichten, auf den innerhalb einer Woche Code folgte, den iOS nicht ausführt. Hinweise ohne Uhrzeit werden nicht geordnet; kein Ablauf schließt Spyware nicht aus.",
+        "{0} {0?sequenza|sequenze} di un segnale in Messaggi seguito entro una settimana da codice che iOS non esegue. I segnali senza orario non vengono ordinati; l’assenza di sequenze non esclude lo spyware.",
+        "{0} {0?sequência|sequências} de um sinal nas Mensagens seguido em menos de uma semana por código que o iOS não executa. Os sinais sem hora não são ordenados; a ausência de sequência não exclui spyware.",
+      ),
+      ["n"],
     ],
   ],
   evidence_correlation: [

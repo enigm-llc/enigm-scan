@@ -148,6 +148,14 @@ proof of an infection, and no figure is a probability of infection.
   | Morpheus (Osservatorio Nessuno, 2026) | Turned security apps off | Security apps disabled |
   | Leaked platform keys (Android, 2022) | Malware signed with phone makers' keys ran as the system | Apps installed outside the system that run with the system's identity |
 
+- **The order of the evidence.** On an iPhone, a sign in Messages (a crash
+  of a service that reads incoming messages, an attachment built for a
+  decoder, attachments deleted right after) followed within a week by code
+  that iOS does not run is the order of a zero-click attack. Each finding
+  that is part of such a sequence names the other, with both times
+  (`agent/core/src/sequence.rs`). It explains the findings; it never raises
+  their severity.
+
 ## What it cannot see
 
 - **Unknown spyware.** Indicators cover what has been published. Mercenary

@@ -488,3 +488,27 @@ it("agrees counted words with one or many in every language", () => {
     checkDetail("android_background_upload", upload(11, 21), "pt"),
   ).toContain("11 apps enviaram dados em segundo plano; 21 merecem revisão");
 });
+
+it("translates the attack sequence check and its note in every language", () => {
+  const detail =
+    "1 sequences of a sign in Messages followed within a week by code that iOS does not run. Signs without a time are not ordered; no sequence does not rule out spyware.";
+  const note =
+    "In sequence with ios.abc (2026-11-23T08:00:00Z): a sign in Messages followed by code that iOS does not run, the order of a zero-click attack. Severity and confidence were not increased.";
+  expect(checkName("attack_sequence", "es")).toBe("Secuencia de ataque");
+  expect(checkDetail("attack_sequence", detail, "es")).toMatch(
+    /^1 secuencia de una señal en Mensajes/,
+  );
+  expect(checkDetail("attack_sequence", detail, "en")).toMatch(
+    /^1 sequence of a sign/,
+  );
+  expect(nativeText(note, "es")).toMatch(
+    /^En secuencia con ios\.abc \(.+\): una señal en Mensajes/,
+  );
+  for (const language of ["fr", "de", "it", "pt"] as const) {
+    expect(checkName("attack_sequence", language)).not.toBe("attack_sequence");
+    expect(checkDetail("attack_sequence", detail, language)).not.toMatch(
+      /sequences of a sign/,
+    );
+    expect(nativeText(note, language)).not.toMatch(/In sequence with/);
+  }
+});

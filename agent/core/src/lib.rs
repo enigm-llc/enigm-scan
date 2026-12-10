@@ -164,6 +164,7 @@ pub mod network;
 pub mod platform;
 pub mod rules;
 pub mod scan;
+pub mod sequence;
 pub mod unified;
 
 pub mod evidence;
