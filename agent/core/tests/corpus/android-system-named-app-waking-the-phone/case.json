@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "No indicator: an app from an APK file named like a system service, with notification access and microphone, location and SMS, absent from the usage records but waking the phone about 100 times a day, as apps that report on a timer do.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_spyware_profile | wakes the phone"
+  ],
+  "allow": []
+}

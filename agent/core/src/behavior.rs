@@ -511,6 +511,48 @@ fn phone_seconds(value: &str) -> Option<i64> {
 fn days_between(from: &str, to: &str) -> Option<i64> {
     Some((phone_seconds(to)? - phone_seconds(from)?).div_euclid(86_400))
 }
+/// How often each app woke the phone since it started, from the alarm
+/// statistics (`dumpsys alarm`), filtered on the phone: its uptime, then one
+/// line per app such as `  u0a170:com.google.android.gms +48s441ms running, 1289 wakeups:`.
+pub const ALARMS_COMMAND: &str = "dumpsys alarm 2>/dev/null | grep -E '^  Runtime uptime \\(elapsed\\)|^  (u[0-9]+a[0-9]+|[0-9]+):[A-Za-z0-9._]+ \\+.* wakeups:$'; true";
+/// Output of `ALARMS_COMMAND`: seconds since the phone started and the
+/// wakeups of each app in that time.
+pub fn parse_alarm_wakeups(text: &str) -> (Option<u64>, Vec<(String, u64)>) {
+    let mut uptime = None;
+    let mut apps: BTreeMap<String, u64> = BTreeMap::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("Runtime uptime (elapsed): +") {
+            uptime = parse_duration(rest);
+            continue;
+        }
+        let Some((owner, rest)) = trimmed.split_once(' ') else {
+            continue;
+        };
+        let Some(package) = owner.split_once(':').map(|(_, p)| p) else {
+            continue;
+        };
+        let Some(count) = rest
+            .strip_suffix(" wakeups:")
+            .and_then(|r| r.rsplit(' ').next())
+            .and_then(|n| n.parse::<u64>().ok())
+        else {
+            continue;
+        };
+        if valid_package(package) && (apps.len() < MAX_USAGE || apps.contains_key(package)) {
+            *apps.entry(package.to_string()).or_default() += count;
+        }
+    }
+    (uptime, apps.into_iter().collect())
+}
+/// Woke the phone at least this often on average: once an hour.
+const WAKEUPS_PER_DAY: u64 = 24;
+/// Wakeups a day of one app, when the phone has run for at least a day.
+fn wakeups_per_day(inventory: &Inventory, id: &str) -> Option<u64> {
+    let uptime = inventory.alarm_uptime.filter(|u| *u >= 86_400)?;
+    let (_, count) = inventory.alarm_wakeups.iter().find(|(p, _)| p == id)?;
+    Some(count * 86_400 / uptime)
+}
 /// An app that ran in the last two days without having been on screen for
 /// two weeks or more: what stalkerware does once installed, and also what
 /// sync, backup and companion apps do, so it only weighs with other signs.
@@ -523,23 +565,30 @@ fn works_unseen(inventory: &Inventory, id: &str) -> Option<String> {
     if days_between(inventory.usage_since.as_deref()?, now)? < UNSEEN_DAYS {
         return None;
     }
-    let usage = inventory.usage.iter().find(|u| u.package == id)?;
-    let ran = days_between(usage.last_background.as_deref()?, now)?;
-    if !(0..RAN_RECENTLY_DAYS).contains(&ran) {
+    let usage = inventory.usage.iter().find(|u| u.package == id);
+    // Working: it ran in the last two days, or it keeps waking the phone.
+    let ran = usage
+        .and_then(|u| days_between(u.last_background.as_deref()?, now))
+        .is_some_and(|days| (0..RAN_RECENTLY_DAYS).contains(&days));
+    let wakeups = wakeups_per_day(inventory, id).filter(|n| *n >= WAKEUPS_PER_DAY);
+    if !ran && wakeups.is_none() {
         return None;
     }
-    match usage.last_visible.as_deref() {
-        None => Some(
-            "runs in the background but has never been on screen in the phone's usage records"
-                .into(),
-        ),
+    let unseen = match usage.and_then(|u| u.last_visible.as_deref()) {
+        None => "has never been on screen in the phone's usage records".to_string(),
         Some(seen) => {
-            let unseen = days_between(seen, now)?;
-            (unseen >= UNSEEN_DAYS).then(|| {
-                format!("runs in the background but has not been on screen for {unseen} days")
-            })
+            let days = days_between(seen, now)?;
+            if days < UNSEEN_DAYS {
+                return None;
+            }
+            format!("has not been on screen for {days} days")
         }
-    }
+    };
+    let working = match wakeups {
+        Some(n) => format!("wakes the phone about {n} times a day"),
+        None => "runs in the background".to_string(),
+    };
+    Some(format!("{working} but {unseen}"))
 }
 /// Durations such as `4d23h1m`, `12h3m2s125ms` or `0ms`.
 fn parse_duration(text: &str) -> Option<u64> {
@@ -1497,6 +1546,69 @@ mod tests {
         analyze(&bare, &mut report);
         assert_eq!(
             report.findings[0].rule,
+            "enigm.heuristic.android_surveillance_capabilities"
+        );
+    }
+
+    #[test]
+    fn reads_how_often_each_app_woke_the_phone() {
+        // As Android 16 prints them.
+        let text = "  Runtime uptime (elapsed): +15d19h7m36s528ms\n  u0a170:com.google.android.gms +48s441ms running, 1289 wakeups:\n  1000:android +9m33s216ms running, 515 wakeups:\n  u0a99:bad;id +1s running, 3 wakeups:\n  u0a237:com.qti.ltebc +0ms running, 1 wakeups:\n";
+        let (uptime, wakeups) = parse_alarm_wakeups(text);
+        assert_eq!(uptime, Some(15 * 86400 + 19 * 3600 + 7 * 60 + 36));
+        assert_eq!(
+            wakeups,
+            // `android`, the system itself, is not an app id.
+            vec![
+                ("com.google.android.gms".to_string(), 1289),
+                ("com.qti.ltebc".to_string(), 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn waking_the_phone_hourly_unseen_counts_as_working_unseen() {
+        let grants = &["RECORD_AUDIO", "ACCESS_FINE_LOCATION", "READ_SMS"];
+        let mut inv = inventory(vec![
+            package("com.sys.update.service", None, grants),
+            package("com.quiet.update.service", None, grants),
+        ]);
+        let launchable = inv.launchable.as_mut().unwrap();
+        launchable.extend([
+            "com.sys.update.service".into(),
+            "com.quiet.update.service".into(),
+        ]);
+        inv.notification_listeners = vec![
+            "com.sys.update.service/.L".into(),
+            "com.quiet.update.service/.L".into(),
+        ];
+        // No usage line for either; ten days of uptime.
+        inv.alarm_uptime = Some(10 * 86400);
+        inv.alarm_wakeups = vec![
+            ("com.sys.update.service".into(), 960),
+            ("com.quiet.update.service".into(), 30),
+        ];
+        let mut report = Report::new("android", 1);
+        analyze(&inv, &mut report);
+        let of = |id: &str| {
+            report
+                .findings
+                .iter()
+                .find(|f| f.evidence.starts_with(id))
+                .unwrap()
+        };
+        let busy = of("com.sys.update.service");
+        assert_eq!(busy.rule, "enigm.behavior.android_spyware_profile");
+        assert!(
+            busy.evidence.contains(
+                "wakes the phone about 96 times a day but has never been on screen in the phone's usage records"
+            ),
+            "{}",
+            busy.evidence
+        );
+        // Three times a day is not hourly work: only a review point.
+        assert_eq!(
+            of("com.quiet.update.service").rule,
             "enigm.heuristic.android_surveillance_capabilities"
         );
     }

@@ -148,7 +148,7 @@ proof of an infection, and no figure is a probability of infection.
   | Morpheus (Osservatorio Nessuno, 2026) | Turned security apps off | Security apps disabled |
   | Stalkerware and police tools installed by hand | Installed over USB with `adb install -i com.android.vending`, so the app lists the Play Store as its installer | Apps whose records name a store as installer while Android records that a computer started the install (`initiatingPackageName`, Android 11 and later): installed over USB, and counted as concealment |
   | Leaked platform keys (Android, 2022) | Malware signed with phone makers' keys ran as the system | Apps installed outside the system that run with the system's identity |
-  | Stalkerware (Echap, Coalition Against Stalkerware) | Kept an icon named like a system service ("Sync service", "System update") and worked unseen after the abuser set it up | Apps from outside the stores that ran in the last two days without having been on screen for two weeks or more (Android's usage statistics), which counts as concealment when the name passes for a system service |
+  | Stalkerware (Echap, Coalition Against Stalkerware) | Kept an icon named like a system service ("Sync service", "System update") and worked unseen after the abuser set it up | Apps from outside the stores that ran in the last two days, or woke the phone about once an hour or more (its alarm statistics), without having been on screen for two weeks or more (Android's usage statistics), which counts as concealment when the name passes for a system service |
 
 - **The order of the evidence.** On an iPhone, a sign in Messages (a crash
   of a service that reads incoming messages, an attachment built for a
@@ -225,7 +225,7 @@ analyses the app runs, with the signed indicators the app ships
 
 The same cases also measure how much the analysis finds without any
 published indicator, which is what matters for spyware nobody has described
-yet: of the 32 cases with spyware, 16 are detected by the app's own analysis,
+yet: of the 33 cases with spyware, 17 are detected by the app's own analysis,
 8 reach a review point and 8 need an indicator. Cases of ordinary phones that
 expect a review point (behind on updates, a developer's app) are listed apart
 and not counted. A test keeps the first group from shrinking

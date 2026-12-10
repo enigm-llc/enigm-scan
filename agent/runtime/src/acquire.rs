@@ -994,6 +994,11 @@ fn behavior_inventory(
     inventory.usage_now = now;
     inventory.usage_since = since;
     inventory.usage = usage;
+    if let Some(text) = shell(behavior::ALARMS_COMMAND, 60) {
+        let (uptime, wakeups) = behavior::parse_alarm_wakeups(&text);
+        inventory.alarm_uptime = uptime;
+        inventory.alarm_wakeups = wakeups;
+    }
     // Restricted settings exist from Android 13; older phones say nothing.
     if let Some(text) = shell(
         &BehaviorCommand::AppOps(integrity::RESTRICTED_SETTINGS).text(),
