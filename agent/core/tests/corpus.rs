@@ -244,13 +244,24 @@ fn coverage_without_indicators() {
         .filter(|p| p.join("case.json").is_file())
         .collect();
     cases.sort();
+    let baseline: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(root.join("coverage.json")).unwrap()).unwrap();
+    // Cases that expect a finding on a phone without spyware: a review point
+    // such as being behind on updates. They are not counted.
+    let ordinary = baseline["ordinary"].as_object().unwrap();
+    for name in ordinary.keys() {
+        assert!(
+            root.join(name).join("case.json").is_file(),
+            "{name} is not a case"
+        );
+    }
     let mut rows = Vec::new();
     let (mut own, mut review, mut only_indicators) = (Vec::new(), Vec::new(), Vec::new());
     for case in &cases {
         let name = case.file_name().unwrap().to_string_lossy().to_string();
         let spec: serde_json::Value =
             serde_json::from_slice(&std::fs::read(case.join("case.json")).unwrap()).unwrap();
-        if spec["expect"].as_array().is_none_or(|a| a.is_empty()) {
+        if spec["expect"].as_array().is_none_or(|a| a.is_empty()) || ordinary.contains_key(&name) {
             continue;
         }
         let report = run(case, &rules);
@@ -280,8 +291,6 @@ fn coverage_without_indicators() {
     std::fs::write(target.join("corpus-coverage.md"), &summary).unwrap();
     println!("{summary}");
     // Cases detected without indicators must stay detected.
-    let baseline: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(root.join("coverage.json")).unwrap()).unwrap();
     let lost: Vec<_> = baseline["ownAnalysis"]
         .as_array()
         .unwrap()

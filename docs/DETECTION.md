@@ -215,9 +215,11 @@ analyses the app runs, with the signed indicators the app ships
 
 The same cases also measure how much the analysis finds without any
 published indicator, which is what matters for spyware nobody has described
-yet: of the 37 cases with spyware, 13 are detected by the app's own analysis,
-14 reach a review point and 10 need an indicator. A test keeps the first group
-from shrinking (`tests/corpus/coverage.json`) and writes the table to
+yet: of the 29 cases with spyware, 13 are detected by the app's own analysis,
+8 reach a review point and 8 need an indicator. Cases of ordinary phones that
+expect a review point (behind on updates, a developer's app) are listed apart
+and not counted. A test keeps the first group from shrinking
+(`tests/corpus/coverage.json`) and writes the table to
 `agent/core/target/corpus-coverage.md`.
 
 Every false alarm we correct becomes a case, so it cannot come back. The
