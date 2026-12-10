@@ -1,3 +1,4 @@
+import { cardTechniques, techniqueLabel } from "../core/attack";
 import { useEffect, useState } from "react";
 import {
   ChevronDown,
@@ -174,6 +175,16 @@ export function Report({
         <dd>
           {f.limitations.map((value) => nativeText(value, language)).join(" ")}
         </dd>
+        {cardTechniques([f, ...related]).length > 0 && (
+          <>
+            <dt>{r.techniques}</dt>
+            <dd>
+              {cardTechniques([f, ...related])
+                .map(techniqueLabel)
+                .join(" · ")}
+            </dd>
+          </>
+        )}
         {f.timestamp && (
           <>
             <dt>{r.eventDate}</dt>

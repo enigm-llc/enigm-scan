@@ -26,6 +26,12 @@ const findingSchema = z.strictObject({
   // What the finding is about (`app com.x`, `process /path`); absent in
   // reports of older versions.
   subject: text.optional(),
+  // MITRE ATT&CK for Mobile techniques (`T1628.001`); absent in reports of
+  // older versions and in findings from published indicators.
+  techniques: z
+    .array(z.string().regex(/^T\d{4}(\.\d{3})?$/))
+    .max(20)
+    .optional(),
 });
 export const reportSchema = z
   .strictObject({

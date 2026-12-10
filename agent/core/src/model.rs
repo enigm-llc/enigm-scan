@@ -27,6 +27,25 @@ pub struct Check {
     pub status: String,
     pub detail: String,
 }
+/// A finding with only what a test sets: its id, rule, evidence and time.
+#[cfg(test)]
+pub(crate) fn test_finding(id: &str, rule: &str, evidence: &str, at: Option<&str>) -> Finding {
+    Finding {
+        id: id.into(),
+        category: "x".into(),
+        source: "https://github.com/enigm-llc/enigm-scan".into(),
+        evidence: evidence.into(),
+        severity: "high".into(),
+        confidence: "medium".into(),
+        timestamp: at.map(str::to_owned),
+        rule: rule.into(),
+        rule_version: "1".into(),
+        limitations: vec![],
+        recommendation: String::new(),
+        subject: None,
+        techniques: vec![],
+    }
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Finding {
@@ -46,6 +65,10 @@ pub struct Finding {
     /// together. Absent in reports of older versions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject: Option<String>,
+    /// MITRE ATT&CK for Mobile techniques the finding shows (`attack.rs`),
+    /// such as `T1628.001`. Absent in reports of older versions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub techniques: Vec<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

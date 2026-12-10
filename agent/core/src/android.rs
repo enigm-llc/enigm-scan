@@ -575,6 +575,7 @@ fn repackaged(package: &Package, rules: &VerifiedRules, report: &mut Report) {
         rule: "enigm.behavior.android_repackaged_app".into(),
         rule_version: "1".into(),
         subject: None,
+        techniques: Vec::new(),
         limitations: vec![format!(
             "{} publishes the certificates that sign its app ({}, checked {}). A copy signed with another certificate was rebuilt by someone else; it may be a modified client the person installed knowingly, or spyware disguised as the app.",
             official.name, official.source, official.checked
@@ -605,6 +606,7 @@ fn heuristic(
         rule: format!("enigm.heuristic.{id}"),
         rule_version: "1".into(),
         subject: None,
+        techniques: Vec::new(),
         limitations: vec![limitation.into()],
         recommendation: recommendation.into(),
     }

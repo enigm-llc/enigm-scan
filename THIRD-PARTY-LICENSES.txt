@@ -125,6 +125,15 @@ Source: https://rules.emergingthreats.net/open/
 Attribution and licence (BSD, sids 2000000-2799999):
 intelligence/sources/ET_OPEN_ATTRIBUTION.txt
 
+MITRE ATT&CK
+========================================================================
+Source: https://attack.mitre.org (ATT&CK v20.1, Mobile)
+Scan's own findings name the ATT&CK for Mobile techniques they show, with
+the techniques' IDs and names (agent/core/src/attack.rs, src/core/attack.ts).
+© 2026 The MITRE Corporation. This work is reproduced and distributed with
+the permission of The MITRE Corporation. ATT&CK® is a registered trademark
+of The MITRE Corporation.
+
 Indicators from public research articles
 ========================================================================
 Attribution: intelligence/sources/RESEARCH_ATTRIBUTION.txt

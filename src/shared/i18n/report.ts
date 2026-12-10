@@ -32,6 +32,7 @@ export type ReportCopy = {
   keepInMind: string;
   execReview: string;
   eventDate: string;
+  techniques: string;
   qrCaption: string;
   promoPoints: string[];
   promoMore: [string, string];
@@ -75,6 +76,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     eventDate: "Fecha del evento",
     usbDebuggingNote:
       "Cuando termines, desactiva la depuración USB y revoca sus autorizaciones en Opciones de desarrollador: quien revise el móvil podría notar que está activada.",
+    techniques: "MITRE ATT&CK",
     qrCaption: "Escanea para abrir enigm.io",
     promoPoints: [
       "Mensajes y llamadas cifrados de extremo a extremo",
@@ -123,6 +125,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     eventDate: "Event date",
     usbDebuggingNote:
       "When you are done, turn off USB debugging and revoke its authorisations in Developer options: someone checking the phone could notice it is on.",
+    techniques: "MITRE ATT&CK",
     qrCaption: "Scan to open enigm.io",
     promoPoints: [
       "End-to-end encrypted messages and calls",
@@ -168,6 +171,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     eventDate: "Date de l’événement",
     usbDebuggingNote:
       "Quand vous avez terminé, désactivez le débogage USB et révoquez ses autorisations dans les Options pour les développeurs : quelqu’un qui examine le téléphone pourrait remarquer qu’il est activé.",
+    techniques: "MITRE ATT&CK",
     qrCaption: "Scannez pour ouvrir enigm.io",
     promoPoints: [
       "Messages et appels chiffrés de bout en bout",
@@ -216,6 +220,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     eventDate: "Datum des Ereignisses",
     usbDebuggingNote:
       "Wenn Sie fertig sind, schalten Sie USB-Debugging aus und widerrufen Sie die Autorisierungen in den Entwickleroptionen: Wer das Telefon prüft, könnte bemerken, dass es aktiv ist.",
+    techniques: "MITRE ATT&CK",
     qrCaption: "Scannen, um enigm.io zu öffnen",
     promoPoints: [
       "Ende-zu-Ende-verschlüsselte Nachrichten und Anrufe",
@@ -261,6 +266,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     eventDate: "Data dell’evento",
     usbDebuggingNote:
       "Quando hai finito, disattiva il debug USB e revoca le sue autorizzazioni nelle Opzioni sviluppatore: chi controlla il telefono potrebbe notare che è attivo.",
+    techniques: "MITRE ATT&CK",
     qrCaption: "Scansiona per aprire enigm.io",
     promoPoints: [
       "Messaggi e chiamate cifrati end-to-end",
@@ -306,6 +312,7 @@ export const reportCopy: Record<Language, ReportCopy> = {
     eventDate: "Data do evento",
     usbDebuggingNote:
       "Quando terminar, desative a depuração USB e revogue as suas autorizações nas Opções de programador: alguém que verifique o telemóvel pode notar que está ativada.",
+    techniques: "MITRE ATT&CK",
     qrCaption: "Leia o código para abrir enigm.io",
     promoPoints: [
       "Mensagens e chamadas encriptadas de ponta a ponta",

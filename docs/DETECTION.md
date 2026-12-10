@@ -158,6 +158,12 @@ proof of an infection, and no figure is a probability of infection.
   (`agent/core/src/sequence.rs`). It explains the findings; it never raises
   their severity.
 
+- **A shared vocabulary.** Each of Scan's own findings names the MITRE
+  ATT&CK for Mobile techniques it shows, from what the finding says (no
+  launcher icon: T1628.001 Suppress Application Icon; an enabled
+  accessibility service: T1453 Abuse Accessibility Features). A technique
+  that would be a guess is left out (`agent/core/src/attack.rs`).
+
 ## What it cannot see
 
 - **Unknown spyware.** Indicators cover what has been published. Mercenary

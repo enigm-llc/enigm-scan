@@ -178,3 +178,23 @@ it("reminds to turn USB debugging off after an Android scan only", () => {
   );
   expect(screen.queryByText(/turn off USB debugging/)).toBeNull();
 });
+
+it("names the ATT&CK techniques of a finding", () => {
+  const spyware = {
+    ...finding(
+      "enigm.behavior.android_spyware_profile",
+      "android_spyware_behavior",
+      "com.x: no icon in the app launcher",
+    ),
+    techniques: ["T1628.001", "T1453"],
+  };
+  render(
+    <Report report={report([spyware])} t={dictionaries.en} language="en" />,
+  );
+  expect(
+    screen.getByText(
+      "T1628.001 Suppress Application Icon · T1453 Abuse Accessibility Features",
+    ),
+  ).toBeTruthy();
+  expect(screen.getByText("MITRE ATT&CK")).toBeTruthy();
+});

@@ -114,20 +114,7 @@ mod tests {
     use crate::model::Finding;
 
     fn finding(id: &str, rule: &str, at: Option<&str>) -> Finding {
-        Finding {
-            id: id.into(),
-            category: "x".into(),
-            source: "https://github.com/enigm-llc/enigm-scan".into(),
-            evidence: "x".into(),
-            severity: "high".into(),
-            confidence: "medium".into(),
-            timestamp: at.map(str::to_owned),
-            rule: rule.into(),
-            rule_version: "1".into(),
-            limitations: vec![],
-            recommendation: String::new(),
-            subject: None,
-        }
+        crate::model::test_finding(id, rule, "x", at)
     }
 
     #[test]
