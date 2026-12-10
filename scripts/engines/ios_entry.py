@@ -1127,6 +1127,9 @@ async def connect_unlocked(client, work, stop):
                 SESSION["locked"] = True
                 publish(work)
             if stop():
+                # The copy goes on without the deep check: no longer waiting.
+                SESSION["locked"] = False
+                publish(work)
                 return None
             await asyncio.sleep(DEEP_POLL_SECONDS)
             continue

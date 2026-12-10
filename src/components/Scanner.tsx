@@ -17,7 +17,7 @@ import { DeviceIcon } from "./Brand";
 import { PhoneStage, type PhoneScreen } from "./PhoneStage";
 import { dismissErrors, toast } from "../desktop/toast";
 import { Notice } from "./Notice";
-import { flowCopy } from "../shared/i18n/flow";
+import { flowCopy, type FlowCopy } from "../shared/i18n/flow";
 import { ScanProgress } from "./ScanProgress";
 import { useGlide } from "./glide";
 import { deviceErrorCopy, deviceErrorCode } from "../shared/i18n/device-errors";
@@ -31,6 +31,18 @@ async function clearSession(attempt = 0): Promise<void> {
     await new Promise((done) => setTimeout(done, 150));
     return clearSession(attempt + 1);
   }
+}
+
+/** The deep check's line once chosen: its steps, the buttons to press while
+ * the app waits (or to unlock the phone first), then that it is ready. */
+function deepHint(
+  f: FlowCopy,
+  confirmed: boolean,
+  prep: AgentStatus | null,
+): string {
+  if (confirmed) return f.deepReadyHint;
+  if (prep?.phase !== "deep_wait") return f.optionDeepSteps;
+  return prep.acquisition?.locked ? f.deepUnlockHint : f.deepWaitHint;
 }
 
 export function Scanner({
@@ -1084,15 +1096,7 @@ export function Scanner({
                           className={`scan-option-steps ${prepConfirmed ? "is-ready" : ""}`}
                           role="status" // NOSONAR: styled steps inside a label
                         >
-                          <span>
-                            {prepConfirmed
-                              ? f.deepReadyHint
-                              : prep?.phase === "deep_wait"
-                                ? prep.acquisition?.locked
-                                  ? f.deepUnlockHint
-                                  : f.deepWaitHint
-                                : f.optionDeepSteps}
-                          </span>
+                          <span>{deepHint(f, prepConfirmed, prep)}</span>
                         </span>
                       )}
                     </span>

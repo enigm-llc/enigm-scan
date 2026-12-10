@@ -404,11 +404,15 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as work, patch.object(adapter, "diagnostics_api", return_value=manager), \
                 patch.object(adapter, "DEEP_POLL_SECONDS", 0.01):
             # Still locked when the person continues without it: no failure.
+            status = lambda: json.loads((Path(work) / "acquisition-status.json").read_text())
             refusals["left"] = 1000
             waiting = asyncio.create_task(adapter.wait_for_deep_check(object(), Path(work), limit=None))
             await asyncio.sleep(0.05)
+            self.assertTrue(status().get("locked"))
             (Path(work) / adapter.DEEP_SKIP).write_text("skip")
             self.assertFalse(await asyncio.wait_for(waiting, 1))
+            # The copy that follows no longer says the phone is locked.
+            self.assertNotIn("locked", status())
         adapter.SESSION.update(sysdiagnose=None, locked=False)
 
     async def test_the_owner_can_continue_without_the_deep_check(self):
