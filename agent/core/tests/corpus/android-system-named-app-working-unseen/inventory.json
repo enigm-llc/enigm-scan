@@ -1,0 +1,61 @@
+{
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "usageStatus": "completed",
+  "usageNow": "2026-12-10 11:42:41",
+  "packages": [
+    {
+      "id": "com.device.sync.service",
+      "path": "/data/app/~~a1==/com.device.sync.service-b2==/base.apk",
+      "installer": null,
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "ACCESS_FINE_LOCATION",
+        "READ_SMS"
+      ]
+    },
+    {
+      "id": "com.whatsapp",
+      "path": "/data/app/~~a1==/com.whatsapp-b2==/base.apk",
+      "installer": "com.android.vending",
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "CAMERA",
+        "READ_CONTACTS"
+      ]
+    }
+  ],
+  "launchable": [
+    "com.whatsapp",
+    "com.device.sync.service"
+  ],
+  "notificationListeners": [
+    "com.device.sync.service/.Notif",
+    "com.whatsapp/.Notif"
+  ],
+  "usage": [
+    {
+      "package": "com.device.sync.service",
+      "lastVisible": null,
+      "lastBackground": "2026-12-10 11:35:12"
+    },
+    {
+      "package": "com.whatsapp",
+      "lastVisible": "2026-12-10 09:00:00",
+      "lastBackground": "2026-12-10 11:40:00"
+    }
+  ],
+  "usageSince": "2026-01-01 23:59:59"
+}

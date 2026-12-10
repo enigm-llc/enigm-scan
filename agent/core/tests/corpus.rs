@@ -216,3 +216,90 @@ fn detection_corpus() {
     );
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
+
+/// How a finding was reached: from a published indicator, or from Enigm's own
+/// analysis, which needs no indicator and so also applies to spyware nobody
+/// has described. Own detections and review points are kept apart.
+fn origin(rule: &str) -> &'static str {
+    if rule.starts_with("enigm.heuristic.") {
+        "review"
+    } else if rule.starts_with("enigm.") || rule.starts_with("apple.") {
+        "own"
+    } else {
+        "indicator"
+    }
+}
+
+/// Coverage without indicators: of the cases of phones with spyware, how many
+/// Enigm's own analysis detects, how many only reach a review point, and how
+/// many only an indicator catches. Written to `target/corpus-coverage.md`, and
+/// held to `tests/corpus/coverage.json` so it can only grow.
+#[test]
+fn coverage_without_indicators() {
+    let rules = shipped_rules();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus");
+    let mut cases: Vec<_> = std::fs::read_dir(&root)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.join("case.json").is_file())
+        .collect();
+    cases.sort();
+    let baseline: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(root.join("coverage.json")).unwrap()).unwrap();
+    // Cases that expect a finding on a phone without spyware: a review point
+    // such as being behind on updates. They are not counted.
+    let ordinary = baseline["ordinary"].as_object().unwrap();
+    for name in ordinary.keys() {
+        assert!(
+            root.join(name).join("case.json").is_file(),
+            "{name} is not a case"
+        );
+    }
+    let mut rows = Vec::new();
+    let (mut own, mut review, mut only_indicators) = (Vec::new(), Vec::new(), Vec::new());
+    for case in &cases {
+        let name = case.file_name().unwrap().to_string_lossy().to_string();
+        let spec: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(case.join("case.json")).unwrap()).unwrap();
+        if spec["expect"].as_array().is_none_or(|a| a.is_empty()) || ordinary.contains_key(&name) {
+            continue;
+        }
+        let report = run(case, &rules);
+        let has = |kind: &str| report.findings.iter().any(|f| origin(&f.rule) == kind);
+        let class = if has("own") {
+            own.push(name.clone());
+            "own analysis"
+        } else if has("review") {
+            review.push(name.clone());
+            "review point only"
+        } else {
+            only_indicators.push(name.clone());
+            "indicators only"
+        };
+        rows.push(format!("| {name} | {class} |"));
+    }
+    let total = own.len() + review.len() + only_indicators.len();
+    let summary = format!(
+        "# Detection corpus: coverage without indicators\n\n{total} cases of phones with spyware: {} detected by Enigm's own analysis, {} reach only a review point, {} need a published indicator.\n\n| Case | Without indicators |\n|---|---|\n{}\n",
+        own.len(),
+        review.len(),
+        only_indicators.len(),
+        rows.join("\n")
+    );
+    let target = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    std::fs::create_dir_all(&target).unwrap();
+    std::fs::write(target.join("corpus-coverage.md"), &summary).unwrap();
+    println!("{summary}");
+    // Cases detected without indicators must stay detected.
+    let lost: Vec<_> = baseline["ownAnalysis"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .filter(|name| !own.iter().any(|o| o == name))
+        .collect();
+    assert!(
+        lost.is_empty(),
+        "no longer detected without indicators: {lost:?}"
+    );
+}

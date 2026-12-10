@@ -1,0 +1,29 @@
+{
+  "about": "Measures how many cases of phones with spyware Enigm's own analysis detects without any published indicator. coverage_without_indicators fails if one of ownAnalysis stops being detected; add a case there when a new one is.",
+  "ordinary": {
+    "android-months-behind-on-security-updates": "Behind on updates: a review point, not spyware.",
+    "android-system-app-named-like-spyware": "The phone's own system app that shares a spyware app's name.",
+    "evidence-security-app-block-list": "A security app's block list.",
+    "ios27-springboard-one-frame-astray": "An ordinary iPhone with one frame of SpringBoard outside every library.",
+    "ios-app-signed-for-development": "A developer's own app being debugged.",
+    "ios-behind-on-security-updates": "Behind on updates: a review point, not spyware.",
+    "ios-old-pegasus-domain-in-preferences": "A domain published in 2018 that may belong to someone else today.",
+    "ios-pointer-authentication-crash-in-imessage": "One crash: a review point, not a sign of spyware on its own."
+  },
+  "ownAnalysis": [
+    "android-app-hidden-from-the-package-list",
+    "android-hidden-app-with-spyware-powers",
+    "android-implant-running-as-root",
+    "android-novispy-style-installation",
+    "android-root-files-in-usb-debugging-folder",
+    "android-signal-rebuilt-by-someone-else",
+    "android-system-named-app-working-unseen",
+    "ios-blastpass-style-wallet-pass",
+    "ios-code-injected-into-imessage",
+    "ios-fake-update-service-without-apple-signature",
+    "ios-forcedentry-style-attachment",
+    "ios-implant-started-by-an-app",
+    "ios-pegasus-process-in-shutdown-log",
+    "ios27-pegasus-process-in-numbered-shutdown-log"
+  ]
+}

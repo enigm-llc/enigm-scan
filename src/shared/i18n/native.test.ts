@@ -261,6 +261,14 @@ it("translates the spyware intelligence texts", () => {
       "com.police.agent: installed from a computer over USB (ADB), not from an app store; accessibility service enabled (can read the screen and typing); used location while not on screen 10 min ago",
       "com.police.agent: instalada desde un ordenador por USB (ADB), no desde una tienda; servicio de accesibilidad activado (puede leer la pantalla y lo que escribes); usó la ubicación sin estar en pantalla hace 10 min",
     ],
+    [
+      "com.device.sync.service: installed from an APK file, not from an app store; runs in the background but has never been on screen in the phone's usage records",
+      "com.device.sync.service: instalada desde un archivo APK, no desde una tienda; funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del teléfono",
+    ],
+    [
+      "org.kde.kdeconnect_tp: runs in the background but has not been on screen for 69 days",
+      "org.kde.kdeconnect_tp: funciona en segundo plano pero lleva 69 días sin estar en pantalla",
+    ],
   ];
   for (const [english, spanish] of evidence)
     // Dates read as the report shows them, in this computer's time zone.
@@ -268,7 +276,7 @@ it("translates the spyware intelligence texts", () => {
   // Every other language of the app has them too, with no English phrase
   // left behind.
   const englishPhrases =
-    /contacted by|dynamic DNS name|tunnel that|link to|Seen \d|executable ran|never run code|reboot\(s\)|sysdiagnose was created|installed from a computer|while not on screen| ago\b|about every|jailbroken|jailbreak's|global HTTP proxy/;
+    /contacted by|dynamic DNS name|tunnel that|link to|Seen \d|executable ran|never run code|reboot\(s\)|sysdiagnose was created|installed from a computer|while not on screen| ago\b|about every|jailbroken|jailbreak's|global HTTP proxy|runs in the background|on screen/;
   for (const language of ["fr", "de", "it", "pt"] as const) {
     for (const id of ["ios_running_processes", "ios_lockdown_mode"])
       expect(checkName(id, language)).not.toBe(id);
@@ -487,4 +495,28 @@ it("agrees counted words with one or many in every language", () => {
   expect(
     checkDetail("android_background_upload", upload(11, 21), "pt"),
   ).toContain("11 apps enviaram dados em segundo plano; 21 merecem revisão");
+});
+
+it("translates the attack sequence check and its note in every language", () => {
+  const detail =
+    "1 sequences of a sign in Messages followed within a week by code that iOS does not run. Signs without a time are not ordered; no sequence does not rule out spyware.";
+  const note =
+    "In sequence with ios.abc (2026-11-23T08:00:00Z): a sign in Messages followed by code that iOS does not run, the order of a zero-click attack. Severity and confidence were not increased.";
+  expect(checkName("attack_sequence", "es")).toBe("Secuencia de ataque");
+  expect(checkDetail("attack_sequence", detail, "es")).toMatch(
+    /^1 secuencia de una señal en Mensajes/,
+  );
+  expect(checkDetail("attack_sequence", detail, "en")).toMatch(
+    /^1 sequence of a sign/,
+  );
+  expect(nativeText(note, "es")).toMatch(
+    /^En secuencia con ios\.abc \(.+\): una señal en Mensajes/,
+  );
+  for (const language of ["fr", "de", "it", "pt"] as const) {
+    expect(checkName("attack_sequence", language)).not.toBe("attack_sequence");
+    expect(checkDetail("attack_sequence", detail, language)).not.toMatch(
+      /sequences of a sign/,
+    );
+    expect(nativeText(note, language)).not.toMatch(/In sequence with/);
+  }
 });

@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Ordinary: a sync tool installed from its website that works in the background and has not been on screen for weeks. Its name is not a system service and it has no special access: only the usual note that it did not come from a store, no spyware behaviour.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [],
+  "allow": [
+    "enigm.heuristic.sideloaded"
+  ]
+}

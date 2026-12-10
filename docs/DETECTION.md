@@ -147,6 +147,15 @@ proof of an infection, and no figure is a probability of infection.
   | NoviSpy (Amnesty International, 2024) | Installed over USB in police custody after turning Play Protect off and allowing restricted settings for accessibility | Play Protect and its check of USB installs; restricted settings allowed for an app from outside the stores, which counts as concealment when Play Protect is off |
   | Morpheus (Osservatorio Nessuno, 2026) | Turned security apps off | Security apps disabled |
   | Leaked platform keys (Android, 2022) | Malware signed with phone makers' keys ran as the system | Apps installed outside the system that run with the system's identity |
+  | Stalkerware (Echap, Coalition Against Stalkerware) | Kept an icon named like a system service ("Sync service", "System update") and worked unseen after the abuser set it up | Apps from outside the stores that ran in the last two days without having been on screen for two weeks or more (Android's usage statistics), which counts as concealment when the name passes for a system service |
+
+- **The order of the evidence.** On an iPhone, a sign in Messages (a crash
+  of a service that reads incoming messages, an attachment built for a
+  decoder, attachments deleted right after) followed within a week by code
+  that iOS does not run is the order of a zero-click attack. Each finding
+  that is part of such a sequence names the other, with both times
+  (`agent/core/src/sequence.rs`). It explains the findings; it never raises
+  their severity.
 
 ## What it cannot see
 
@@ -212,6 +221,15 @@ analyses the app runs, with the signed indicators the app ships
   Xiaomi phones, Signal installed from its website, a security app's block
   list, a Pegasus domain published in 2018 as a review point, phones up to
   date and behind on security updates).
+
+The same cases also measure how much the analysis finds without any
+published indicator, which is what matters for spyware nobody has described
+yet: of the 30 cases with spyware, 14 are detected by the app's own analysis,
+8 reach a review point and 8 need an indicator. Cases of ordinary phones that
+expect a review point (behind on updates, a developer's app) are listed apart
+and not counted. A test keeps the first group from shrinking
+(`tests/corpus/coverage.json`) and writes the table to
+`agent/core/target/corpus-coverage.md`.
 
 Every false alarm we correct becomes a case, so it cannot come back. The
 corpus is synthetic: it shows that the analysis handles these situations, not

@@ -376,7 +376,7 @@ pub fn executable_of(command: &str) -> &str {
     command.split_whitespace().next().unwrap_or(command)
 }
 /// Services that parse incoming iMessages and their attachments.
-fn message_parser(name: &str) -> bool {
+pub(crate) fn message_parser(name: &str) -> bool {
     name.contains("BlastDoor")
         || [
             "IMTranscoderAgent",
