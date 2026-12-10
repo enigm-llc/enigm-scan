@@ -1069,6 +1069,10 @@ pub struct Progress {
     /// "generating", then "ready". Absent when none was started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sysdiagnose: Option<String>,
+    /// iPhone: locked while the deep check waits for it, so its diagnostic
+    /// files cannot be listed until the person unlocks it.
+    #[serde(default)]
+    pub locked: bool,
     /// What the copy is doing once the data is out of the phone:
     /// "extracted", "diagnostics" (iPhone, waiting for the sysdiagnose),
     /// "apps" or "connections" (Android, read over ADB).
@@ -1172,6 +1176,7 @@ fn acquisition_progress(work: &Path) -> Option<Progress> {
         received_bytes: count("receivedBytes"),
         stored_bytes: count("storedBytes"),
         capturing: value["capturing"].as_bool().unwrap_or(false),
+        locked: value["locked"].as_bool().unwrap_or(false),
         sysdiagnose: value["sysdiagnose"]
             .as_str()
             .filter(|s| ["generating", "ready"].contains(s))
@@ -1350,6 +1355,12 @@ mod tests {
         let deep = acquisition_progress(work.path()).unwrap();
         assert_eq!(deep.phase, "deep_wait");
         assert_eq!(deep.sysdiagnose.as_deref(), Some("generating"));
+        assert!(!deep.locked);
+        // Locked while the deep check waits; only a boolean counts.
+        std::fs::write(&path, r#"{"phase":"deep_wait","locked":true}"#).unwrap();
+        assert!(acquisition_progress(work.path()).unwrap().locked);
+        std::fs::write(&path, r#"{"phase":"deep_wait","locked":"yes"}"#).unwrap();
+        assert!(!acquisition_progress(work.path()).unwrap().locked);
         // Paired while searching, waiting for Start.
         std::fs::write(&path, r#"{"phase":"trusted"}"#).unwrap();
         assert_eq!(

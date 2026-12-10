@@ -45,6 +45,7 @@ export type FlowCopy = {
   /** After Trust, before the copy: the owner starts the deep check. */
   deepWaitTitle: string;
   deepWaitHint: string;
+  deepUnlockHint: string;
   deepConfirmedTitle: string;
   deepConfirmedHint: string;
   deepSkip: string;
@@ -164,6 +165,8 @@ export const flowCopy: Record<Language, FlowCopy> = {
     deepWaitTitle: "Activa el análisis profundo",
     deepWaitHint:
       "Pulsa a la vez los tres botones marcados en el iPhone y suéltalos al notar la vibración. No los mantengas: llamarías a emergencias.",
+    deepUnlockHint:
+      "Desbloquea el iPhone y déjalo con la pantalla encendida: bloqueado no deja ver si ya pulsaste los botones.",
     deepConfirmedTitle: "Análisis profundo activado",
     deepConfirmedHint: "El iPhone prepara el registro. Empezamos la copia.",
     deepSkip: "Seguir sin análisis profundo",
@@ -290,6 +293,8 @@ export const flowCopy: Record<Language, FlowCopy> = {
     deepWaitTitle: "Start the deep check",
     deepWaitHint:
       "Press the three marked buttons on the iPhone at the same time and release them when you feel the vibration. Don’t hold them: that calls emergency services.",
+    deepUnlockHint:
+      "Unlock the iPhone and keep its screen on: while locked, it does not show whether you pressed the buttons.",
     deepConfirmedTitle: "Deep check started",
     deepConfirmedHint: "The iPhone is preparing the log. Starting the copy.",
     deepSkip: "Continue without the deep check",
@@ -416,6 +421,8 @@ export const flowCopy: Record<Language, FlowCopy> = {
     deepWaitTitle: "Lancez l’analyse approfondie",
     deepWaitHint:
       "Appuyez en même temps sur les trois boutons indiqués sur l’iPhone et relâchez-les dès que vous sentez la vibration. Ne les maintenez pas : cela appellerait les secours.",
+    deepUnlockHint:
+      "Déverrouillez l’iPhone et gardez l’écran allumé : verrouillé, il ne montre pas si vous avez appuyé sur les boutons.",
     deepConfirmedTitle: "Analyse approfondie lancée",
     deepConfirmedHint: "L’iPhone prépare le journal. La copie commence.",
     deepSkip: "Continuer sans l’analyse approfondie",
@@ -548,6 +555,8 @@ export const flowCopy: Record<Language, FlowCopy> = {
     deepWaitTitle: "Tiefenprüfung starten",
     deepWaitHint:
       "Drücken Sie gleichzeitig die drei markierten Tasten am iPhone und lassen Sie sie los, sobald Sie die Vibration spüren. Nicht gedrückt halten: Das ruft den Notruf an.",
+    deepUnlockHint:
+      "Entsperren Sie das iPhone und lassen Sie den Bildschirm an: Gesperrt zeigt es nicht, ob Sie die Tasten gedrückt haben.",
     deepConfirmedTitle: "Tiefenprüfung gestartet",
     deepConfirmedHint:
       "Das iPhone bereitet das Protokoll vor. Die Kopie beginnt.",
@@ -682,6 +691,8 @@ export const flowCopy: Record<Language, FlowCopy> = {
     deepWaitTitle: "Avvia l’analisi approfondita",
     deepWaitHint:
       "Premi insieme i tre tasti indicati sull’iPhone e rilasciali appena senti la vibrazione. Non tenerli premuti: chiameresti i soccorsi.",
+    deepUnlockHint:
+      "Sblocca l’iPhone e lascia lo schermo acceso: bloccato non mostra se hai già premuto i tasti.",
     deepConfirmedTitle: "Analisi approfondita avviata",
     deepConfirmedHint: "L’iPhone sta preparando il registro. Inizia la copia.",
     deepSkip: "Continua senza analisi approfondita",
@@ -811,6 +822,8 @@ export const flowCopy: Record<Language, FlowCopy> = {
     deepWaitTitle: "Ative a análise profunda",
     deepWaitHint:
       "Prima ao mesmo tempo os três botões assinalados no iPhone e solte-os quando sentir a vibração. Não os mantenha premidos: ligaria para a emergência.",
+    deepUnlockHint:
+      "Desbloqueie o iPhone e mantenha o ecrã ligado: bloqueado não mostra se já premiu os botões.",
     deepConfirmedTitle: "Análise profunda ativada",
     deepConfirmedHint:
       "O iPhone está a preparar o registo. A cópia vai começar.",

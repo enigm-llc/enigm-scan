@@ -1088,7 +1088,9 @@ export function Scanner({
                             {prepConfirmed
                               ? f.deepReadyHint
                               : prep?.phase === "deep_wait"
-                                ? f.deepWaitHint
+                                ? prep.acquisition?.locked
+                                  ? f.deepUnlockHint
+                                  : f.deepWaitHint
                                 : f.optionDeepSteps}
                           </span>
                         </span>
