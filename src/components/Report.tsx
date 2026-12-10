@@ -18,7 +18,7 @@ import { productCopy } from "../shared/i18n/product";
 import { reportCopy } from "../shared/i18n/report";
 import { PhoneStage } from "./PhoneStage";
 import { findingKind, findingLabel } from "../shared/i18n/findings";
-import { groupFindings } from "../core/findings";
+import { detectionKind, groupFindings, splitFindings } from "../core/findings";
 import { evidenceText, nativeText } from "../shared/i18n/native";
 import { DeviceIcon } from "./Brand";
 import { Notice } from "./Notice";
@@ -115,7 +115,11 @@ export function Report({
       [level, detections.filter((f) => f.severity === level).length] as const,
   ).filter(([, n]) => n > 0);
   const total = detections.length;
-  const verdict = total ? c.review : !enough ? c.insufficient : c.noSignals;
+  const found =
+    detectionKind(splitFindings(report.findings).detections) === "known"
+      ? c.knownTraces
+      : c.spywareSigns;
+  const verdict = total ? found : !enough ? c.insufficient : c.noSignals;
   const renderFinding = (
     f: ScanReport["findings"][number],
     i: number,

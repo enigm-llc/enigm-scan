@@ -29,6 +29,17 @@ export function isReviewPoint(finding: Finding) {
   );
 }
 
+/**
+ * Which verdict the detections support: traces of known spyware when a
+ * signed indicator matched, signs of spyware when only Scan's own analysis
+ * (`enigm.*`) found them.
+ */
+export function detectionKind(detections: Finding[]) {
+  return detections.some((f) => !f.rule.startsWith("enigm."))
+    ? "known"
+    : "behaviour";
+}
+
 export function splitFindings(findings: Finding[]) {
   return {
     detections: findings.filter((f) => !isReviewPoint(f)),

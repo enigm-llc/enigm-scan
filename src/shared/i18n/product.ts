@@ -30,6 +30,10 @@ type ProductCopy = {
   mobileStep2: string;
   mobileStep3: string;
   review: string;
+  /** The verdict when a signed indicator of spyware matched. */
+  knownTraces: string;
+  /** The verdict when only Scan's own analysis found spyware behaviour. */
+  spywareSigns: string;
   noSignals: string;
   /** Inside the drawn phone when nothing known was found. */
   scanComplete: string;
@@ -92,6 +96,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     usbPending:
       "La conexión por cable de iPhone aún no está disponible. Puedes analizar una copia local.",
     review: "Hemos encontrado indicios",
+    knownTraces: "Hemos encontrado rastros de spyware conocido",
+    spywareSigns: "Hemos encontrado señales de spyware",
     noSignals: "No hay spyware conocido",
     scanComplete: "Análisis completo",
     insufficient: "Faltan datos para concluir",
@@ -161,6 +167,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     usbPending:
       "iPhone cable acquisition is not available yet. You can analyze a local backup.",
     review: "We found signs",
+    knownTraces: "We found traces of known spyware",
+    spywareSigns: "We found signs of spyware",
     noSignals: "No known spyware",
     scanComplete: "Scan complete",
     insufficient: "Not enough data to conclude",
@@ -231,6 +239,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     usbPending:
       "L’acquisition par câble sur iPhone est indisponible. Vous pouvez analyser une sauvegarde locale.",
     review: "Nous avons trouvé des indices",
+    knownTraces: "Nous avons trouvé des traces d’un logiciel espion connu",
+    spywareSigns: "Nous avons trouvé des signes de logiciel espion",
     noSignals: "Aucun logiciel espion connu",
     scanComplete: "Analyse terminée",
     insufficient: "Pas assez de données pour conclure",
@@ -301,6 +311,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     usbPending:
       "iPhone-Erfassung per Kabel ist noch nicht verfügbar. Eine lokale Sicherung kann analysiert werden.",
     review: "Wir haben Hinweise gefunden",
+    knownTraces: "Wir haben Spuren bekannter Spyware gefunden",
+    spywareSigns: "Wir haben Anzeichen von Spyware gefunden",
     noSignals: "Keine bekannte Spyware",
     scanComplete: "Analyse abgeschlossen",
     insufficient: "Zu wenige Daten für ein Ergebnis",
@@ -371,6 +383,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     usbPending:
       "L’acquisizione via cavo su iPhone non è ancora disponibile. Puoi analizzare un backup locale.",
     review: "Abbiamo trovato indizi",
+    knownTraces: "Abbiamo trovato tracce di spyware noto",
+    spywareSigns: "Abbiamo trovato segni di spyware",
     noSignals: "Nessuno spyware noto",
     scanComplete: "Analisi completata",
     insufficient: "Dati insufficienti per concludere",
@@ -439,6 +453,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     usbPending:
       "A aquisição por cabo no iPhone ainda não está disponível. Podes analisar uma cópia local.",
     review: "Encontrámos indícios",
+    knownTraces: "Encontrámos vestígios de spyware conhecido",
+    spywareSigns: "Encontrámos sinais de spyware",
     noSignals: "Nenhum spyware conhecido",
     scanComplete: "Análise concluída",
     insufficient: "Dados insuficientes para concluir",
