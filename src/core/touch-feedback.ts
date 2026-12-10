@@ -22,11 +22,10 @@ export function installTouchFeedback() {
       return;
     control.dataset.enigmPressed = "true";
     // A question row pulses on its own toggle icon.
-    const icon = control.matches("summary")
-      ? control.querySelector<HTMLElement>(".faq-icon")
-      : control.matches(ICONS)
-        ? control
-        : null;
+    let icon: HTMLElement | null = null;
+    if (control.tagName === "SUMMARY")
+      icon = control.querySelector<HTMLElement>(".faq-icon");
+    else if (control.matches(ICONS)) icon = control;
     if (!icon) return;
     icon.dataset.enigmTouchPulse =
       icon.dataset.enigmTouchPulse === "a" ? "b" : "a";
