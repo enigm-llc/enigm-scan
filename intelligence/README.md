@@ -35,8 +35,9 @@ listed with its SHA-256 in `sources/manifest.json`:
   families, whole domains and rules under ET's BSD licence;
 - indicators taken by hand from public research articles after the daily
   review below (so far Zimperium's ArcticRAT app identifiers, two staging
-  servers of the Coruna and DarkSword iPhone exploits and four Candiru servers
-  from Citizen Lab's AdFection report), listed in
+  servers of the Coruna and DarkSword iPhone exploits, four Candiru servers
+  from Citizen Lab's AdFection report and the server a Graphite-infected
+  iPhone contacted), listed in
   `reviewed-research.json` with the sentence each comes from and converted by
   `scripts/intel/research-articles.mjs`.
 

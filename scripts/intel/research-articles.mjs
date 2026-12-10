@@ -8,6 +8,7 @@
 // article as its reference. Only kinds the app can match exactly are taken.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import {
   domainShape,
   sharedInfrastructure,
@@ -23,6 +24,7 @@ const APP_ID = /^[A-Za-z]\w*(?:\.\w+)+$/;
 const valid = {
   app_id: (v) => APP_ID.test(v),
   domain: domainShape,
+  ip: (v) => isIP(v) !== 0,
 };
 
 const shared = sharedInfrastructure();

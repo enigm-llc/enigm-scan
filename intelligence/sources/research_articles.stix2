@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--d70ca356-2310-5154-af32-f420ef0048bb",
+ "id": "bundle--c85c189d-e69f-5ded-ad7b-ab86dae33ff6",
  "objects": [
   {
    "type": "malware",
@@ -289,6 +289,52 @@
    "relationship_type": "indicates",
    "source_ref": "indicator--da0e46a6-3459-59b9-aeda-42f870d59472",
    "target_ref": "malware--eb1a7ba4-66a6-54b6-a473-41a82592dc64"
+  },
+  {
+   "type": "malware",
+   "spec_version": "2.1",
+   "id": "malware--5cbf030c-7194-518a-a03a-348f72703445",
+   "created": "2025-06-12T00:00:00.000Z",
+   "modified": "2025-06-12T00:00:00.000Z",
+   "name": "Graphite (Paragon)",
+   "description": "Paragon's Graphite spyware on an iPhone running iOS 18.2.1, in January and early February 2025, described by The Citizen Lab.",
+   "is_family": true,
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://citizenlab.ca/research/first-forensic-confirmation-of-paragons-ios-mercenary-spyware-finds-journalists-targeted/"
+    }
+   ]
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--cfe36e68-f45f-51e5-ade0-0b4433e05415",
+   "created": "2025-06-12T00:00:00.000Z",
+   "modified": "2025-06-12T00:00:00.000Z",
+   "valid_from": "2025-06-12T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[ipv4-addr:value = '46.183.184.91']",
+   "name": "Graphite (Paragon) ip",
+   "external_references": [
+    {
+     "source_name": "Public research",
+     "url": "https://citizenlab.ca/research/first-forensic-confirmation-of-paragons-ios-mercenary-spyware-finds-journalists-targeted/"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--4293b225-f24c-5542-a709-c1e5eae3b08c",
+   "created": "2025-06-12T00:00:00.000Z",
+   "modified": "2025-06-12T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--cfe36e68-f45f-51e5-ade0-0b4433e05415",
+   "target_ref": "malware--5cbf030c-7194-518a-a03a-348f72703445"
   }
  ]
 }

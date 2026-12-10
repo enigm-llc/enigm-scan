@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-09",
+  "checked": "2026-12-10",
   "sources": {
     "apple": {
       "url": "https://support.apple.com/en-us/100100",
@@ -7,14 +7,14 @@
     },
     "android": {
       "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-      "sha256": "d0b48f4bf186476fd5b6e9c6cdd54a7ab6a8126d89d44677061196f3f3e0abe9"
+      "sha256": "8991d72bfa2b394cff1c3e712702069cd6e9a5f99a0a6a942b4a285043f91aa2"
     },
     "kev": {
       "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-      "sha256": "9d3982cc8fc0afcd9911e4e17d11277024bd1e8467d2df3d61a71d2442f5c801"
+      "sha256": "e52246df1ddef71e97e65ba470503d0270fa725e7dd48d9f6217317b7349aa58"
     }
   },
-  "kevVersion": "2026.12.08",
+  "kevVersion": "2026.12.10",
   "ios": [
     {
       "version": "27.2.1",

@@ -1,10 +1,10 @@
 {
   "repository": "intelligence/reviewed-research.json",
-  "commit": "sha256:3289531fcb31e4c1619fb220ef68fad193229e2eb9fd4858c86e13beac2d3b75",
+  "commit": "sha256:2d7f827d9af650c2e4c689feee043da875ab483200fe246c339279ca2958c5bc",
   "inputs": [
     {
       "path": "intelligence/reviewed-research.json",
-      "sha256": "3289531fcb31e4c1619fb220ef68fad193229e2eb9fd4858c86e13beac2d3b75"
+      "sha256": "2d7f827d9af650c2e4c689feee043da875ab483200fe246c339279ca2958c5bc"
     }
   ],
   "omitted": {

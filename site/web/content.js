@@ -9,7 +9,7 @@ window.SCAN = {
   "note": "Gratis, sin cuenta, sin excusas"
  },
  "familiesTitle": "Lo que buscamos",
- "total": 12465,
+ "total": 12466,
  "families": [
   [
    "Stalkerware",
