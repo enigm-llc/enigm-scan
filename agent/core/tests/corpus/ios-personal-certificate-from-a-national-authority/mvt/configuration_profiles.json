@@ -1,0 +1,29 @@
+[
+  {
+    "install_date": "2026-04-15 06:20:02.000000",
+    "plist": {
+      "PayloadDisplayName": "EXAMPLE PERSON",
+      "PayloadOrganization": "Example National Certificate Authority",
+      "PayloadIdentifier": "localhost.6F1C2A4E-0B7D-4C1E-9A55-3E2D1F0A9B12",
+      "PayloadContent": [
+        {
+          "CertSubject": "EXAMPLE PERSON - 00000000T",
+          "Issuer": "Example Users CA",
+          "IsIdentity": true,
+          "IsRoot": false,
+          "PayloadDisplayName": "EXAMPLE PERSON - 00000000T",
+          "PayloadType": "com.apple.security.pkcs12"
+        },
+        {
+          "CertSubject": "Example Users CA",
+          "Issuer": "Example Root CA",
+          "IsIdentity": false,
+          "IsRoot": false,
+          "PayloadDescription": "Intermediate authority",
+          "PayloadDisplayName": "Example_Users_CA.cer",
+          "PayloadType": "com.apple.security.pkcs1"
+        }
+      ]
+    }
+  }
+]
