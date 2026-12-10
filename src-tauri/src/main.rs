@@ -1076,6 +1076,8 @@ fn start_scan(
             if report.checks.iter().any(|c| c.id == "network_observation") {
                 enigm_scan_core::correlate::corroborate(&mut report);
             }
+            // The iPhone's own signs in the order of a zero-click attack.
+            enigm_scan_core::sequence::link(&mut report);
             report.finish();
             Ok(report)
         };

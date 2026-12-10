@@ -149,6 +149,14 @@ proof of an infection, and no figure is a probability of infection.
   | Leaked platform keys (Android, 2022) | Malware signed with phone makers' keys ran as the system | Apps installed outside the system that run with the system's identity |
   | Stalkerware (Echap, Coalition Against Stalkerware) | Kept an icon named like a system service ("Sync service", "System update") and worked unseen after the abuser set it up | Apps from outside the stores that ran in the last two days without having been on screen for two weeks or more (Android's usage statistics), which counts as concealment when the name passes for a system service |
 
+- **The order of the evidence.** On an iPhone, a sign in Messages (a crash
+  of a service that reads incoming messages, an attachment built for a
+  decoder, attachments deleted right after) followed within a week by code
+  that iOS does not run is the order of a zero-click attack. Each finding
+  that is part of such a sequence names the other, with both times
+  (`agent/core/src/sequence.rs`). It explains the findings; it never raises
+  their severity.
+
 ## What it cannot see
 
 - **Unknown spyware.** Indicators cover what has been published. Mercenary
