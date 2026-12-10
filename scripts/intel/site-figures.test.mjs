@@ -51,6 +51,32 @@ it("keeps each language's thousands separator", () => {
   expect(replaceTotal('"total": 12461,', 12461, 12470)).toBe('"total": 12470,');
 });
 
+it("keeps the FAQ's rounded figure apart from the exact total", () => {
+  const faq =
+    "Son más de 13.000 indicadores; la app busca con 13.000 indicadores";
+  // A previous total that was itself a round number.
+  expect(replaceTotal(faq, 13000, 12465)).toBe(
+    "Son más de 13.000 indicadores; la app busca con 12.465 indicadores",
+  );
+  expect(replaceTotal(faq, 13000, 12000, { rounded: true })).toBe(
+    "Son más de 12.000 indicadores; la app busca con 13.000 indicadores",
+  );
+  for (const [text, out] of [
+    [
+      "That's more than 12,000 indicators",
+      "That's more than 13,000 indicators",
+    ],
+    ["Das sind über 12.000 Indikatoren", "Das sind über 13.000 Indikatoren"],
+    [
+      "Ce sont plus de 12\u202f000 indicateurs",
+      "Ce sont plus de 13\u202f000 indicateurs",
+    ],
+    ["Sono oltre 12.000 indicatori", "Sono oltre 13.000 indicatori"],
+    ["São mais de 12 000 indicadores", "São mais de 13 000 indicadores"],
+  ])
+    expect(replaceTotal(text, 12000, 13000, { rounded: true })).toBe(out);
+});
+
 it("does not touch other numbers", () => {
   expect(replaceTotal("112.461 and 12.4610 and 1.12461", 12461, 12470)).toBe(
     "112.461 and 12.4610 and 1.12461",

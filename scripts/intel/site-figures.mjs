@@ -35,14 +35,23 @@ const FIGURE = /(?<![\d.,])(\d{1,3})([.,   ]?)(\d{3})(?![\d.,]?\d)/g;
 const COUNTED =
   /(?<![\d.,])(\d{1,3})[.,   ]?(\d{3})(?=[^"\n.;:]{0,30}?(?:indica|indika))/gi;
 
-/** Replaces the figure `from` by `to`, keeping each one's separator. */
-export function replaceTotal(text, from, to) {
+// "More than" in the site's languages: the figure after it is the total
+// rounded down to the thousand (the FAQ), every other figure is exact.
+const MORE_THAN = /(?:más de|more than|über|plus de|oltre|mais de)\s$/i;
+
+/**
+ * Replaces the figure `from` by `to`, keeping each one's separator. With
+ * `rounded`, only figures after "more than" change; without it, only the
+ * others, so the two kinds stay apart even when a total is a round number.
+ */
+export function replaceTotal(text, from, to, { rounded = false } = {}) {
   const target = String(to);
-  return text.replace(FIGURE, (match, head, separator, tail) =>
-    `${head}${tail}` === String(from)
-      ? `${target.slice(0, -3)}${separator}${target.slice(-3)}`
-      : match,
-  );
+  return text.replace(FIGURE, (match, head, separator, tail, offset) => {
+    const before = text.slice(Math.max(0, offset - 12), offset);
+    if (`${head}${tail}` !== String(from) || MORE_THAN.test(before) !== rounded)
+      return match;
+    return `${target.slice(0, -3)}${separator}${target.slice(-3)}`;
+  });
 }
 
 /** Every indicator count a text states, as a number. */
@@ -73,8 +82,9 @@ function main() {
       let text = readFileSync(file, "utf8");
       if (file !== contentPath)
         text = replaceTotal(text, previous, release.rules);
-      if (rounded(previous) !== rounded(release.rules))
-        text = replaceTotal(text, rounded(previous), rounded(release.rules));
+      text = replaceTotal(text, rounded(previous), rounded(release.rules), {
+        rounded: true,
+      });
       writeFileSync(file, text);
     }
     const demo = "src/demo/main.tsx";
