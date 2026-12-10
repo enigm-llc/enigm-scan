@@ -1,0 +1,9 @@
+{
+  "device": "ios",
+  "about": "A person's own certificate and its issuer's intermediate authority, installed as one profile, as a national identity certificate is. Neither is a root, so neither can read secure connections.",
+  "inputs": [
+    "mvt/configuration_profiles.json"
+  ],
+  "expect": [],
+  "allow": []
+}

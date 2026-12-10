@@ -86,8 +86,12 @@ struct ProfilePlist {
     )]
     contents: Vec<ProfilePayload>,
 }
+#[derive(Default)]
 struct ProfilePayload {
     kind: Option<String>,
+    /// Whether iOS recorded the certificate as a root (`IsRoot`): only a
+    /// root can be turned on in Certificate Trust Settings.
+    root: Option<bool>,
 }
 
 fn optional_string<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
@@ -172,52 +176,54 @@ impl<'de> Visitor<'de> for ProfilePayloadVisitor {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-        let mut kind = None;
+        let mut payload = ProfilePayload::default();
         while let Some(key) = map.next_key::<String>()? {
             if key == "PayloadType" {
-                kind = map.next_value_seed(OptionalStringSeed)?;
+                payload.kind = map.next_value_seed(OptionalStringSeed)?;
+            } else if key == "IsRoot" {
+                payload.root = map.next_value::<serde_json::Value>()?.as_bool();
             } else {
                 map.next_value::<IgnoredAny>()?;
             }
         }
-        Ok(ProfilePayload { kind })
+        Ok(payload)
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self::Value, A::Error> {
         while sequence.next_element::<IgnoredAny>()?.is_some() {}
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 
     fn visit_bool<E: serde::de::Error>(self, _value: bool) -> Result<Self::Value, E> {
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 
     fn visit_i64<E: serde::de::Error>(self, _value: i64) -> Result<Self::Value, E> {
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 
     fn visit_u64<E: serde::de::Error>(self, _value: u64) -> Result<Self::Value, E> {
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 
     fn visit_f64<E: serde::de::Error>(self, _value: f64) -> Result<Self::Value, E> {
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 
     fn visit_str<E: serde::de::Error>(self, _value: &str) -> Result<Self::Value, E> {
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 
     fn visit_string<E: serde::de::Error>(self, _value: String) -> Result<Self::Value, E> {
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 
     fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 
     fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
-        Ok(ProfilePayload { kind: None })
+        Ok(ProfilePayload::default())
     }
 }
 
@@ -580,6 +586,16 @@ fn profile(record: &ProfileRecord) -> Option<(String, &'static str)> {
         let Some(kind) = payload.kind.as_deref() else {
             continue;
         };
+        // A certificate iOS recorded as not a root (a person's own
+        // certificate, an intermediate authority) cannot be trusted for
+        // secure connections; one recorded as a root can.
+        let kind = match (kind, payload.root) {
+            ("com.apple.security.pem" | "com.apple.security.pkcs1", Some(false)) => continue,
+            ("com.apple.security.pem" | "com.apple.security.pkcs1", Some(true)) => {
+                "com.apple.security.root"
+            }
+            _ => kind,
+        };
         if let Some((_, power, is_cert)) = RISKY_PAYLOADS.iter().find(|(t, _, _)| *t == kind) {
             if !powers.contains(power) {
                 powers.push(power);
@@ -728,6 +744,43 @@ mod tests {
         );
         assert_eq!(report.findings[1].severity, "medium");
         assert!(report.findings[1].evidence.contains("from Example School"));
+    }
+    #[test]
+    fn only_a_root_certificate_can_read_secure_connections() {
+        let dir = tempfile::tempdir().unwrap();
+        // A person's own certificate with its issuer's intermediate
+        // authority, as a national identity certificate installs, and a
+        // root installed the same way.
+        write(
+            dir.path(),
+            "configuration_profiles.json",
+            serde_json::json!([
+                {"plist": {"PayloadDisplayName": "Personal certificate", "PayloadIdentifier": "localhost.1", "PayloadContent": [
+                    {"PayloadType": "com.apple.security.pkcs12", "IsIdentity": true, "IsRoot": false},
+                    {"PayloadType": "com.apple.security.pkcs1", "IsRoot": false}]}},
+                {"plist": {"PayloadDisplayName": "Office", "PayloadIdentifier": "localhost.2", "PayloadContent": [
+                    {"PayloadType": "com.apple.security.pem", "IsRoot": true}]}},
+                {"plist": {"PayloadDisplayName": "Unknown", "PayloadIdentifier": "localhost.3", "PayloadContent": [
+                    {"PayloadType": "com.apple.security.pkcs1", "IsRoot": "yes"}]}}
+            ]),
+        );
+        let mut report = Report::new("ios", 1);
+        analyze(dir.path(), &mut report);
+        let evidence: Vec<&str> = report
+            .findings
+            .iter()
+            .map(|f| f.evidence.as_str())
+            .collect();
+        assert_eq!(evidence.len(), 2, "{evidence:?}");
+        assert!(
+            evidence[0].contains("\"Office\"")
+                && evidence[0].contains("installs a certificate authority")
+        );
+        // Without a readable root flag, the certificate stays a review point.
+        assert!(
+            evidence[1].contains("\"Unknown\"")
+                && evidence[1].contains("only if it is a certificate authority")
+        );
     }
     #[test]
     fn missing_or_hostile_files_add_nothing() {

@@ -11,7 +11,9 @@ and how we check that it detects what it should and warns about nothing else.
   program (`enigm.behavior.*`), reported with the facts observed.
 - **Review points** are things worth a look that ordinary phones can also
   have: apps with surveillance capabilities, look-alike links, profiles able to
-  intercept traffic, modified Android systems, unrecognised iPhone process
+  intercept traffic (a root certificate authority, which a person's own
+  certificate or an intermediate authority is not, a VPN, proxy or DNS
+  setting) or manage the phone, modified Android systems, unrecognised iPhone process
   locations, iPhone apps signed for development, programs run over USB
   debugging, Android apps with the system's identity, a crash typical of a
   failed exploit, programs named like iOS's own, Messages attachments
