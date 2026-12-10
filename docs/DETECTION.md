@@ -237,6 +237,14 @@ corpus is synthetic: it shows that the analysis handles these situations, not
 how much spyware is detected on real phones, which needs real devices and
 real samples.
 
+How fast the indicator scan reads a copy is measured by hand with
+`cargo test --release --locked --test performance -- --ignored --nocapture`
+in `agent/core`: a synthetic copy shaped like an iPhone backup (20,000 files,
+512 MB by default, `ENIGM_PERF_FILES` and `ENIGM_PERF_MB` to change it) is
+scanned with the shipped indicators. With version 2026120901 on an ordinary
+workstation it ran at about 37,000 files and 950 MB a second with the copy
+in the disk cache; a change that slows it down shows there first.
+
 The parsers of data that comes from the phone are also fuzzed
 (`agent/core/tests/fuzz.rs`): valid samples are corrupted in thousands of
 ways and no parser may panic or run away. CI runs a short pass; a long one
