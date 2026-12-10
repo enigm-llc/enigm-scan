@@ -160,6 +160,12 @@ pub struct Inventory {
     pub usage_since: Option<String>,
     #[serde(default)]
     pub usage: Vec<crate::behavior::Usage>,
+    /// Seconds since the phone started and how often each app woke it in
+    /// that time (`behavior::ALARMS_COMMAND`); empty in older inventories.
+    #[serde(default)]
+    pub alarm_uptime: Option<u64>,
+    #[serde(default)]
+    pub alarm_wakeups: Vec<(String, u64)>,
 }
 
 fn package_id(value: &str) -> bool {

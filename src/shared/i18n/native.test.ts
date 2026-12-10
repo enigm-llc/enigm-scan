@@ -270,6 +270,14 @@ it("translates the spyware intelligence texts", () => {
       "com.cloud.photos.backup: instalada desde un ordenador por USB (ADB), no desde una tienda; su registro indica com.android.vending como instalador, pero la instalación se inició desde un ordenador",
     ],
     [
+      "com.sys.update.service: wakes the phone about 96 times a day but has never been on screen in the phone's usage records",
+      "com.sys.update.service: despierta el móvil unas 96 veces al día pero nunca ha estado en pantalla según el registro de uso del teléfono",
+    ],
+    [
+      "com.sys.update.service: wakes the phone about 30 times a day but has not been on screen for 20 days",
+      "com.sys.update.service: despierta el móvil unas 30 veces al día pero lleva 20 días sin estar en pantalla",
+    ],
+    [
       "org.kde.kdeconnect_tp: runs in the background but has not been on screen for 69 days",
       "org.kde.kdeconnect_tp: funciona en segundo plano pero lleva 69 días sin estar en pantalla",
     ],
@@ -280,7 +288,7 @@ it("translates the spyware intelligence texts", () => {
   // Every other language of the app has them too, with no English phrase
   // left behind.
   const englishPhrases =
-    /contacted by|dynamic DNS name|tunnel that|link to|Seen \d|executable ran|never run code|reboot\(s\)|sysdiagnose was created|installed from a computer|while not on screen| ago\b|about every|jailbroken|jailbreak's|global HTTP proxy|runs in the background|on screen|as installer|started from a computer/;
+    /contacted by|dynamic DNS name|tunnel that|link to|Seen \d|executable ran|never run code|reboot\(s\)|sysdiagnose was created|installed from a computer|while not on screen| ago\b|about every|jailbroken|jailbreak's|global HTTP proxy|runs in the background|on screen|as installer|started from a computer|wakes the phone/;
   for (const language of ["fr", "de", "it", "pt"] as const) {
     for (const id of ["ios_running_processes", "ios_lockdown_mode"])
       expect(checkName(id, language)).not.toBe(id);

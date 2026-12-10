@@ -3249,6 +3249,28 @@ export const PATTERNS: Array<[RegExp, T]> = [
     ),
   ],
   [
+    /wakes the phone about (\d+) times a day but has never been on screen in the phone's usage records/g,
+    t(
+      "despierta el móvil unas $1 veces al día pero nunca ha estado en pantalla según el registro de uso del teléfono",
+      "wakes the phone about $1 times a day but has never been on screen in the phone’s usage records",
+      "réveille le téléphone environ $1 fois par jour mais n’a jamais été à l’écran selon les statistiques d’utilisation du téléphone",
+      "weckt das Telefon etwa $1-mal am Tag, war laut Nutzungsstatistik des Telefons aber nie auf dem Bildschirm",
+      "riattiva il telefono circa $1 volte al giorno ma secondo le statistiche d’uso del telefono non è mai stata sullo schermo",
+      "acorda o telemóvel cerca de $1 vezes por dia mas nunca esteve no ecrã segundo as estatísticas de utilização do telefone",
+    ),
+  ],
+  [
+    /wakes the phone about (\d+) times a day but has not been on screen for (\d+) days/g,
+    t(
+      "despierta el móvil unas $1 veces al día pero lleva $2 {2?día|días} sin estar en pantalla",
+      "wakes the phone about $1 times a day but has not been on screen for $2 {2?day|days}",
+      "réveille le téléphone environ $1 fois par jour mais n’a pas été à l’écran depuis $2 {2?jour|jours}",
+      "weckt das Telefon etwa $1-mal am Tag, war aber seit $2 {2?Tag|Tagen} nicht auf dem Bildschirm",
+      "riattiva il telefono circa $1 volte al giorno ma non è sullo schermo da $2 {2?giorno|giorni}",
+      "acorda o telemóvel cerca de $1 vezes por dia mas não está no ecrã há $2 {2?dia|dias}",
+    ),
+  ],
+  [
     /runs in the background but has not been on screen for (\d+) days/g,
     t(
       "funciona en segundo plano pero lleva $1 {1?día|días} sin estar en pantalla",
