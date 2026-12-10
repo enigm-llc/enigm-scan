@@ -62,17 +62,27 @@ computer.
 Two requests at start, both to scan.enigm.io:
 
 - it downloads the newest signed indicator bundle from
-  `https://scan.enigm.io/downloads/intelligence-v2.json`; the server keeps an
-  anonymous count of these requests, described in
-  [STATISTICS.md](STATISTICS.md);
+  `https://scan.enigm.io/downloads/intelligence-v3.json`;
 - it reads the version published in
   `https://scan.enigm.io/downloads/manifest.json`, the same file the website
   shows. When it is newer, the app offers its download page; it never
-  downloads or installs anything itself. This request is not counted.
+  downloads or installs anything itself.
+
+The server keeps an anonymous count of both requests, described in
+[STATISTICS.md](STATISTICS.md).
 
 Neither contains phone data, an identifier or a report. Both name the app's
 version and the kind of system, for example `EnigmScan/1.0.0 (macos; aarch64)`,
 the same text for every copy of a release.
+
+Someone who watches your network, such as whoever runs the router at home,
+can see that this computer contacted scan.enigm.io, and so that Enigm Scan
+was opened; the contents of the requests are encrypted. If that matters to
+you, open the app without a network connection, or on another network: it
+then checks the phone with the indicators it carries and the newest ones it
+downloaded before, and says which version it used in the report. The
+network check of an iPhone does not need the computer's connection: it
+reads the phone's own traffic over the cable.
 
 Links you open from the app (help pages, the sources of a finding) open in
 your browser, as normal web visits.
