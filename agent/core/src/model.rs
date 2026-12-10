@@ -46,6 +46,10 @@ pub struct Finding {
     /// together. Absent in reports of older versions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject: Option<String>,
+    /// MITRE ATT&CK for Mobile techniques the finding shows (`attack.rs`),
+    /// such as `T1628.001`. Absent in reports of older versions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub techniques: Vec<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

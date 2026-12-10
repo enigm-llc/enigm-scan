@@ -127,6 +127,7 @@ mod tests {
             limitations: vec![],
             recommendation: String::new(),
             subject: None,
+            techniques: Vec::new(),
         }
     }
 

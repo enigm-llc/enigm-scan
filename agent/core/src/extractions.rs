@@ -635,6 +635,7 @@ pub(crate) fn finding(
         rule: rule.into(),
         rule_version: "1".into(),
         subject: None,
+        techniques: Vec::new(),
         limitations: vec![limitation.into()],
         recommendation: recommendation.into(),
     }

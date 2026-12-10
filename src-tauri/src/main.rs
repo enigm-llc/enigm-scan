@@ -1078,6 +1078,8 @@ fn start_scan(
             }
             // The iPhone's own signs in the order of a zero-click attack.
             enigm_scan_core::sequence::link(&mut report);
+            // The MITRE ATT&CK techniques of Scan's own findings.
+            enigm_scan_core::attack::annotate(&mut report);
             report.finish();
             Ok(report)
         };

@@ -56,6 +56,7 @@ fn review(
         rule: "enigm.heuristic.security_update".into(),
         rule_version: "1".into(),
         subject: Some("system".into()),
+        techniques: Vec::new(),
         limitations: vec![limitation.into()],
         recommendation: recommendation.into(),
     }

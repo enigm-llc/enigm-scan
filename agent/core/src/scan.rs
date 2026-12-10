@@ -166,6 +166,7 @@ impl<'a> Matches<'a> {
             rule: rule.id.clone(),
             rule_version: self.rules.version().to_string(),
             subject: None,
+            techniques: Vec::new(),
             limitations,
             recommendation: recommendation.into(),
         });

@@ -1069,6 +1069,7 @@ fn finding(
         rule: rule.into(),
         rule_version: "1".into(),
         subject: None,
+        techniques: Vec::new(),
         limitations,
         recommendation: recommendation.into(),
     }

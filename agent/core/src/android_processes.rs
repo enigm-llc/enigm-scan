@@ -370,6 +370,7 @@ fn finding(
         rule: rule.into(),
         rule_version: "1".into(),
         subject: None,
+        techniques: Vec::new(),
         limitations: vec![limitation.into()],
         recommendation: if detection {
             "Do not reset the phone yet: preserve the report, keep the phone away from sensitive conversations and contact a qualified incident responder or a support organisation for people targeted by surveillance."

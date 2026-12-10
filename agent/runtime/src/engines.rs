@@ -859,6 +859,7 @@ fn parse_alerts_with_rules(
                 rule: "apple.threat_notification".into(),
                 rule_version: format!("{version}; bundle {bundle}"),
                 subject: None,
+                techniques: Vec::new(),
                 limitations: vec!["Apple sends this notification when it detects an attack by mercenary spyware against the phone. Apple does not say how it found it or whether the attack succeeded.".into()],
                 recommendation: "Follow the steps in Apple's message, turn on Lockdown Mode and ask for expert help right away. Do not reset the phone before an expert has seen it.".into(),
             });
@@ -903,6 +904,7 @@ fn parse_alerts_with_rules(
             rule,
             rule_version: format!("{version}; bundle {bundle}"),
             subject,
+            techniques: Vec::new(),
             limitations: vec![limitation.into()],
             recommendation: recommendation.into(),
         });

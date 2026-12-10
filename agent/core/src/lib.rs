@@ -151,6 +151,7 @@ pub mod android;
 pub mod android_integrity;
 pub mod android_processes;
 pub mod apk;
+pub mod attack;
 pub mod behavior;
 mod bounded_json;
 pub mod extractions;

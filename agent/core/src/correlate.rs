@@ -71,6 +71,7 @@ mod tests {
             rule: "mvt.synthetic".into(),
             rule_version: "1".into(),
             subject: None,
+            techniques: Vec::new(),
             source: "https://example.invalid".into(),
             severity: "medium".into(),
             confidence: "medium".into(),

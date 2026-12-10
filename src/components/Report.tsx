@@ -1,3 +1,4 @@
+import { techniqueLabel } from "../core/attack";
 import { useEffect, useState } from "react";
 import {
   ChevronDown,
@@ -174,6 +175,12 @@ export function Report({
         <dd>
           {f.limitations.map((value) => nativeText(value, language)).join(" ")}
         </dd>
+        {(f.techniques?.length ?? 0) > 0 && (
+          <>
+            <dt>{r.techniques}</dt>
+            <dd>{f.techniques?.map(techniqueLabel).join(" · ")}</dd>
+          </>
+        )}
         {f.timestamp && (
           <>
             <dt>{r.eventDate}</dt>
