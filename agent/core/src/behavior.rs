@@ -357,6 +357,128 @@ pub fn parse_package_grants(text: &str) -> BTreeMap<String, (BTreeSet<String>, O
     }
     out
 }
+/// When an app was last on screen and last ran without being on screen, from
+/// the yearly section of the phone's usage statistics. Times are the phone's
+/// local time, as it prints them.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Usage {
+    pub package: String,
+    pub last_visible: Option<String>,
+    pub last_background: Option<String>,
+}
+/// The phone's clock, then one line per app of the yearly usage statistics
+/// (Android 9 and later), filtered on the phone to stay small.
+pub const USAGE_COMMAND: &str = "date '+#now %Y-%m-%d %H:%M:%S'; dumpsys usagestats 2>/dev/null | sed -n '/In-memory yearly stats/,/UsageStatsDatabase/p' | grep -E '^ +package=[A-Za-z0-9._]+ totalTimeUsed='; true";
+const MAX_USAGE: usize = 5000;
+fn quoted<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    let start = line.find(&format!(" {key}=\""))? + key.len() + 3;
+    let value = &line[start..];
+    let value = &value[..value.find('"')?];
+    // The epoch means "never" in these statistics.
+    (is_phone_time(value) && !value.starts_with("1970-")).then_some(value)
+}
+fn is_phone_time(value: &str) -> bool {
+    value.len() == 19
+        && value.bytes().enumerate().all(|(i, c)| match i {
+            4 | 7 => c == b'-',
+            10 => c == b' ',
+            13 | 16 => c == b':',
+            _ => c.is_ascii_digit(),
+        })
+}
+/// Output of `USAGE_COMMAND`: the phone's time and each app's last times.
+pub fn parse_usage(text: &str) -> (Option<String>, Vec<Usage>) {
+    let mut now = None;
+    let mut usage: BTreeMap<String, Usage> = BTreeMap::new();
+    for line in text.lines() {
+        if let Some(value) = line.trim().strip_prefix("#now ") {
+            now = is_phone_time(value).then(|| value.to_string());
+            continue;
+        }
+        let Some(rest) = line.trim_start().strip_prefix("package=") else {
+            continue;
+        };
+        let package = rest.split(' ').next().unwrap_or_default();
+        if !valid_package(package) || (usage.len() >= MAX_USAGE && !usage.contains_key(package)) {
+            continue;
+        }
+        let entry = usage.entry(package.to_string()).or_insert_with(|| Usage {
+            package: package.to_string(),
+            ..Usage::default()
+        });
+        // The latest time wins when an app appears more than once.
+        let later = |old: &mut Option<String>, new: Option<&str>| {
+            if let Some(new) = new {
+                if old.as_deref().is_none_or(|o| o < new) {
+                    *old = Some(new.to_string());
+                }
+            }
+        };
+        later(&mut entry.last_visible, quoted(line, "lastTimeVisible"));
+        later(
+            &mut entry.last_background,
+            quoted(line, "lastTimeComponentUsed"),
+        );
+    }
+    (now, usage.into_values().collect())
+}
+/// Seconds of a `YYYY-MM-DD HH:MM:SS` phone time from an arbitrary origin
+/// (days from the civil calendar), enough to subtract two of them.
+fn phone_seconds(value: &str) -> Option<i64> {
+    if !is_phone_time(value) {
+        return None;
+    }
+    let n = |range: std::ops::Range<usize>| value[range].parse::<i64>().ok();
+    let (year, month, day) = (n(0..4)?, n(5..7)?, n(8..10)?);
+    let (hour, minute, second) = (n(11..13)?, n(14..16)?, n(17..19)?);
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 23
+        || minute > 59
+        || second > 60
+    {
+        return None;
+    }
+    // Days from 1 March of year 0 (Howard Hinnant's days_from_civil).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe;
+    Some(days * 86_400 + hour * 3600 + minute * 60 + second)
+}
+/// Whole days from `from` to `to`, both in the phone's local time.
+fn days_between(from: &str, to: &str) -> Option<i64> {
+    Some((phone_seconds(to)? - phone_seconds(from)?).div_euclid(86_400))
+}
+/// An app that ran in the last two days without having been on screen for
+/// two weeks or more: what stalkerware does once installed, and also what
+/// sync, backup and companion apps do, so it only weighs with other signs.
+const RAN_RECENTLY_DAYS: i64 = 2;
+const UNSEEN_DAYS: i64 = 14;
+fn works_unseen(inventory: &Inventory, id: &str) -> Option<String> {
+    let now = inventory.usage_now.as_deref()?;
+    let usage = inventory.usage.iter().find(|u| u.package == id)?;
+    let ran = days_between(usage.last_background.as_deref()?, now)?;
+    if !(0..RAN_RECENTLY_DAYS).contains(&ran) {
+        return None;
+    }
+    match usage.last_visible.as_deref() {
+        None => Some(
+            "runs in the background but has never been on screen in the phone's usage records"
+                .into(),
+        ),
+        Some(seen) => {
+            let unseen = days_between(seen, now)?;
+            (unseen >= UNSEEN_DAYS).then(|| {
+                format!("runs in the background but has not been on screen for {unseen} days")
+            })
+        }
+    }
+}
 /// Durations such as `4d23h1m`, `12h3m2s125ms` or `0ms`.
 fn parse_duration(text: &str) -> Option<u64> {
     let mut total = 0u64;
@@ -579,6 +701,8 @@ struct Profile {
     /// Unlocked while Play Protect was turned off: the steps NoviSpy's
     /// installers took by hand, which weigh as concealment.
     tampered: bool,
+    /// Ran recently without being on screen for weeks (`works_unseen`).
+    unseen: Option<String>,
 }
 fn words(id: &str, list: &[&str]) -> Vec<String> {
     let mut found: Vec<String> = id
@@ -643,6 +767,7 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
     p.tampered = p.unlocked && crate::android_integrity::protection_off(inventory);
     p.disguise_words = words(id, DISGUISE_WORDS);
     p.monitoring_words = words(id, MONITORING_WORDS);
+    p.unseen = works_unseen(inventory, id);
     off_screen_use(inventory, id, &mut p);
     p
 }
@@ -703,7 +828,10 @@ enum Verdict {
     None,
 }
 fn verdict(origin: Origin, id: &str, p: &Profile) -> Verdict {
-    let conceals = p.hidden || p.imitates_system || p.tampered;
+    // Working out of sight under a system-like name is how stalkerware that
+    // keeps its icon passes as a system service.
+    let disguised_worker = p.unseen.is_some() && !p.disguise_words.is_empty();
+    let conceals = p.hidden || p.imitates_system || p.tampered || disguised_worker;
     let sensitive = p.capabilities.len();
     let channels = p.channels.len();
     // Recording out of sight always weighs; following the location only for
@@ -791,6 +919,7 @@ fn describe(package: &Package, origin: Origin, p: &Profile) -> String {
         ));
     }
     facts.extend(p.background_use.iter().cloned());
+    facts.extend(p.unseen.iter().cloned());
     format!("{}: {}", package.id, facts.join("; "))
 }
 fn finding(
@@ -851,6 +980,10 @@ fn coverage(inventory: &Inventory) -> (String, &'static str) {
     part(
         inventory.integrity_status == "completed",
         "system integrity",
+    );
+    part(
+        inventory.usage_status == "completed",
+        "when apps were last on screen and last ran",
     );
     let status = if read.is_empty() {
         "unsupported"
@@ -1154,6 +1287,8 @@ mod tests {
             permissions_status: "completed".into(),
             app_ops_status: "completed".into(),
             integrity_status: "completed".into(),
+            usage_status: "completed".into(),
+            usage_now: Some("2026-12-10 11:34:00".into()),
             launchable: Some(vec![
                 "com.whatsapp".into(),
                 "com.example.notes".into(),
@@ -1161,6 +1296,144 @@ mod tests {
             ]),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn reads_when_apps_were_last_on_screen_and_last_ran() {
+        // Lines as Android 16 prints them on a Nothing Phone (3a).
+        let text = "#now 2026-12-10 11:34:47\n      package=com.nothing.camera totalTimeUsed=\"00:01\" lastTimeUsed=\"2026-11-24 19:59:37\" totalTimeVisible=\"00:04\" lastTimeVisible=\"2026-11-24 19:59:39\" lastTimeComponentUsed=\"2026-12-10 10:06:51\" totalTimeFS=\"00:00\" lastTimeFS=\"1970-01-01 00:00:00\" appLaunchCount=2 \n      package=com.google.android.networkstack.tethering totalTimeUsed=\"00:00\" lastTimeUsed=\"1970-01-01 00:00:00\" totalTimeVisible=\"00:00\" lastTimeVisible=\"1970-01-01 00:00:00\" lastTimeComponentUsed=\"1970-01-01 00:00:00\" \n      package=com.nothing.camera totalTimeUsed=\"00:00\" lastTimeVisible=\"2026-11-20 08:00:00\" lastTimeComponentUsed=\"2026-12-09 08:00:00\" \n      package=bad;id lastTimeVisible=\"2026-12-01 00:00:00\"\n";
+        let (now, usage) = parse_usage(text);
+        assert_eq!(now.as_deref(), Some("2026-12-10 11:34:47"));
+        assert_eq!(
+            usage,
+            vec![
+                Usage {
+                    package: "com.google.android.networkstack.tethering".into(),
+                    last_visible: None,
+                    last_background: None,
+                },
+                Usage {
+                    package: "com.nothing.camera".into(),
+                    last_visible: Some("2026-11-24 19:59:39".into()),
+                    last_background: Some("2026-12-10 10:06:51".into()),
+                },
+            ]
+        );
+        assert_eq!(parse_usage("#now 10/12/2026\n").0, None);
+        assert_eq!(
+            days_between("2026-11-24 19:59:39", "2026-12-10 11:34:47"),
+            Some(15)
+        );
+        assert_eq!(
+            days_between("2024-02-28 00:00:00", "2024-03-01 00:00:00"),
+            Some(2)
+        );
+        assert_eq!(
+            days_between("2026-13-01 00:00:00", "2026-12-10 00:00:00"),
+            None
+        );
+    }
+
+    #[test]
+    fn working_out_of_sight_under_a_system_name_conceals_like_a_hidden_icon() {
+        let usage = |id: &str, visible: Option<&str>, ran: &str| Usage {
+            package: id.into(),
+            last_visible: visible.map(str::to_owned),
+            last_background: Some(ran.into()),
+        };
+        let grants = &["RECORD_AUDIO", "ACCESS_FINE_LOCATION", "READ_SMS"];
+        let mut inv = inventory(vec![
+            // Keeps its icon, named like a system service, never on screen,
+            // ran an hour ago, with notification access and sensitive grants.
+            package("com.sys.update.service", None, grants),
+            // The same app seen on screen yesterday: only a review point.
+            package("com.other.update.service", None, grants),
+            // A sync tool from its website: works unseen, but its name is not
+            // a system service, so it stays a review point.
+            package("org.kde.kdeconnect_tp", None, grants),
+        ]);
+        let launchable = inv.launchable.as_mut().unwrap();
+        launchable.extend([
+            "com.sys.update.service".into(),
+            "com.other.update.service".into(),
+            "org.kde.kdeconnect_tp".into(),
+        ]);
+        inv.notification_listeners = vec![
+            "com.sys.update.service/.L".into(),
+            "com.other.update.service/.L".into(),
+            "org.kde.kdeconnect_tp/.L".into(),
+        ];
+        inv.usage = vec![
+            usage("com.sys.update.service", None, "2026-12-10 10:30:00"),
+            usage(
+                "com.other.update.service",
+                Some("2026-12-09 20:00:00"),
+                "2026-12-10 10:30:00",
+            ),
+            usage(
+                "org.kde.kdeconnect_tp",
+                Some("2026-10-01 20:00:00"),
+                "2026-12-10 10:30:00",
+            ),
+        ];
+        let mut report = Report::new("android", 1);
+        analyze(&inv, &mut report);
+        let rule = |id: &str| {
+            report
+                .findings
+                .iter()
+                .find(|f| f.evidence.starts_with(id))
+                .map(|f| f.rule.as_str())
+        };
+        assert_eq!(
+            rule("com.sys.update.service"),
+            Some("enigm.behavior.android_spyware_profile")
+        );
+        assert_eq!(
+            rule("com.other.update.service"),
+            Some("enigm.heuristic.android_surveillance_capabilities")
+        );
+        assert_eq!(
+            rule("org.kde.kdeconnect_tp"),
+            Some("enigm.heuristic.android_surveillance_capabilities")
+        );
+        let unseen = report
+            .findings
+            .iter()
+            .find(|f| f.evidence.starts_with("com.sys"))
+            .unwrap();
+        assert!(
+            unseen.evidence.contains("never been on screen"),
+            "{}",
+            unseen.evidence
+        );
+        let kde = report
+            .findings
+            .iter()
+            .find(|f| f.evidence.starts_with("org.kde"))
+            .unwrap();
+        assert!(
+            kde.evidence.contains("not been on screen for 69 days"),
+            "{}",
+            kde.evidence
+        );
+        // Usage that is old, or a phone whose statistics were not read, adds nothing.
+        let mut stale = inv.clone();
+        stale.usage[0].last_background = Some("2026-12-01 10:30:00".into());
+        let mut report = Report::new("android", 1);
+        analyze(&stale, &mut report);
+        assert!(report
+            .findings
+            .iter()
+            .all(|f| f.rule != "enigm.behavior.android_spyware_profile"));
+        let mut unread = inv;
+        unread.usage_now = None;
+        let mut report = Report::new("android", 1);
+        analyze(&unread, &mut report);
+        assert!(report
+            .findings
+            .iter()
+            .all(|f| f.rule != "enigm.behavior.android_spyware_profile"));
     }
 
     #[test]

@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "No indicator: stalkerware that keeps its icon under a system-service name (com.device.sync.service), installed from an APK file, with notification access and microphone, location and SMS, that ran minutes ago but has never been on screen.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_spyware_profile | never been on screen"
+  ],
+  "allow": []
+}

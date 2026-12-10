@@ -813,6 +813,8 @@ enum BehaviorCommand {
     /// Signs of tampering: Play Protect, disabled apps, the temporary
     /// folder of USB debugging, the framework folders, setuid programs.
     Hardening,
+    /// When each app was last on screen and last ran in the background.
+    Usage,
 }
 impl BehaviorCommand {
     fn text(self) -> String {
@@ -849,6 +851,7 @@ impl BehaviorCommand {
             ),
             Self::Processes => enigm_scan_core::android_processes::COMMAND.into(),
             Self::Hardening => enigm_scan_core::android_integrity::COMMAND.into(),
+            Self::Usage => behavior::USAGE_COMMAND.into(),
         }
     }
 }
@@ -960,6 +963,17 @@ fn behavior_inventory(
         }
         _ => inventory.hardening_status = "unsupported".into(),
     }
+    let (now, usage) = shell(&BehaviorCommand::Usage.text(), 60)
+        .map(|text| behavior::parse_usage(&text))
+        .unwrap_or_default();
+    inventory.usage_status = if now.is_some() && !usage.is_empty() {
+        "completed"
+    } else {
+        "unsupported"
+    }
+    .into();
+    inventory.usage_now = now;
+    inventory.usage = usage;
     // Restricted settings exist from Android 13; older phones say nothing.
     if let Some(text) = shell(
         &BehaviorCommand::AppOps(integrity::RESTRICTED_SETTINGS).text(),
