@@ -835,7 +835,7 @@ impl BehaviorCommand {
             Self::Launcher => "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null; true".into(),
             // Filtered on the phone: the full dump exceeds the bounded output.
             Self::Permissions => format!(
-                "dumpsys package packages 2>/dev/null | grep -E '^  Package \\[|firstInstallTime=|^    codePath=|^    User 0: |archiveState=|permission\\.({}): granted=true'; true",
+                "dumpsys package packages 2>/dev/null | grep -E '^  Package \\[|firstInstallTime=|initiatingPackageName=|^    codePath=|^    User 0: |archiveState=|permission\\.({}): granted=true'; true",
                 behavior::SENSITIVE_PERMISSIONS
                     .iter()
                     .map(|(p, _)| *p)
@@ -902,7 +902,9 @@ fn behavior_inventory(
         Some(text) if text.contains("Package [") => {
             inventory.recorded = enigm_scan_core::android_integrity::parse_recorded(&text);
             let grants = behavior::parse_package_grants(&text);
+            let initiators = behavior::parse_initiators(&text);
             for package in inventory.packages.iter_mut() {
+                package.initiator = initiators.get(&package.id).cloned();
                 if let Some((granted, installed)) = grants.get(&package.id) {
                     package.granted = granted.iter().cloned().collect();
                     package.first_install = installed.clone();

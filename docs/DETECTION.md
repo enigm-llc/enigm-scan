@@ -146,6 +146,7 @@ proof of an infection, and no figure is a probability of infection.
   | Triada (Kaspersky, 2025) | A library added to the framework folder of counterfeit phones' firmware | Native libraries in `/system/framework` |
   | NoviSpy (Amnesty International, 2024) | Installed over USB in police custody after turning Play Protect off and allowing restricted settings for accessibility | Play Protect and its check of USB installs; restricted settings allowed for an app from outside the stores, which counts as concealment when Play Protect is off |
   | Morpheus (Osservatorio Nessuno, 2026) | Turned security apps off | Security apps disabled |
+  | Stalkerware and police tools installed by hand | Installed over USB with `adb install -i com.android.vending`, so the app lists the Play Store as its installer | Apps whose records name a store as installer while Android records that a computer started the install (`initiatingPackageName`, Android 11 and later): installed over USB, and counted as concealment |
   | Leaked platform keys (Android, 2022) | Malware signed with phone makers' keys ran as the system | Apps installed outside the system that run with the system's identity |
   | Stalkerware (Echap, Coalition Against Stalkerware) | Kept an icon named like a system service ("Sync service", "System update") and worked unseen after the abuser set it up | Apps from outside the stores that ran in the last two days without having been on screen for two weeks or more (Android's usage statistics), which counts as concealment when the name passes for a system service |
 
@@ -224,7 +225,7 @@ analyses the app runs, with the signed indicators the app ships
 
 The same cases also measure how much the analysis finds without any
 published indicator, which is what matters for spyware nobody has described
-yet: of the 30 cases with spyware, 14 are detected by the app's own analysis,
+yet: of the 31 cases with spyware, 15 are detected by the app's own analysis,
 8 reach a review point and 8 need an indicator. Cases of ordinary phones that
 expect a review point (behind on updates, a developer's app) are listed apart
 and not counted. A test keeps the first group from shrinking

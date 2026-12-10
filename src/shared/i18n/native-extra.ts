@@ -3216,6 +3216,17 @@ export const PATTERNS: Array<[RegExp, T]> = [
     ),
   ],
   [
+    /its records name (\S+) as installer, but the install was started from a computer/g,
+    t(
+      "su registro indica $1 como instalador, pero la instalación se inició desde un ordenador",
+      "its records name $1 as installer, but the install was started from a computer",
+      "ses informations indiquent $1 comme installateur, mais l’installation a été lancée depuis un ordinateur",
+      "laut ihren Einträgen ist $1 der Installer, die Installation wurde aber von einem Computer gestartet",
+      "i suoi dati indicano $1 come programma di installazione, ma l’installazione è stata avviata da un computer",
+      "os seus registos indicam $1 como instalador, mas a instalação foi iniciada a partir de um computador",
+    ),
+  ],
+  [
     /runs in the background but has not been on screen for (\d+) days/g,
     t(
       "funciona en segundo plano pero lleva $1 {1?día|días} sin estar en pantalla",

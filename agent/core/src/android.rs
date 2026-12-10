@@ -45,6 +45,28 @@ pub struct Package {
     /// SHA-256 of the app's other APKs (split APKs), when it has any.
     #[serde(default)]
     pub split_sha256: Vec<String>,
+    /// The package that started the install (`initiatingPackageName`,
+    /// Android 11 and later), which an installer cannot choose.
+    #[serde(default)]
+    pub initiator: Option<String>,
+}
+impl Package {
+    /// Its records name a store as installer, but the install was started
+    /// from a computer over USB: what `adb install -i <store>` leaves, so
+    /// that an app installed by hand passes as one from the store.
+    pub fn store_claimed_over_usb(&self) -> bool {
+        self.installer
+            .as_deref()
+            .is_some_and(|i| STORES.contains(&i))
+            && self.initiator.as_deref() == Some("com.android.shell")
+    }
+    /// Installed from a known app store, and not merely claiming it.
+    pub fn from_store(&self) -> bool {
+        self.installer
+            .as_deref()
+            .is_some_and(|i| STORES.contains(&i))
+            && !self.store_claimed_over_usb()
+    }
 }
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -266,8 +288,7 @@ impl Inventory {
     /// Pre-installed, or installed from a known app store. `None` when the
     /// package is not in the inventory, so callers keep the alert.
     pub fn trusted(&self, id: &str) -> Option<bool> {
-        self.package(id)
-            .map(|p| p.system || p.installer.as_deref().is_some_and(|i| STORES.contains(&i)))
+        self.package(id).map(|p| p.system || p.from_store())
     }
 }
 /// The Enigm app, with its VPN and private proxy, is not reviewed when it
@@ -283,10 +304,11 @@ impl Inventory {
 fn sideloaded(package: &Package) -> bool {
     !package.system
         && package.path.starts_with("/data/app/")
-        && package
+        && (package
             .installer
             .as_deref()
             .is_none_or(|i| SIDELOAD_INSTALLERS.contains(&i))
+            || package.store_claimed_over_usb())
 }
 /// Paths that are safe to pass to `sha256sum` inside single quotes.
 pub fn hashable(path: &str) -> bool {
@@ -298,12 +320,7 @@ pub fn hashable(path: &str) -> bool {
 /// phone's system image or a known store. Their APK is copied over USB, read
 /// and deleted; store apps are left alone.
 pub fn needs_certificate(package: &Package) -> bool {
-    !package.system
-        && !package
-            .installer
-            .as_deref()
-            .is_some_and(|i| STORES.contains(&i))
-        && hashable(&package.path)
+    !package.system && !package.from_store() && hashable(&package.path)
 }
 /// `sha256sum` output: `<64 hex>  <path>`.
 pub fn apply_hashes(packages: &mut [Package], text: &str) -> usize {
