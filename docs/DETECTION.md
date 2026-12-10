@@ -147,6 +147,7 @@ proof of an infection, and no figure is a probability of infection.
   | NoviSpy (Amnesty International, 2024) | Installed over USB in police custody after turning Play Protect off and allowing restricted settings for accessibility | Play Protect and its check of USB installs; restricted settings allowed for an app from outside the stores, which counts as concealment when Play Protect is off |
   | Morpheus (Osservatorio Nessuno, 2026) | Turned security apps off | Security apps disabled |
   | Leaked platform keys (Android, 2022) | Malware signed with phone makers' keys ran as the system | Apps installed outside the system that run with the system's identity |
+  | Stalkerware (Echap, Coalition Against Stalkerware) | Kept an icon named like a system service ("Sync service", "System update") and worked unseen after the abuser set it up | Apps from outside the stores that ran in the last two days without having been on screen for two weeks or more (Android's usage statistics), which counts as concealment when the name passes for a system service |
 
 ## What it cannot see
 

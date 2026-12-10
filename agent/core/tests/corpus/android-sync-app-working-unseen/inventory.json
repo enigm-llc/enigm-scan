@@ -1,0 +1,59 @@
+{
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "usageStatus": "completed",
+  "usageNow": "2026-12-10 11:42:41",
+  "packages": [
+    {
+      "id": "com.github.catfriend1.syncthingandroid",
+      "path": "/data/app/~~a1==/com.github.catfriend1.syncthingandroid-b2==/base.apk",
+      "installer": null,
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "ACCESS_FINE_LOCATION",
+        "READ_EXTERNAL_STORAGE"
+      ]
+    },
+    {
+      "id": "com.whatsapp",
+      "path": "/data/app/~~a1==/com.whatsapp-b2==/base.apk",
+      "installer": "com.android.vending",
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "CAMERA",
+        "READ_CONTACTS"
+      ]
+    }
+  ],
+  "launchable": [
+    "com.whatsapp",
+    "com.github.catfriend1.syncthingandroid"
+  ],
+  "notificationListeners": [
+    "com.whatsapp/.Notif"
+  ],
+  "usage": [
+    {
+      "package": "com.github.catfriend1.syncthingandroid",
+      "lastVisible": "2026-10-02 18:00:00",
+      "lastBackground": "2026-12-10 11:41:00"
+    },
+    {
+      "package": "com.whatsapp",
+      "lastVisible": "2026-12-10 09:00:00",
+      "lastBackground": "2026-12-10 11:40:00"
+    }
+  ],
+  "usageSince": "2026-01-01 23:59:59"
+}

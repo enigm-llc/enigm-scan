@@ -261,6 +261,14 @@ it("translates the spyware intelligence texts", () => {
       "com.police.agent: installed from a computer over USB (ADB), not from an app store; accessibility service enabled (can read the screen and typing); used location while not on screen 10 min ago",
       "com.police.agent: instalada desde un ordenador por USB (ADB), no desde una tienda; servicio de accesibilidad activado (puede leer la pantalla y lo que escribes); usó la ubicación sin estar en pantalla hace 10 min",
     ],
+    [
+      "com.device.sync.service: installed from an APK file, not from an app store; runs in the background but has never been on screen in the phone's usage records",
+      "com.device.sync.service: instalada desde un archivo APK, no desde una tienda; funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del teléfono",
+    ],
+    [
+      "org.kde.kdeconnect_tp: runs in the background but has not been on screen for 69 days",
+      "org.kde.kdeconnect_tp: funciona en segundo plano pero lleva 69 días sin estar en pantalla",
+    ],
   ];
   for (const [english, spanish] of evidence)
     // Dates read as the report shows them, in this computer's time zone.
@@ -268,7 +276,7 @@ it("translates the spyware intelligence texts", () => {
   // Every other language of the app has them too, with no English phrase
   // left behind.
   const englishPhrases =
-    /contacted by|dynamic DNS name|tunnel that|link to|Seen \d|executable ran|never run code|reboot\(s\)|sysdiagnose was created|installed from a computer|while not on screen| ago\b|about every|jailbroken|jailbreak's|global HTTP proxy/;
+    /contacted by|dynamic DNS name|tunnel that|link to|Seen \d|executable ran|never run code|reboot\(s\)|sysdiagnose was created|installed from a computer|while not on screen| ago\b|about every|jailbroken|jailbreak's|global HTTP proxy|runs in the background|on screen/;
   for (const language of ["fr", "de", "it", "pt"] as const) {
     for (const id of ["ios_running_processes", "ios_lockdown_mode"])
       expect(checkName(id, language)).not.toBe(id);

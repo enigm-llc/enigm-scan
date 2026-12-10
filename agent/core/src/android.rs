@@ -126,6 +126,18 @@ pub struct Inventory {
     /// Apps whose restricted settings were allowed (Android 13 and later).
     #[serde(default)]
     pub restricted_allowed: Vec<String>,
+    /// When each app was last on screen and last ran (`behavior::Usage`):
+    /// "completed" or "unsupported"; empty in inventories of older versions.
+    #[serde(default)]
+    pub usage_status: String,
+    /// The phone's local time when the usage statistics were read.
+    #[serde(default)]
+    pub usage_now: Option<String>,
+    /// When the yearly usage records began, in the phone's local time.
+    #[serde(default)]
+    pub usage_since: Option<String>,
+    #[serde(default)]
+    pub usage: Vec<crate::behavior::Usage>,
 }
 
 fn package_id(value: &str) -> bool {

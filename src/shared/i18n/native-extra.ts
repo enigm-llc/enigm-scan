@@ -2134,6 +2134,17 @@ export const FRAGMENTS: Array<[string, T]> = [
     ),
   ],
   [
+    "runs in the background but has never been on screen in the phone's usage records",
+    t(
+      "funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del teléfono",
+      "runs in the background but has never been on screen in the phone's usage records",
+      "fonctionne en arrière-plan mais n’a jamais été à l’écran selon les statistiques d’utilisation du téléphone",
+      "läuft im Hintergrund, war laut Nutzungsstatistik des Telefons aber nie auf dem Bildschirm",
+      "funziona in background ma secondo le statistiche d’uso del telefono non è mai stata sullo schermo",
+      "funciona em segundo plano mas nunca esteve no ecrã segundo as estatísticas de utilização do telefone",
+    ),
+  ],
+  [
     "no icon in the app launcher",
     t(
       "sin icono en el menú de apps",
@@ -3191,6 +3202,17 @@ export const PATTERNS: Array<[RegExp, T]> = [
       ". Vorkommen: $1, in $2. Beispiel: ",
       ". Occorrenze: $1, in $2. Esempio: ",
       ". Ocorrências: $1, em $2. Exemplo: ",
+    ),
+  ],
+  [
+    /runs in the background but has not been on screen for (\d+) days/g,
+    t(
+      "funciona en segundo plano pero lleva $1 {1?día|días} sin estar en pantalla",
+      "runs in the background but has not been on screen for $1 {1?day|days}",
+      "fonctionne en arrière-plan mais n’a pas été à l’écran depuis $1 {1?jour|jours}",
+      "läuft im Hintergrund, war aber seit $1 {1?Tag|Tagen} nicht auf dem Bildschirm",
+      "funziona in background ma non è sullo schermo da $1 {1?giorno|giorni}",
+      "funciona em segundo plano mas não está no ecrã há $1 {1?dia|dias}",
     ),
   ],
   [
