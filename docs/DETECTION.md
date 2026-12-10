@@ -141,7 +141,7 @@ proof of an infection, and no figure is a probability of infection.
   | BLASTPASS (Citizen Lab, Project Zero, 2023) | A Wallet pass holding a WebP image | Wallet passes in Messages that hold a WebP image |
   | iShutdown (Kaspersky, 2024), Pegasus | Processes running from `/private/var/db`, `/private/var/tmp` | Programs and libraries running from folders where iOS keeps no code |
   | Exploits generally (Project Zero, Apple) | Injected code; signing checks turned off; failed attempts crash | Code outside every loaded image, signing anomalies, pointer authentication crashes in exposed services |
-  | Predator (Cisco Talos, 2023) | Root loader in `/data/local/tmp/wd`; apps hidden from the package list | Root's files in the temporary folder of USB debugging; apps in the system's records missing from the list of installed apps (instant apps excluded) |
+  | Predator (Cisco Talos, 2023) | Root loader in `/data/local/tmp/wd`; apps hidden from the package list | Root's files in the temporary folder of USB debugging; apps in the system's records missing from the list of installed apps (instant apps excluded); app processes whose user ID belongs to no app in the list nor in the records |
   | Root exploits (Hermit, Chrysaor, Predator) | Root inside an app's process; setuid backdoors | Root processes in an app's sandbox; system processes running programs from writable storage; setuid programs |
   | Triada (Kaspersky, 2025) | A library added to the framework folder of counterfeit phones' firmware | Native libraries in `/system/framework` |
   | NoviSpy (Amnesty International, 2024) | Installed over USB in police custody after turning Play Protect off and allowing restricted settings for accessibility | Play Protect and its check of USB installs; restricted settings allowed for an app from outside the stores, which counts as concealment when Play Protect is off |
@@ -225,7 +225,7 @@ analyses the app runs, with the signed indicators the app ships
 
 The same cases also measure how much the analysis finds without any
 published indicator, which is what matters for spyware nobody has described
-yet: of the 31 cases with spyware, 15 are detected by the app's own analysis,
+yet: of the 32 cases with spyware, 16 are detected by the app's own analysis,
 8 reach a review point and 8 need an indicator. Cases of ordinary phones that
 expect a review point (behind on updates, a developer's app) are listed apart
 and not counted. A test keeps the first group from shrinking
