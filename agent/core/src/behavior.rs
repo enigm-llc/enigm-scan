@@ -1336,7 +1336,7 @@ mod tests {
 
     #[test]
     fn reads_when_apps_were_last_on_screen_and_last_ran() {
-        // Lines as Android 16 prints them on a Nothing Phone (3a).
+        // Lines as an Android 16 phone prints them.
         let text = "#now 2026-12-10 11:34:47\n  timeRange=\"24/11/2026, 16:27\u{2009}\u{2013}\u{2009}10/12/2026, 11:34\" \n      package=com.nothing.camera totalTimeUsed=\"00:01\" lastTimeUsed=\"2026-11-24 19:59:37\" totalTimeVisible=\"00:04\" lastTimeVisible=\"2026-11-24 19:59:39\" lastTimeComponentUsed=\"2026-12-10 10:06:51\" totalTimeFS=\"00:00\" lastTimeFS=\"1970-01-01 00:00:00\" appLaunchCount=2 \n      package=com.google.android.networkstack.tethering totalTimeUsed=\"00:00\" lastTimeUsed=\"1970-01-01 00:00:00\" totalTimeVisible=\"00:00\" lastTimeVisible=\"1970-01-01 00:00:00\" lastTimeComponentUsed=\"1970-01-01 00:00:00\" \n      package=com.nothing.camera totalTimeUsed=\"00:00\" lastTimeVisible=\"2026-11-20 08:00:00\" lastTimeComponentUsed=\"2026-12-09 08:00:00\" \n      package=bad;id lastTimeVisible=\"2026-12-01 00:00:00\"\n";
         let (now, since, usage) = parse_usage(text);
         assert_eq!(now.as_deref(), Some("2026-12-10 11:34:47"));

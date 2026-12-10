@@ -224,7 +224,7 @@ analyses the app runs, with the signed indicators the app ships
 
 The same cases also measure how much the analysis finds without any
 published indicator, which is what matters for spyware nobody has described
-yet: of the 29 cases with spyware, 13 are detected by the app's own analysis,
+yet: of the 30 cases with spyware, 14 are detected by the app's own analysis,
 8 reach a review point and 8 need an indicator. Cases of ordinary phones that
 expect a review point (behind on updates, a developer's app) are listed apart
 and not counted. A test keeps the first group from shrinking

@@ -40,6 +40,18 @@ fn time(value: Option<&str>) -> Option<i64> {
         .map(|t| t.unix_timestamp())
 }
 
+/// A pointer authentication crash counts only in a service that parses
+/// Messages: the same finding covers web content, media and the radios.
+fn in_messages(finding: &crate::model::Finding) -> bool {
+    finding.rule != "enigm.heuristic.ios_pointer_authentication_crash"
+        || finding
+            .subject
+            .as_deref()
+            .and_then(|s| s.strip_prefix("process "))
+            .and_then(|path| path.rsplit('/').next())
+            .is_some_and(crate::ios_diagnostics::message_parser)
+}
+
 pub fn link(report: &mut Report) {
     if report.device != "ios" {
         return;
@@ -49,16 +61,21 @@ pub fn link(report: &mut Report) {
             .findings
             .iter()
             .enumerate()
-            .filter(|(_, f)| rules.contains(&f.rule.as_str()))
+            .filter(|(_, f)| rules.contains(&f.rule.as_str()) && in_messages(f))
             .filter_map(|(i, f)| Some((i, time(f.timestamp.as_deref())?)))
             .collect()
     };
     let (delivered, executed) = (timed(DELIVERY), timed(EXECUTION));
+    // Every pair is counted; the notes are limited to the first ones.
     let mut links = Vec::new();
+    let mut total = 0;
     for &(first, at) in &delivered {
         for &(then, seen) in &executed {
-            if (-BEFORE..=AFTER).contains(&(seen - at)) && links.len() < MAX_LINKS {
-                links.push((first, then));
+            if (-BEFORE..=AFTER).contains(&(seen - at)) {
+                total += 1;
+                if links.len() < MAX_LINKS {
+                    links.push((first, then));
+                }
             }
         }
     }
@@ -86,8 +103,7 @@ pub fn link(report: &mut Report) {
         "attack_sequence",
         status,
         &format!(
-            "{} sequences of a sign in Messages followed within a week by code that iOS does not run. Signs without a time are not ordered; no sequence does not rule out spyware.",
-            links.len()
+            "{total} sequences of a sign in Messages followed within a week by code that iOS does not run. Signs without a time are not ordered; no sequence does not rule out spyware."
         ),
     );
 }
@@ -152,6 +168,50 @@ mod tests {
             .unwrap();
         assert_eq!(check.status, "completed");
         assert!(check.detail.starts_with("1 sequences"));
+    }
+
+    #[test]
+    fn a_pointer_authentication_crash_counts_only_in_messages() {
+        let crash = |subject: &str| {
+            let mut f = finding(subject, DELIVERY[1], Some("2026-11-20T10:00:00Z"));
+            f.subject = Some(format!("process {subject}"));
+            f
+        };
+        let mut report = Report::new("ios", 1);
+        report.findings = vec![
+            crash("/System/Library/PrivateFrameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc/com.apple.WebKit.WebContent"),
+            crash("/usr/sbin/bluetoothd"),
+            crash("/System/Library/PrivateFrameworks/IMCore.framework/imagent.app/imagent"),
+            finding("implant", EXECUTION[0], Some("2026-11-20T12:00:00Z")),
+        ];
+        link(&mut report);
+        assert!(report.findings[0].limitations.is_empty());
+        assert!(report.findings[1].limitations.is_empty());
+        assert_eq!(report.findings[2].limitations.len(), 1);
+        assert!(report.checks[0].detail.starts_with("1 sequences"));
+    }
+
+    #[test]
+    fn counts_every_sequence_beyond_the_notes() {
+        let mut report = Report::new("ios", 1);
+        for i in 0..5 {
+            report.findings.push(finding(
+                &format!("c{i}"),
+                DELIVERY[0],
+                Some("2026-11-20T10:00:00Z"),
+            ));
+        }
+        for i in 0..5 {
+            report.findings.push(finding(
+                &format!("x{i}"),
+                EXECUTION[0],
+                Some("2026-11-21T10:00:00Z"),
+            ));
+        }
+        link(&mut report);
+        assert!(report.checks[0].detail.starts_with("25 sequences"));
+        let notes: usize = report.findings.iter().map(|f| f.limitations.len()).sum();
+        assert_eq!(notes, 2 * MAX_LINKS);
     }
 
     #[test]

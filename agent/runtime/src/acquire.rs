@@ -966,7 +966,9 @@ fn behavior_inventory(
     let (now, since, usage) = shell(&BehaviorCommand::Usage.text(), 60)
         .map(|text| behavior::parse_usage(&text))
         .unwrap_or_default();
-    inventory.usage_status = if now.is_some() && !usage.is_empty() {
+    // Without the start of the records the signal cannot be weighed: the
+    // source is then reported as not read.
+    inventory.usage_status = if now.is_some() && since.is_some() && !usage.is_empty() {
         "completed"
     } else {
         "unsupported"
