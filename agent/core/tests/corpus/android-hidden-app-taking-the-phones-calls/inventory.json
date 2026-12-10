@@ -1,0 +1,45 @@
+{
+  "packages": [
+    {
+      "id": "com.callrec.helper",
+      "path": "/data/app/~~c1==/com.callrec.helper-d2==/base.apk",
+      "installer": "com.google.android.packageinstaller",
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO",
+        "READ_CALL_LOG"
+      ]
+    },
+    {
+      "id": "com.google.android.dialer",
+      "path": "/product/priv-app/GoogleDialer/GoogleDialer.apk",
+      "installer": null,
+      "sha256": null,
+      "system": true,
+      "granted": [
+        "RECORD_AUDIO",
+        "READ_CALL_LOG"
+      ]
+    }
+  ],
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "rolesStatus": "completed",
+  "roles": {
+    "android.app.role.DIALER": ["com.callrec.helper"],
+    "android.app.role.CALL_SCREENING": ["com.callrec.helper"],
+    "android.app.role.SMS": ["com.google.android.apps.messaging"]
+  },
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "launchable": [
+    "com.google.android.dialer"
+  ]
+}

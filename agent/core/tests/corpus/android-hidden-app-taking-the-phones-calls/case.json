@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "No indicator: a hidden app from an APK file that is the default phone app and screens calls, with microphone and call log access. Without its call roles it is only a point to review.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_spyware_profile"
+  ],
+  "allow": []
+}

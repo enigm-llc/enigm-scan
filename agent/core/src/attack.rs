@@ -50,6 +50,8 @@ const BY_FACT: &[(&str, &str)] = &[
     ("device administrator", "T1626.001"),
     ("keyboard enabled", "T1417.001"),
     ("default SMS app", "T1636.004"),
+    ("default phone app", "T1616"),
+    ("call screening", "T1616"),
     ("always-on VPN", "T1638"),
     ("used the microphone while not on screen", "T1429"),
     ("used the camera while not on screen", "T1512"),

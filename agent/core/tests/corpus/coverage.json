@@ -12,6 +12,7 @@
   },
   "ownAnalysis": [
     "android-app-hidden-from-the-package-list",
+    "android-hidden-app-taking-the-phones-calls",
     "android-hidden-app-with-spyware-powers",
     "android-implant-running-as-root",
     "android-novispy-style-installation",
