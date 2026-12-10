@@ -70,3 +70,67 @@ it("preserves European, Greek and Cyrillic text and exposes unsupported or hidde
     "[U+6587][U+4EF6] [U+1F600][U+202E]hidden[U+0000]\nline",
   );
 });
+
+it("names the verdict by the source of the detections and wraps long ones", async () => {
+  const detection = (rule: string) => ({
+    id: rule,
+    category: "stalkerware_app",
+    source: "https://example.invalid/source",
+    evidence: "com.example.app",
+    severity: "high" as const,
+    confidence: "medium" as const,
+    timestamp: null,
+    rule,
+    ruleVersion: "1",
+    limitations: [],
+    recommendation: "Review it",
+  });
+  const report = (rule: string): ScanReport => ({
+    schemaVersion: 1,
+    device: "android",
+    startedAt: "2026-12-10T10:00:00Z",
+    finishedAt: "2026-12-10T10:20:00Z",
+    artifactsAnalyzed: 10,
+    networkConnections: 0,
+    ruleBundleVersion: "synthetic",
+    cleanup: "completed",
+    engines: [],
+    limitations: [],
+    checks: [{ id: "m", name: "m", status: "completed", detail: "" }],
+    findings: [detection(rule)],
+  });
+  const text = async (rule: string, language: "en" | "fr") => {
+    const pdf = await buildPdf(
+      report(rule),
+      dictionaries[language],
+      "",
+      language,
+    );
+    const font = pdf.getFont().metadata as unknown as {
+      cmap: { unicode: { codeMap: Record<number, number> } };
+    };
+    const output = pdf.output();
+    return (value: string) =>
+      output.includes(
+        Array.from(value, (c) =>
+          font.cmap.unicode.codeMap[c.codePointAt(0)!]
+            .toString(16)
+            .padStart(4, "0"),
+        ).join(""),
+      );
+  };
+  const signed = "mvt.9a1b2c3d-0000-4000-a000-000000000000";
+  expect((await text(signed, "en"))("We found traces of known spyware")).toBe(
+    true,
+  );
+  const own = await text("enigm.behavior.android_spyware_profile", "en");
+  expect(own("We found signs of spyware")).toBe(true);
+  expect(own("known spyware")).toBe(false);
+  // Too long for one line in French: both halves are drawn.
+  const french = await text(signed, "fr");
+  expect(french("Nous avons trouvé")).toBe(true);
+  expect(french("espion connu")).toBe(true);
+  expect(
+    french("Nous avons trouvé des traces d’un logiciel espion connu"),
+  ).toBe(false);
+});

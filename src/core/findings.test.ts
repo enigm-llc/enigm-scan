@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { groupFindings, isReviewPoint, splitFindings } from "./findings";
+import {
+  detectionKind,
+  groupFindings,
+  isReviewPoint,
+  splitFindings,
+  verdictText,
+} from "./findings";
 import { findingLabel } from "../shared/i18n/findings";
 
 const finding = (rule: string, category: string) => ({
@@ -146,4 +152,32 @@ test("findings about the same app are shown together, led by the strongest", () 
     "android_sideloaded_apps",
     "android_background_upload",
   ]);
+});
+
+test("only a signed indicator makes the verdict known spyware", () => {
+  const copy = {
+    knownTraces: "known",
+    spywareSigns: "signs",
+    insufficient: "insufficient",
+    noSignals: "none",
+  };
+  const verdict = (...rules: string[]) =>
+    verdictText(
+      rules.map((rule) => finding(rule, "c")),
+      true,
+      copy,
+    );
+  expect(detectionKind([finding("enigm.behavior.x", "c")])).toBe("behaviour");
+  expect(
+    detectionKind([finding("mvt.9a1b2c3d-0000-4000-a000-000000000000", "c")]),
+  ).toBe("known");
+  // Any other source is a sign, never a claim of known spyware.
+  expect(verdict("synthetic-rule")).toBe("signs");
+  expect(verdict("enigm.behavior.x")).toBe("signs");
+  expect(
+    verdict("enigm.behavior.x", "mvt.9a1b2c3d-0000-4000-a000-000000000000"),
+  ).toBe("known");
+  // Review points alone never change the verdict.
+  expect(verdict("enigm.heuristic.proxy")).toBe("none");
+  expect(verdictText([], false, copy)).toBe("insufficient");
 });

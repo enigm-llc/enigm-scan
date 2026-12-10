@@ -29,6 +29,40 @@ export function isReviewPoint(finding: Finding) {
   );
 }
 
+/** A match of a signed indicator: `mvt.` and the indicator's UUID. */
+const SIGNED_INDICATOR =
+  /^mvt\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Which verdict the detections support: traces of known spyware only when a
+ * signed indicator matched; any other detection, such as Scan's own analysis
+ * (`enigm.behavior.*`), is a sign of spyware.
+ */
+export function detectionKind(detections: Finding[]) {
+  return detections.some((f) => SIGNED_INDICATOR.test(f.rule))
+    ? "known"
+    : "behaviour";
+}
+
+/** The verdict's headline, in the app and the PDF. */
+export function verdictText(
+  findings: Finding[],
+  enough: boolean,
+  copy: {
+    knownTraces: string;
+    spywareSigns: string;
+    insufficient: string;
+    noSignals: string;
+  },
+) {
+  const { detections } = splitFindings(findings);
+  if (detections.length)
+    return detectionKind(detections) === "known"
+      ? copy.knownTraces
+      : copy.spywareSigns;
+  return enough ? copy.noSignals : copy.insufficient;
+}
+
 export function splitFindings(findings: Finding[]) {
   return {
     detections: findings.filter((f) => !isReviewPoint(f)),

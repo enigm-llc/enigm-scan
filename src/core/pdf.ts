@@ -7,7 +7,7 @@ import { reportFont, fontRanges } from "./report-font";
 import { reportCopy } from "../shared/i18n/report";
 import { productCopy } from "../shared/i18n/product";
 import { findingLabel } from "../shared/i18n/findings";
-import { groupFindings } from "./findings";
+import { groupFindings, verdictText } from "./findings";
 import { actionsFor } from "./actions";
 import { actionCopy, actionsLead, actionsTitle } from "../shared/i18n/actions";
 import {
@@ -209,12 +209,17 @@ export async function buildPdf(
   y = 112;
   text(r.resultLabel.toUpperCase(), M, y, 8, TONE);
   y += 26;
-  const verdict = total ? p.review : !enough ? p.insufficient : p.noSignals;
+  const verdict = verdictText(report.findings, enough, p);
   const verdictTint: Rgb = total ? RED : enough ? GREEN : TONE;
+  // Long verdicts (French, German) take two lines; the bar spans them.
+  const verdictLines = lines(verdict, 24, CW - 14);
+  const extra = (verdictLines.length - 1) * 28;
   fill(verdictTint);
-  pdf.rect(M, y - 20, 4, 26, "F");
-  text(verdict, M + 14, y, 24, INK, { bold: true });
-  y += 22;
+  pdf.rect(M, y - 20, 4, 26 + extra, "F");
+  verdictLines.forEach((line, i) =>
+    text(line, M + 14, y + i * 28, 24, INK, { bold: true }),
+  );
+  y += 22 + extra;
   if (originLabel) paragraph(originLabel, 9.5, TONE);
   if (total) paragraph(t.warning, 9.5, TONE);
   y += 10;

@@ -198,3 +198,39 @@ it("names the ATT&CK techniques of a finding", () => {
   ).toBeTruthy();
   expect(screen.getByText("MITRE ATT&CK")).toBeTruthy();
 });
+
+it("tells traces of known spyware from signs found by Scan's own analysis", () => {
+  const behaviour = finding(
+    "enigm.behavior.android_spyware_profile",
+    "android_spyware_behavior",
+    "com.example.sync: no icon in the app launcher",
+  );
+  const known = finding(
+    "mvt.9a1b2c3d-0000-4000-a000-000000000000",
+    "stalkerware_app",
+    "com.example.spy — mSpy (stalkerware)",
+  );
+  const { unmount } = render(
+    <Report report={report([behaviour])} t={dictionaries.en} language="en" />,
+  );
+  expect(
+    screen.getByRole("heading", {
+      level: 2,
+      name: "We found signs of spyware",
+    }),
+  ).toBeTruthy();
+  unmount();
+  render(
+    <Report
+      report={report([behaviour, known])}
+      t={dictionaries.en}
+      language="en"
+    />,
+  );
+  expect(
+    screen.getByRole("heading", {
+      level: 2,
+      name: "We found traces of known spyware",
+    }),
+  ).toBeTruthy();
+});
