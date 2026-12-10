@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { ATTACK_TECHNIQUES, techniqueLabel } from "./attack";
+import { ATTACK_TECHNIQUES, cardTechniques, techniqueLabel } from "./attack";
 
 it("names every technique the engine can give", () => {
   const engine = readFileSync("agent/core/src/attack.rs", "utf8");
@@ -18,4 +18,14 @@ it("labels a technique with its ID and name", () => {
     "T1628.001 Suppress Application Icon",
   );
   expect(techniqueLabel("T9999")).toBe("T9999");
+});
+
+it("gathers the techniques of the findings grouped in one card", () => {
+  expect(
+    cardTechniques([
+      { techniques: ["T1628.001", "T1453"] },
+      {},
+      { techniques: ["T1628", "T1453"] },
+    ]),
+  ).toEqual(["T1628.001", "T1453", "T1628"]);
 });

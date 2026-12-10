@@ -34,3 +34,11 @@ export function techniqueLabel(id: string): string {
   const name = ATTACK_TECHNIQUES[id];
   return name ? `${id} ${name}` : id;
 }
+
+/** The techniques of a card: its lead finding's and those of the findings
+ * grouped with it, each once, in order. */
+export function cardTechniques(
+  findings: ReadonlyArray<{ techniques?: string[] }>,
+): string[] {
+  return [...new Set(findings.flatMap((f) => f.techniques ?? []))];
+}

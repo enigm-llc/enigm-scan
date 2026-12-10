@@ -76,7 +76,7 @@ fn techniques(finding: &Finding) -> Vec<String> {
     let mut found: Vec<String> = BY_RULE
         .iter()
         .filter(|(rule, _)| *rule == finding.rule)
-        .flat_map(|(_, ids)| ids.iter().map(|id| id.to_string()))
+        .flat_map(|(_, ids)| ids.iter().map(ToString::to_string))
         .collect();
     if BY_FACT_RULES.contains(&finding.rule.as_str()) {
         for (fact, id) in BY_FACT {

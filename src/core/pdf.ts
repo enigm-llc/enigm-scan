@@ -1,4 +1,4 @@
-import { techniqueLabel } from "./attack";
+import { cardTechniques, techniqueLabel } from "./attack";
 import { native } from "./agent";
 import { reportFileName, type ScanReport } from "./report";
 import type { Copy, Language } from "../shared/i18n/i18n";
@@ -385,12 +385,14 @@ export async function buildPdf(
         r.keepInMind,
         f.limitations.map((value) => nativeText(value, language)).join(" "),
       ],
-      ...(f.techniques?.length
+      ...(cardTechniques([f, ...related]).length
         ? [
-            [r.techniques, f.techniques.map(techniqueLabel).join(" · ")] as [
-              string,
-              string,
-            ],
+            [
+              r.techniques,
+              cardTechniques([f, ...related])
+                .map(techniqueLabel)
+                .join(" · "),
+            ] as [string, string],
           ]
         : []),
       ...(f.timestamp
