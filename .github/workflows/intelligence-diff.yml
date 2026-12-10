@@ -1,0 +1,46 @@
+name: Intelligence diff
+# On every pull request that touches the indicators or their compiler: the
+# rules a release prepared from the branch would add and remove compared with
+# the bundle the app ships, written to the run summary. Nothing is signed and
+# no secret is used, so it is safe on pull requests from forks.
+on:
+  pull_request:
+    paths:
+      - "intelligence/**"
+      - "scripts/build-intelligence.mjs"
+      - "scripts/intel/**"
+permissions:
+  contents: read
+concurrency:
+  group: intelligence-diff-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  diff:
+    name: diff
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - name: Bundle the app ships
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git show "$BASE_SHA:src-tauri/resources/intelligence/bundle-v3.json" > "$RUNNER_TEMP/base-bundle.json"
+      # The compiler needs the most visited domains and current platform
+      # data, as when a release is signed.
+      - name: Inputs of a release
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/top-1m.csv.zip" https://tranco-list.eu/top-1m.csv.zip
+          unzip -q -o "$RUNNER_TEMP/top-1m.csv.zip" -d "$RUNNER_TEMP"
+          node scripts/intel/platform-updates.mjs
+      - name: Prepare without signing and compare
+        run: |
+          next=$(( $(node -p 'require("./intelligence/release.json").version') + 1 ))
+          node scripts/build-intelligence.mjs --prepare --version="$next" --days=90 --popular="$RUNNER_TEMP/top-1m.csv"
+          node scripts/intel/diff-release.mjs "$RUNNER_TEMP/base-bundle.json" .release/payload-v3.json | tee -a "$GITHUB_STEP_SUMMARY"
