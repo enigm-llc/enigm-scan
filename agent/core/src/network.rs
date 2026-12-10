@@ -459,7 +459,7 @@ fn analyze(
     report.network_connections = connections.len() as u64;
     report.check("network_pcap","completed",&format!("{observed} device-attributed packets, {} unique bidirectional flows; observed Unix-microsecond interval {} to {}; {unsupported} packets not decoded.",connections.len(),first.unwrap_or_default(),last.unwrap_or_default()));
     if phone.is_none() {
-        report.limitations.push("Captured for at least 120 seconds, and while the copy ran up to 15 minutes, through the selected phone’s authorized USB service. This is a limited observation, not continuous monitoring or proof of no surveillance.".into());
+        report.limitations.push("Captured for at least 120 seconds, and while the copy ran up to 2 hours, through the selected phone’s authorized USB service. This is a limited observation, not continuous monitoring or proof of no surveillance.".into());
     }
     report.limitations.push(if phone.is_some() { "PCAP source and phone IP were explicitly confirmed by the operator; capture origin is not independently attested." } else { "The USB transport, rather than a manually entered IP, attributes this capture to the selected phone." }.into());
     report.limitations.push("IP endpoints, DNS questions and answers, TLS server names and HTTP hosts are decoded. QUIC (HTTP/3) and encrypted Client Hello hide server names, and encrypted DNS, tunnels, IP fragments and missing packets reduce coverage. No exfiltration inference is made.".into());

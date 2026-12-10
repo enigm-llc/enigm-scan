@@ -1001,7 +1001,15 @@ fn start_scan(
                     .is_some_and(|value| value["status"] == "completed")
                     && ["duration_reached", "size_limit"].contains(&reason)
                     && duration >= 120.0;
-                let detail = if complete {
+                // Not one packet in a whole observation: the phone was offline,
+                // which the observation must not hide behind "completed".
+                let silent = complete
+                    && observation
+                        .as_ref()
+                        .is_some_and(|value| value["packets"].as_u64() == Some(0));
+                let detail = if silent {
+                    format!("Observed for {duration:.0} seconds without a single packet: the phone was probably not connected to Wi-Fi or mobile data.")
+                } else if complete {
                     format!("Observed for {duration:.0} seconds (at least 120, longer while the copy ran). Observation completed; a threat that stays quiet meanwhile may not show up.")
                 } else {
                     let why = match reason {
@@ -1013,11 +1021,20 @@ fn start_scan(
                     };
                     format!("Observed for {duration:.0} of at least 120 seconds: {why}.")
                 };
+                // A silent observation checked nothing: it counts as a gap in
+                // coverage, so the report says its coverage is partial.
                 report.check(
                     "network_observation",
-                    if complete { "completed" } else { "failed" },
+                    if complete && !silent {
+                        "completed"
+                    } else {
+                        "failed"
+                    },
                     &detail,
                 );
+                if silent {
+                    report.limitations.push("The phone sent and received nothing while its network was observed, so the network check could not show a threat. Connect the phone to Wi-Fi or mobile data and scan again to include it.".into());
+                }
                 if !complete {
                     report.limitations.push("Network coverage is partial: the observation did not reach 120 seconds or could not be verified. The captured traffic is analyzed without implying a complete observation.".into());
                 }
@@ -1044,6 +1061,13 @@ fn start_scan(
                 match result {
                     Ok(candidate) => report = candidate,
                     Err(e) if e == "cancelled" => return Err(e),
+                    // Nothing to or from the phone was captured: nothing to
+                    // compare, which is not a failure of the analysis.
+                    Err(e) if e == "pcap_device_not_observed" => report.check(
+                        "network_pcap",
+                        "skipped",
+                        "No traffic to or from the phone was captured, so there was nothing to compare with known spyware servers.",
+                    ),
                     Err(e) => report.check("network_pcap", "failed", &e),
                 }
             } else if request.device == "ios" {
