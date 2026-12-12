@@ -1,5 +1,5 @@
 {
-  "version": 2026121201,
+  "version": 2026121202,
   "rules": 12478,
   "rulesSchema2": 11989,
   "rulesByKind": {
@@ -85,8 +85,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1797062309,
-  "expiresAt": 1804838309,
+  "issuedAt": 1797063030,
+  "expiresAt": 1804839030,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -194,6 +194,6 @@
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "638f6c462bb4e15a9e0f8825f6b80ef2ecdb5a10a9ae898d22ef43e2414b56cf",
-  "payloadV3Sha256": "88c78607ded06b680303d55f2dff31ef15845e6e94c339dd799cf51d11d910b4"
+  "payloadSha256": "efc0dfdb62b6f018936aea0f27d714c0e0bfced7da9e2c594be903d65937af9e",
+  "payloadV3Sha256": "4363704276525099a260bc68d68d5a33ca22963b5732e2a38fcb1f77f87457f5"
 }
