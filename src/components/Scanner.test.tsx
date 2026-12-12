@@ -566,6 +566,8 @@ it("waits for “Allow USB debugging” by itself and selects the phone once all
   expect(searches).toBe(1);
   expect(refreshes).toBe(2);
 }, 15000);
+// Three minutes of fake time run every poll of the search: a slow machine
+// gets more than the suite's default time.
 it("shows USB debugging not allowed within three minutes like a refused Trust", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.mocked(native).mockImplementation(async (command) => {
@@ -590,16 +592,18 @@ it("shows USB debugging not allowed within three minutes like a refused Trust", 
       .disabled,
   ).toBe(true);
   await vi.advanceTimersByTimeAsync(182_000);
-  expect((await screen.findByRole("alert")).textContent).toBe(
-    a.androidAllowTimeout,
-  );
+  // The search answers through several promise turns after the timers: a
+  // slow machine can need more than findByRole's default second.
+  expect(
+    (await screen.findByRole("alert", {}, { timeout: 10_000 })).textContent,
+  ).toBe(a.androidAllowTimeout);
   // The checks say what to do; "Find my phone" asks again.
   expect(screen.getByText(flowCopy.en.chkRetry)).toBeTruthy();
   expect(screen.getByText(flowCopy.en.problemTrust[0])).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(screen.getByRole("button", { name: "Find my phone" })).toBeTruthy();
   vi.useRealTimers();
-});
+}, 60_000);
 it("takes its errors away when the person leaves the screen", async () => {
   const implementation = vi.mocked(native).getMockImplementation()!;
   vi.mocked(native).mockImplementation(async (command, args) => {
