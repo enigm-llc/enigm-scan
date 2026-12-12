@@ -1,20 +1,20 @@
 {
-  "version": 2026121001,
-  "rules": 12466,
-  "rulesSchema2": 11977,
+  "version": 2026121202,
+  "rules": 12478,
+  "rulesSchema2": 11989,
   "rulesByKind": {
     "android_property": 3,
     "app_cert_sha1": 486,
     "app_cert_sha256": 11,
-    "app_id": 687,
+    "app_id": 691,
     "configuration_profile_id": 1,
-    "domain": 6930,
+    "domain": 6934,
     "email": 65,
     "file_name": 14,
     "file_path": 49,
-    "ip": 115,
-    "process_name": 83,
-    "sha256": 4022
+    "ip": 116,
+    "process_name": 85,
+    "sha256": 4023
   },
   "families": [
     [
@@ -46,24 +46,24 @@
     "org.thoughtcrime.securesms"
   ],
   "platformUpdates": {
-    "checked": "2026-12-10",
+    "checked": "2026-12-12",
     "sources": {
       "apple": {
         "url": "https://support.apple.com/en-us/100100",
-        "sha256": "a8a2097814f32118686df802c86f83f10f6f591442b4aa1e5448d483a44868a3"
+        "sha256": "c1a993aaf1fb311a37ed4b20750e47324f42c4eb548b3c970bc518c56fd668f6"
       },
       "android": {
         "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-        "sha256": "8991d72bfa2b394cff1c3e712702069cd6e9a5f99a0a6a942b4a285043f91aa2"
+        "sha256": "a511f76fee66d683968e287862cc39962f892cb0d485933b01be3dbe4b2d05d6"
       },
       "kev": {
         "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-        "sha256": "e52246df1ddef71e97e65ba470503d0270fa725e7dd48d9f6217317b7349aa58"
+        "sha256": "efe803f6ad8c0da7e5989c87c658b3ebc656f59d9b9bbc47e84506ddfc232c22"
       }
     },
-    "kevVersion": "2026.12.10"
+    "kevVersion": "2026.12.11"
   },
-  "omittedUnsupportedPatterns": 10,
+  "omittedUnsupportedPatterns": 11,
   "omittedSharedInfrastructure": [
     "2026-03-03_coruna_cryptowaters_coruna.stix2: file_name com.apple.photolibraryd.plist",
     "2026-05-26_btmob_btmob.stix2: ip 104.21.64.137",
@@ -85,8 +85,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1796916463,
-  "expiresAt": 1804692463,
+  "issuedAt": 1797063030,
+  "expiresAt": 1804839030,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -127,6 +127,10 @@
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2026-05-26_btmob/btmob.stix2",
       "sha256": "6bada3d46e6ac53019d80ccea991611125e8eefdd00b5bd0ea23ac48f2dca15a"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/3dac5fbdf7b2a501b47291fd1acea064f72080ec/2026-12-03_robco_ultramob/ultramob.stix2",
+      "sha256": "ee8cb45da17f3ebed38cf793cced2eb700f38eb38ba081addf75a9a0074b182b"
     },
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/ResidentBat/residentbat.stix2",
@@ -190,6 +194,6 @@
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "d47e1ac5a05420c6d68c916a1aec2d7c861cca2a2451df48cbbdcda045c5339b",
-  "payloadV3Sha256": "7dbbe373569a916750992f2cb7bd6ce01cae7212356183ec3b374597e665adfe"
+  "payloadSha256": "efc0dfdb62b6f018936aea0f27d714c0e0bfced7da9e2c594be903d65937af9e",
+  "payloadV3Sha256": "4363704276525099a260bc68d68d5a33ca22963b5732e2a38fcb1f77f87457f5"
 }
