@@ -19,6 +19,7 @@ pub const SHARED_PARENTS: &[&str] = &[
     "cloudfront.net",
     "ddns.net",
     "duckdns.org",
+    "dynamic-m.com",
     "dynu.net",
     "firebaseapp.com",
     "firebaseio.com",

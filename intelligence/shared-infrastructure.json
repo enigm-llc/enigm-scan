@@ -10,7 +10,7 @@
   ],
   "domains": [
     "000webhostapp.com", "amazonaws.com", "appspot.com", "azureedge.net", "azurewebsites.net", "blogspot.com",
-    "cloudfront.net", "ddns.net", "duckdns.org", "dynu.net", "firebaseapp.com", "firebaseio.com", "fly.dev",
+    "cloudfront.net", "ddns.net", "duckdns.org", "dynamic-m.com", "dynu.net", "firebaseapp.com", "firebaseio.com", "fly.dev",
     "github.io", "glitch.me", "googleapis.com", "herokuapp.com", "hopto.org", "netlify.app", "ngrok-free.app",
     "ngrok.io", "no-ip.com", "no-ip.org", "onrender.com", "pages.dev", "repl.co", "sytes.net", "vercel.app",
     "web.app", "weebly.com", "wixsite.com", "wordpress.com", "workers.dev", "zapto.org",
