@@ -60,6 +60,12 @@
     "sha256": "6bada3d46e6ac53019d80ccea991611125e8eefdd00b5bd0ea23ac48f2dca15a"
   },
   {
+    "file": "2026-12-03_robco_ultramob_ultramob.stix2",
+    "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/3dac5fbdf7b2a501b47291fd1acea064f72080ec/2026-12-03_robco_ultramob/ultramob.stix2",
+    "commit": "3dac5fbdf7b2a501b47291fd1acea064f72080ec",
+    "sha256": "ee8cb45da17f3ebed38cf793cced2eb700f38eb38ba081addf75a9a0074b182b"
+  },
+  {
     "file": "ResidentBat_residentbat.stix2",
     "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/ResidentBat/residentbat.stix2",
     "commit": "b22ddf05e1a31e7732b8895676987c5c3482ef65",
