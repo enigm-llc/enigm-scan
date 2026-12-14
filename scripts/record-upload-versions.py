@@ -1,6 +1,6 @@
 """Record the R2 upload version of each installer of a release.
 
-Usage: python scripts/record-upload-versions.py DEPLOYMENT
+Usage: python scripts/record-upload-versions.py production|staging
 
 For every file of releases/manifest.json (written by release-manifest.py from
 the approved packages), asks the release verifier to read the uploaded object
@@ -9,25 +9,51 @@ returns the object's R2 upload version only when they match, and that version
 is written into that deployment's section of releases/r2-versions.json, which
 the download service checks on every request. Any refusal stops here.
 
-RELEASE_VERIFIER_URL (an https address) and RELEASE_VERIFY_TOKEN come from
-the environment: the release-r2 environment holds them for production.
+RELEASE_VERIFIER_URL and RELEASE_VERIFY_TOKEN come from the environment (the
+release-r2 environment holds them for production). The token is sent only to
+the verifier authorized for that deployment, whose https origin is pinned
+below by its SHA-256, and never through a redirect.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 RELEASES = Path(__file__).resolve().parent.parent / 'releases'
 MANIFEST = RELEASES / 'manifest.json'
 VERSIONS = RELEASES / 'r2-versions.json'
-# A section of the versions file: production, or another deployment's name.
-DEPLOYMENT = re.compile(r'^[a-z][a-z0-9-]{0,31}$')
-# An https origin with no path, query or credentials.
-VERIFIER = re.compile(r'^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$')
+# SHA-256 of the https origin of the verifier authorized for each
+# deployment: changing where the token may go is a reviewed code change.
+VERIFIERS = {
+    'production': '84953f45532d5d71bdb53072ae629e09cde10cf601aab0cfacf9adb77f862a4e',
+    'staging': '9444a3598d748cf55208b673ef34907dcb6f2015097651d5b9867c340dda7793',
+}
 VERSION = re.compile(r'^[A-Za-z0-9._:-]{1,128}$')
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuses every redirect, so the token never leaves the pinned origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, 'redirect refused', headers, fp)
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
+def authorized(deployment, url):
+    """Whether URL is exactly the pinned https origin of DEPLOYMENT."""
+    parts = urllib.parse.urlsplit(url)
+    if (parts.scheme != 'https' or not parts.hostname or parts.username or parts.password
+            or parts.port is not None or parts.path or parts.query or parts.fragment):
+        return False
+    origin = 'https://' + parts.hostname
+    return hashlib.sha256(origin.encode()).hexdigest() == VERIFIERS.get(deployment)
 
 
 def ask(url, token, item):
@@ -38,9 +64,10 @@ def ask(url, token, item):
                  'User-Agent': 'enigm-scan-release'},
         method='POST',
     )
-    # The address is the configured https origin, checked in main() (VERIFIER).
+    # The address is the pinned origin, checked in main() (authorized), and
+    # the opener refuses redirects.
     # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
-    with urllib.request.urlopen(request, timeout=300) as response:
+    with OPENER.open(request, timeout=300) as response:
         return json.load(response)
 
 
@@ -64,13 +91,13 @@ def verify(url, token, item):
 
 
 def main():
-    if len(sys.argv) != 2 or not DEPLOYMENT.match(sys.argv[1]):
+    if len(sys.argv) != 2 or sys.argv[1] not in VERIFIERS:
         raise SystemExit(__doc__)
     deployment = sys.argv[1]
     url = os.environ.get('RELEASE_VERIFIER_URL', '').rstrip('/')
     token = os.environ.get('RELEASE_VERIFY_TOKEN', '')
-    if not VERIFIER.match(url) or len(token) < 32:
-        raise SystemExit('RELEASE_VERIFIER_URL (an https origin) and RELEASE_VERIFY_TOKEN are required')
+    if not authorized(deployment, url) or len(token) < 32:
+        raise SystemExit("RELEASE_VERIFIER_URL must be this deployment's authorized verifier and RELEASE_VERIFY_TOKEN is required")
     manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
     versions = json.loads(VERSIONS.read_text(encoding='utf-8'))
     versions.pop('comment', None)
