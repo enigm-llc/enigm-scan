@@ -128,18 +128,9 @@ impl<'de, T: DeserializeOwned> Visitor<'de> for ArrayVisitor<T> {
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self::Value, A::Error> {
-        if matches!(self.invalid_record, InvalidRecord::Reject) {
-            let mut records = Vec::new();
-            for _ in 0..self.limits.max_records {
-                let Some(record) = sequence.next_element::<T>()? else {
-                    return Ok(records);
-                };
-                records.push(record);
-            }
-            while sequence.next_element::<IgnoredAny>()?.is_some() {}
-            return Ok(records);
-        }
-
+        // Both modes read each record within the per-record and retained
+        // budgets before anything is kept; they differ only in what a record
+        // of another shape does: rejected, it fails the whole read.
         let mut records = Vec::new();
         let mut seen = 0usize;
         let mut remaining_nodes = self.limits.max_retained_nodes;
@@ -159,11 +150,18 @@ impl<'de, T: DeserializeOwned> Visitor<'de> for ArrayVisitor<T> {
             seen += 1;
             let used_nodes = budget.used_nodes();
             let used_string_bytes = budget.used_string_bytes();
-            // A record of another shape is skipped; only kept ones use the budget.
-            if let Ok(record) = serde_json::from_value(value) {
-                remaining_nodes -= used_nodes;
-                remaining_string_bytes -= used_string_bytes;
-                records.push(record);
+            // A record of another shape is skipped or rejects the read; only
+            // kept ones use the retained budget.
+            match serde_json::from_value(value) {
+                Ok(record) => {
+                    remaining_nodes -= used_nodes;
+                    remaining_string_bytes -= used_string_bytes;
+                    records.push(record);
+                }
+                Err(_) if matches!(self.invalid_record, InvalidRecord::Reject) => {
+                    return Err(serde::de::Error::custom("json_record_invalid"));
+                }
+                Err(_) => {}
             }
         }
 
@@ -402,6 +400,45 @@ mod tests {
                 url: "https://a.example".into()
             }]
         );
+    }
+
+    #[test]
+    fn a_strict_read_keeps_to_the_same_budgets() {
+        // A text longer than a record may hold, or more nodes than it may
+        // have, ends the read in both modes before anything is kept.
+        let long = format!(r#"[{{"url":"{}"}}]"#, "a".repeat(5000));
+        let deep = format!(
+            r#"[{{"url":"https://a.example","more":[{}]}}]"#,
+            vec!["1"; 200].join(",")
+        );
+        for json in [long, deep] {
+            let json = file(&json);
+            for mode in [InvalidRecord::Reject, InvalidRecord::Skip] {
+                assert!(read_array::<Visit>(json.path(), LIMITS, mode).is_none());
+            }
+        }
+        // A record of another shape rejects a strict read and is skipped
+        // otherwise.
+        let json = file(r#"[{"url":"https://a.example"},{"other":1}]"#);
+        assert!(read_array::<Visit>(json.path(), LIMITS, InvalidRecord::Reject).is_none());
+        assert_eq!(
+            read_array::<Visit>(json.path(), LIMITS, InvalidRecord::Skip)
+                .unwrap()
+                .len(),
+            1
+        );
+        // The records kept share one budget: three records of 2000 bytes do
+        // not fit in 5000 retained bytes.
+        let limits = Limits {
+            max_records: 10,
+            max_retained_string_bytes: 5000,
+            ..LIMITS
+        };
+        let url = "u".repeat(2000);
+        let json = file(&format!(
+            r#"[{{"url":"{url}"}},{{"url":"{url}"}},{{"url":"{url}"}}]"#
+        ));
+        assert!(read_array::<Visit>(json.path(), limits, InvalidRecord::Reject).is_none());
     }
 
     #[test]

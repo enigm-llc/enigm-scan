@@ -401,6 +401,86 @@ fn include_file_result(
     }
     report.artifacts_analyzed += 1;
 }
+/// The evidence folder walked one file at a time, in the order the system
+/// lists it, within the entry, depth and time limits, keeping no list of
+/// what it has seen. Entries it cannot
+/// read or that are not plain files are counted as skipped.
+struct Walk {
+    entries: walkdir::IntoIter,
+    root: std::path::PathBuf,
+    seen: usize,
+    skipped: usize,
+    done: bool,
+}
+impl Walk {
+    fn new(root: &Path) -> Self {
+        Self {
+            entries: walkdir::WalkDir::new(root)
+                .follow_links(false)
+                .max_depth(40)
+                // No sorting: walkdir would read each whole folder first.
+                .into_iter(),
+            root: root.to_path_buf(),
+            seen: 0,
+            skipped: 0,
+            done: false,
+        }
+    }
+    /// The next file's path relative to the root; `Err` when cancelled.
+    fn next_file(
+        &mut self,
+        cancel: &AtomicBool,
+        deadline: Instant,
+    ) -> Option<Result<std::path::PathBuf, &'static str>> {
+        while !self.done {
+            if cancel.load(Ordering::Relaxed) {
+                return Some(Err("cancelled"));
+            }
+            let entry = self.entries.next()?;
+            self.seen += 1;
+            if self.seen > ENTRY_LIMIT || Instant::now() > deadline {
+                self.skipped += 1;
+                self.done = true;
+                return None;
+            }
+            let Ok(entry) = entry else {
+                self.skipped += 1;
+                continue;
+            };
+            if entry.file_type().is_dir() {
+                continue;
+            }
+            if !entry.file_type().is_file() {
+                self.skipped += 1;
+                continue;
+            }
+            match entry.path().strip_prefix(&self.root) {
+                Ok(relative) => return Some(Ok(relative.to_path_buf())),
+                Err(_) => self.skipped += 1,
+            }
+        }
+        None
+    }
+}
+/// Hands the walk's next file to the workers; false when there is none.
+fn dispatch_next(
+    walk: &mut Walk,
+    send: &std::sync::mpsc::SyncSender<(usize, std::path::PathBuf)>,
+    dispatched: &mut usize,
+    cancel: &AtomicBool,
+    deadline: Instant,
+) -> Result<bool, &'static str> {
+    match walk.next_file(cancel, deadline) {
+        Some(Ok(relative)) => {
+            send.send((*dispatched, relative))
+                .map_err(|_| "scan_failed")?;
+            *dispatched += 1;
+            Ok(true)
+        }
+        Some(Err(error)) => Err(error),
+        None => Ok(false),
+    }
+}
 pub fn scan_directory(
     root: &Path,
     device: &str,
@@ -427,37 +507,17 @@ pub fn scan_directory(
     if cancel.load(Ordering::Relaxed) {
         return Err("cancelled".into());
     }
-    // Enumerate first (bounded), then hash and tokenize files in parallel.
-    let mut files = Vec::new();
-    for (index, entry) in walkdir::WalkDir::new(&root)
-        .follow_links(false)
-        .max_depth(40)
-        .into_iter()
-        .enumerate()
-    {
-        if cancel.load(Ordering::Relaxed) {
-            return Err("cancelled".into());
-        }
-        if index >= ENTRY_LIMIT || Instant::now() > deadline {
-            skipped += 1;
-            break;
-        }
-        let Ok(entry) = entry else {
-            skipped += 1;
-            continue;
-        };
-        if entry.file_type().is_dir() {
-            continue;
-        }
-        if !entry.file_type().is_file() {
-            skipped += 1;
-            continue;
-        }
-        match entry.path().strip_prefix(&root) {
-            Ok(relative) => files.push(relative.to_path_buf()),
-            Err(_) => skipped += 1,
-        }
+    // A first pass only counts the files, so progress has a total without
+    // holding millions of paths. The second pass hands each path to the
+    // bounded work window as it is needed, so memory stays at that window
+    // whatever the number of files.
+    let mut counting = Walk::new(&root);
+    let mut to_review = 0u64;
+    while let Some(next) = counting.next_file(cancel, deadline) {
+        next?;
+        to_review += 1;
     }
+    let mut walk = Walk::new(&root);
     let workers = std::thread::available_parallelism()
         .map(std::num::NonZeroUsize::get)
         .unwrap_or(2)
@@ -465,11 +525,11 @@ pub fn scan_directory(
     let queue_limit = workers * 2;
     // Dispatch only a small window of work. The bounded result channel and
     // ordered pending map can therefore never retain the whole scan.
-    let (task_send, task_receive) = std::sync::mpsc::sync_channel::<usize>(queue_limit);
+    let (task_send, task_receive) =
+        std::sync::mpsc::sync_channel::<(usize, std::path::PathBuf)>(queue_limit);
     let task_receive = std::sync::Mutex::new(task_receive);
     let (result_send, result_receive) = std::sync::mpsc::sync_channel(queue_limit);
     std::thread::scope(|scope| -> Result<(), String> {
-        let files = &files;
         let dir = &dir;
         for _ in 0..workers {
             let result_send = result_send.clone();
@@ -479,34 +539,36 @@ pub fn scan_directory(
                     Ok(receiver) => receiver.recv(),
                     Err(_) => return,
                 };
-                let Ok(i) = task else {
+                let Ok((i, relative)) = task else {
                     return;
                 };
                 if cancel.load(Ordering::Relaxed) {
                     return;
                 }
-                let result = examine(dir, &files[i], rules, cancel, deadline);
+                let result = examine(dir, &relative, rules, cancel, deadline);
                 if result_send.send((i, result)).is_err() {
                     return;
                 }
             });
         }
         drop(result_send);
-        let to_review = files.len() as u64;
         progress(0, to_review);
-        let mut failure = None;
-        let mut next_to_send = 0;
-        while next_to_send < files.len().min(queue_limit) {
-            if task_send.send(next_to_send).is_err() {
-                failure = Some("scan_failed");
-                break;
+        let mut failure: Option<&'static str> = None;
+        let mut dispatched = 0usize;
+        let mut more = true;
+        while more && dispatched < queue_limit {
+            match dispatch_next(&mut walk, &task_send, &mut dispatched, cancel, deadline) {
+                Ok(sent) => more = sent,
+                Err(error) => {
+                    failure = Some(error);
+                    more = false;
+                }
             }
-            next_to_send += 1;
         }
         let mut next_to_include = 0;
         let mut completed = 0;
         let mut pending = std::collections::BTreeMap::new();
-        while failure.is_none() && next_to_include < files.len() {
+        while failure.is_none() && next_to_include < dispatched {
             if cancel.load(Ordering::Relaxed) {
                 failure = Some("cancelled");
                 break;
@@ -514,7 +576,7 @@ pub fn scan_directory(
             match result_receive.recv_timeout(Duration::from_millis(200)) {
                 Ok((i, result)) => {
                     completed += 1;
-                    progress(completed, to_review);
+                    progress(completed, to_review.max(completed));
                     if pending.insert(i, result).is_some() {
                         failure = Some("scan_failed");
                         break;
@@ -533,12 +595,14 @@ pub fn scan_directory(
             while let Some(result) = pending.remove(&next_to_include) {
                 include_file_result(result, &mut report, &mut matches, &mut total, &mut skipped);
                 next_to_include += 1;
-                if next_to_send < files.len() {
-                    if task_send.send(next_to_send).is_err() {
-                        failure = Some("scan_failed");
-                        break;
+                if more {
+                    match dispatch_next(&mut walk, &task_send, &mut dispatched, cancel, deadline) {
+                        Ok(sent) => more = sent,
+                        Err(error) => {
+                            failure = Some(error);
+                            more = false;
+                        }
                     }
-                    next_to_send += 1;
                 }
             }
         }
@@ -551,7 +615,11 @@ pub fn scan_directory(
             None => Ok(()),
         }
     })?;
-    progress(report.artifacts_analyzed, files.len() as u64);
+    skipped += walk.skipped;
+    progress(
+        report.artifacts_analyzed,
+        to_review.max(report.artifacts_analyzed),
+    );
     report.check("local_indicators","completed",&format!("{} files read; {} bytes examined; {} inaccessible, special or limit-reached entries omitted.",report.artifacts_analyzed,total,skipped));
     if skipped > 0 {
         report.check("artifact_coverage","skipped","Some artifacts were not analyzed. Hashes stream without a file-size or total-volume cap. Text tokenization: 2 MiB per file; entry limit: 10000000; depth: 40; duration: 24 hours.")
@@ -572,6 +640,56 @@ pub fn scan_directory(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn walks_the_evidence_one_file_at_a_time() {
+        let root = tempfile::tempdir().unwrap();
+        for name in ["b", "a/2", "a/1", "c/d/e"] {
+            let path = root.path().join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "text").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::net::UnixListener::bind(root.path().join("socket")).unwrap();
+        let cancel = AtomicBool::new(false);
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let mut walk = Walk::new(root.path());
+        let mut files = Vec::new();
+        while let Some(next) = walk.next_file(&cancel, deadline) {
+            files.push(next.unwrap().to_string_lossy().replace('\\', "/"));
+        }
+        files.sort();
+        assert_eq!(files, ["a/1", "a/2", "b", "c/d/e"]);
+        #[cfg(unix)]
+        assert_eq!(walk.skipped, 1);
+        // Cancelled, the walk says so instead of ending quietly.
+        cancel.store(true, Ordering::Relaxed);
+        let mut walk = Walk::new(root.path());
+        assert_eq!(walk.next_file(&cancel, deadline), Some(Err("cancelled")));
+    }
+    #[test]
+    fn many_files_are_all_examined_through_the_small_work_window() {
+        let root = tempfile::tempdir().unwrap();
+        for i in 0..300 {
+            std::fs::write(root.path().join(format!("{i:03}.txt")), format!("file {i}")).unwrap();
+        }
+        std::fs::write(root.path().join("150.txt"), "https://indicator.invalid/x").unwrap();
+        let (bytes, key) = crate::rules::tests::fixture(1000);
+        let rules = VerifiedRules::verify(&bytes, &key, 1000, 1).unwrap();
+        let seen = std::sync::Mutex::new(Vec::new());
+        let report = scan_directory(
+            root.path(),
+            "ios",
+            &rules,
+            &AtomicBool::new(false),
+            |done, total| seen.lock().unwrap().push((done, total)),
+        )
+        .unwrap();
+        assert_eq!(report.artifacts_analyzed, 300);
+        assert_eq!(report.findings.len(), 1);
+        let seen = seen.into_inner().unwrap();
+        assert_eq!(seen.first(), Some(&(0, 300)));
+        assert_eq!(seen.last(), Some(&(300, 300)));
+    }
     #[test]
     fn scans_real_files_without_substring_false_positives() {
         let root = tempfile::tempdir().unwrap();
