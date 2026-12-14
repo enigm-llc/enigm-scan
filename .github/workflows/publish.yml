@@ -59,9 +59,18 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: python3 scripts/upload-installers.py "$RUNNER_TEMP/packages" < /dev/null
+      # The download service serves only the exact uploads read and checked
+      # here; the version file is committed with the manifest.
+      - name: Record the verified upload versions
+        env:
+          RELEASE_VERIFIER_URL: ${{ vars.RELEASE_VERIFIER_URL }}
+          RELEASE_VERIFY_TOKEN: ${{ secrets.RELEASE_VERIFY_TOKEN }}
+        run: python3 scripts/record-upload-versions.py production
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-manifest
-          path: releases/manifest.json
+          path: |
+            releases/manifest.json
+            releases/r2-versions.json
           if-no-files-found: error
           retention-days: 30

@@ -1,6 +1,7 @@
 import intelligenceV2 from "../src-tauri/resources/intelligence/bundle-v2.json";
 import intelligenceV3 from "../src-tauri/resources/intelligence/bundle-v3.json";
 import manifest from "../releases/manifest.json";
+import verifiedUploads from "../releases/r2-versions.json";
 
 const secure = {
   "X-Content-Type-Options": "nosniff",
@@ -178,7 +179,19 @@ export default {
               partial ? { range: { offset, length } } : undefined,
             );
       if (!object) return new Response(null, { status: 404, headers: secure });
-      if (object.size !== file.bytes || object.etag !== file.etag) {
+      // Served only while the object is the very upload whose complete read
+      // matched the approved SHA-256: R2 gives every write a new version,
+      // so any later write, even of the same bytes, is refused until it is
+      // verified again. HEAD and ranges are checked against the same object.
+      const verified = verifiedUploads[env.RELEASE_ENV]?.[file.key];
+      if (
+        typeof verified !== "string" ||
+        verified.length === 0 ||
+        object.version !== verified ||
+        object.size !== file.bytes ||
+        object.etag !== file.etag
+      ) {
+        await object.body?.cancel?.();
         return new Response(null, { status: 503, headers: secure });
       }
       // One download per complete request from the first byte; resumed
