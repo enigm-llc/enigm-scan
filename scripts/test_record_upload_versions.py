@@ -61,7 +61,8 @@ class Redirects(unittest.TestCase):
                 self.end_headers()
 
             def log_message(self, *args):
-                pass
+                # Quiet: the test server's request log is not needed.
+                return
 
         server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
