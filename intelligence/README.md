@@ -51,27 +51,15 @@ which carry no publication dates, are recorded as undated (`"undated"`).
 Each source keeps its license and attribution next to it (see
 [THIRD-PARTY-LICENSES.txt](../THIRD-PARTY-LICENSES.txt)).
 
-## Daily review
+## Reviewing new sources
 
-Every morning the workflow `.github/workflows/intelligence-watch.yml` posts
-to the open issue labelled `intelligence` what may deserve new indicators:
-
-- what changed upstream in the sources above (`scripts/intel/check-sources.mjs`);
-- the indicators published in new public research, found by the research
-  worker (`research/`). Every six hours it reads a fixed list of feeds
-  (Citizen Lab, Amnesty, Kaspersky, ESET, Google Threat Intelligence, Access
-  Now, TechCrunch, Jamf, Zimperium, Check Point, Cisco Talos, Volexity,
-  Unit 42, Microsoft, Recorded Future and Meta), asks Claude which
-  indicators of phone spyware each new article publishes, each with the
-  sentence it comes from, and keeps only those whose sentence is word for
-  word in the article. Its result is public, read-only, at
-  <https://research.scan.enigm.io/latest.json>.
-
-Nothing in this review changes the indicators the app uses. A maintainer
-checks each candidate against its article, adds the accepted ones to
-`reviewed-research.json` (and the ones left out, with the reason), runs
-`scripts/intel/research-articles.mjs`, and builds and signs a release as below. The worker holds no
-signing key, and its API key is only a secret of the worker in Cloudflare.
+The maintainers follow what changes upstream in the sources above
+(`scripts/intel/check-sources.mjs` lists it) and new public research on
+phone spyware. Nothing in that review changes the indicators the app uses.
+Each candidate is checked against the article it comes from, quoted word
+for word; the accepted ones go into `reviewed-research.json` (and the ones
+left out, with the reason), `scripts/intel/research-articles.mjs` converts
+them, and a release is built and signed as below.
 
 ## Building a release
 
