@@ -135,10 +135,42 @@ serves files listed in [releases/manifest.json](../releases/manifest.json).
    python scripts/upload-installers.py ARTIFACT_DIRECTORY < TOKEN_FILE
    ```
 
-2. Review the manifest and copy it to `releases/manifest.json`.
-3. Push the manifest to `main`. Cloudflare Workers Builds deploys the website,
-   which then offers the new packages.
+   It then asks the release verifier for each package's R2 upload version
+   (`scripts/record-upload-versions.py`, below) and keeps
+   `releases/r2-versions.json` with the manifest in the artifact.
+2. Review the manifest and copy it and `releases/r2-versions.json` to
+   `releases/`.
+3. Push both to `main` in one commit. Cloudflare Workers Builds deploys the
+   website, which then offers the new packages.
 4. Download each package from scan.enigm.io and compare its SHA-256.
+
+### Serving only the verified uploads
+
+The download service cannot hash a whole installer on every request, so it
+serves an installer only while its R2 object is the very upload that was
+checked: R2 gives every write a new upload version, and
+`releases/r2-versions.json` holds the version of each verified upload, one
+section per deployment (`RELEASE_ENV` in `wrangler.jsonc`). Any later write
+to the key, even of the same bytes, is answered with 503, for HEAD, complete
+and ranged requests alike, until it is verified again. The versions are not
+secret and are not content hashes; the public manifest does not list them.
+
+The release verifier (`release-verifier/`) is a separate Worker with
+read-only use of the bucket, reached only with its token. Asked about a key,
+it reads the object once in full and returns that object's version only if
+its size and SHA-256 match the approved package's. The maintainers deploy it
+by hand, apart from the website; the `release-r2` environment holds its
+address as the variable `RELEASE_VERIFIER_URL` and its token as
+`RELEASE_VERIFY_TOKEN`.
+
+A change to the download service, the verifier or the versions is checked in
+a separate deployment with its own bucket before it reaches `main`: for every
+package a HEAD, a complete download and a resumed download reassembled to
+the full SHA-256 must succeed; an object rewritten with the same bytes, and
+one with other bytes, must be refused with no content, and the verifier must
+refuse a digest that does not match. The service and the versions file go to
+`main` in the same commit: deployed alone, the service would refuse every
+installer.
 
 ## Indicators
 

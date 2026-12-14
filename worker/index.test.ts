@@ -18,14 +18,30 @@ vi.mock("../releases/manifest.json", async (importOriginal) => {
   };
 });
 
+vi.mock("../releases/r2-versions.json", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../releases/r2-versions.json")>();
+  const { default: actual } = await vi.importActual<
+    typeof import("../releases/manifest.json")
+  >("../releases/manifest.json");
+  return {
+    default: {
+      ...original.default,
+      production: { [actual.files[0].key]: "upload-1" },
+    },
+  };
+});
+
 const file = manifest.files[0];
 function env() {
   const object = {
     size: file.bytes,
     etag: file.etag,
+    version: "upload-1",
     body: new Uint8Array([1, 2, 3]),
   };
   return {
+    RELEASE_ENV: "production",
     STATS: { writeDataPoint: vi.fn() },
     ASSETS: { fetch: vi.fn(() => new Response("asset")) },
     RELEASES: {
@@ -88,6 +104,44 @@ describe("public installer boundary", () => {
           .status,
       ).toBe(416);
     }
+  });
+  it("serves only the verified upload, for HEAD, whole files and ranges alike", async () => {
+    // Rewritten with the same bytes, size and ETag: a new upload is refused
+    // until it is verified again.
+    const rewritten = {
+      size: file.bytes,
+      etag: file.etag,
+      version: "upload-2",
+      body: new Uint8Array([1, 2, 3]),
+    };
+    for (const init of [
+      { method: "HEAD" },
+      {},
+      { headers: { Range: "bytes=0-2" } },
+    ]) {
+      const e = env();
+      e.RELEASES.head.mockResolvedValueOnce(rewritten);
+      e.RELEASES.get.mockResolvedValueOnce(rewritten);
+      const r = await worker.fetch(new Request(url, init), e);
+      expect(r.status).toBe(503);
+      expect(await r.text()).toBe("");
+      expect(r.headers.get("X-Checksum-SHA256")).toBeNull();
+    }
+    // A deployment without a verified version for the file serves nothing.
+    const e = env();
+    const unknown = await worker.fetch(new Request(url), {
+      ...e,
+      RELEASE_ENV: "unknown",
+    });
+    expect(unknown.status).toBe(503);
+    // The public manifest never carries the upload versions.
+    const listed = await (
+      await worker.fetch(
+        new Request("https://scan.enigm.io/downloads/manifest.json"),
+        env(),
+      )
+    ).text();
+    expect(listed).not.toContain("upload-1");
   });
   it("rejects replaced or missing objects and ignores stale If-Range", async () => {
     const e = env();
@@ -236,9 +290,14 @@ describe("anonymous statistics", () => {
   });
   it("sends the old how-it-works page to its section of the home page", async () => {
     for (const path of ["/como-funciona", "/how-it-works/"]) {
-      const response = await worker.fetch(new Request("https://scan.enigm.io" + path), env());
+      const response = await worker.fetch(
+        new Request("https://scan.enigm.io" + path),
+        env(),
+      );
       expect(response.status).toBe(301);
-      expect(response.headers.get("Location")).toBe("https://scan.enigm.io/#como");
+      expect(response.headers.get("Location")).toBe(
+        "https://scan.enigm.io/#como",
+      );
     }
   });
   it("keeps serving downloads when statistics are unavailable", async () => {
