@@ -401,8 +401,9 @@ fn include_file_result(
     }
     report.artifacts_analyzed += 1;
 }
-/// The evidence folder walked one file at a time, within the entry, depth
-/// and time limits, keeping no list of what it has seen. Entries it cannot
+/// The evidence folder walked one file at a time, in the order the system
+/// lists it, within the entry, depth and time limits, keeping no list of
+/// what it has seen. Entries it cannot
 /// read or that are not plain files are counted as skipped.
 struct Walk {
     entries: walkdir::IntoIter,
@@ -417,7 +418,7 @@ impl Walk {
             entries: walkdir::WalkDir::new(root)
                 .follow_links(false)
                 .max_depth(40)
-                .sort_by_file_name()
+                // No sorting: walkdir would read each whole folder first.
                 .into_iter(),
             root: root.to_path_buf(),
             seen: 0,
@@ -640,7 +641,7 @@ pub fn scan_directory(
 mod tests {
     use super::*;
     #[test]
-    fn walks_the_evidence_one_file_at_a_time_in_a_stable_order() {
+    fn walks_the_evidence_one_file_at_a_time() {
         let root = tempfile::tempdir().unwrap();
         for name in ["b", "a/2", "a/1", "c/d/e"] {
             let path = root.path().join(name);
@@ -656,6 +657,7 @@ mod tests {
         while let Some(next) = walk.next_file(&cancel, deadline) {
             files.push(next.unwrap().to_string_lossy().replace('\\', "/"));
         }
+        files.sort();
         assert_eq!(files, ["a/1", "a/2", "b", "c/d/e"]);
         #[cfg(unix)]
         assert_eq!(walk.skipped, 1);
