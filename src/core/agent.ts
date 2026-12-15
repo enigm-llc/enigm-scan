@@ -6,6 +6,8 @@ export type Capabilities = {
   androidUsb: boolean;
   mvtIos: boolean;
   mvtAndroid: boolean;
+  /** What an iPhone still needs installed on this computer, if anything. */
+  appleUsbMissing?: "apple-devices" | "usbmuxd" | null;
 };
 /** Real acquisition progress: percentage reported by the phone and counters. */
 export type AcquisitionProgress = {
