@@ -38,6 +38,12 @@ const browser = [
 ].join("\n");
 
 const meta = JSON.parse(readFileSync("site/pages/meta.json", "utf8"));
+// The header mark is drawn inline, from the same file as the standalone asset,
+// so the browser paints it at the screen's resolution.
+const markSource = readFileSync("site/web/assets/enigm-scan-mark.svg", "utf8");
+const mark = markSource
+  .replace(/^<svg[^>]*>/, '<svg class="mk" viewBox="0 0 100 100" aria-hidden="true" focusable="false">')
+  .trim();
 
 function head(lang, page) {
   const title = t(lang, meta[page].title);
@@ -142,6 +148,7 @@ for (const page of Object.keys(PAGES)) {
       .replace('<html lang="es">', `<html lang="${lang}">`)
       .replace("{{browser}}", browser)
       .replace("{{head}}", head(lang, page))
+      .replace("{{mark}}", mark)
       .replaceAll("{{lang}}", lang)
       .replaceAll("{{home}}", lang === "en" ? "/" : `/${lang}/`));
     for (const name of ["viewport", "color-scheme", "theme-color", "description"])

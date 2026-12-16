@@ -4234,6 +4234,10 @@ h2.title {
     forced-color-adjust: none;
     background: CanvasText;
   }
+  .pill .mk {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
   .faq mark {
     forced-color-adjust: none;
     background: Mark;
