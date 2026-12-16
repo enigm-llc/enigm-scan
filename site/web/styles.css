@@ -207,12 +207,12 @@ button {
   text-decoration: none;
   transition: background-color 0.25s;
 }
+/* Drawn inline, not as a CSS mask: a mask image is rasterised once and
+   scaled down, which leaves the 34 px mark jagged on 100% displays. */
 .pill .mk {
+  display: block;
   width: 34px;
   height: 34px;
-  background: currentColor;
-  -webkit-mask: url(assets/enigm-scan-mark.svg) center / contain no-repeat;
-  mask: url(assets/enigm-scan-mark.svg) center / contain no-repeat;
   transition: transform 0.6s var(--ease);
 }
 .pill .brand:hover .mk {
@@ -4230,10 +4230,13 @@ h2.title {
   .faq .none button {
     outline: 1px solid ButtonBorder;
   }
-  .pill .mk,
   .os-icon {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+  .pill .mk {
+    forced-color-adjust: none;
+    color: CanvasText;
   }
   .faq mark {
     forced-color-adjust: none;
