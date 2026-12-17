@@ -1126,16 +1126,19 @@ pub(crate) fn finding(
 }
 
 /// Leaves the programs seen here for the backup analysis, in the diagnostics
-/// folder. The iPhone helper wrote that folder, so nothing in it is trusted:
-/// a folder that is a link is refused, an existing entry (a link to a file
-/// elsewhere, say) is removed rather than followed, and the file is created
-/// new inside the folder, never through a link.
+/// folder. The iPhone helper wrote that folder, so nothing in it is trusted.
+/// The folder is opened from the session folder the app created, in one step
+/// that never follows a link (a diagnostics folder that is a link is
+/// refused); an existing entry is removed rather than followed, and the file
+/// is created new inside the opened folder.
 fn write_seen_programs(dir: &Path, text: &str) -> std::io::Result<()> {
+    use cap_fs_ext::DirExt;
     use std::io::Write;
-    if !std::fs::symlink_metadata(dir)?.is_dir() {
-        return Err(std::io::Error::other("not a folder"));
-    }
-    let folder = cap_std::fs::Dir::open_ambient_dir(dir, cap_std::ambient_authority())?;
+    let (Some(session), Some(name)) = (dir.parent(), dir.file_name()) else {
+        return Err(std::io::Error::other("no session folder"));
+    };
+    let session = cap_std::fs::Dir::open_ambient_dir(session, cap_std::ambient_authority())?;
+    let folder = session.open_dir_nofollow(name)?;
     let name = crate::ios_backup::SEEN_PROGRAMS;
     match folder.symlink_metadata(name) {
         Ok(_) => folder.remove_file(name)?,
@@ -1165,13 +1168,18 @@ mod tests {
         let written = dir.join(crate::ios_backup::SEEN_PROGRAMS);
         assert!(std::fs::symlink_metadata(&written).unwrap().is_file());
         assert_eq!(std::fs::read_to_string(&written).unwrap(), "/usr/bin/id\n");
-        // A diagnostics folder that is itself a link is refused.
-        let elsewhere = root.path().join("elsewhere");
-        std::fs::create_dir(&elsewhere).unwrap();
-        let linked = root.path().join("linked-diagnostics");
-        std::os::unix::fs::symlink(&elsewhere, &linked).unwrap();
-        assert!(write_seen_programs(&linked, "x\n").is_err());
-        assert!(std::fs::read_dir(&elsewhere).unwrap().next().is_none());
+        // A diagnostics folder that is itself a link is refused, wherever the
+        // link points: outside the session or to another folder inside it.
+        let outside_dir = tempfile::tempdir().unwrap();
+        let inside_dir = root.path().join("inside");
+        std::fs::create_dir(&inside_dir).unwrap();
+        for target in [outside_dir.path(), inside_dir.as_path()] {
+            let linked = root.path().join("linked-diagnostics");
+            let _ = std::fs::remove_file(&linked);
+            std::os::unix::fs::symlink(target, &linked).unwrap();
+            assert!(write_seen_programs(&linked, "x\n").is_err());
+            assert!(std::fs::read_dir(target).unwrap().next().is_none());
+        }
     }
 
     use super::*;

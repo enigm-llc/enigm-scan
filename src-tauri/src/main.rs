@@ -1436,7 +1436,9 @@ fn remove_leftovers(keep: &Path) {
     let work = scan_workspace_root();
     let _ = remove_abandoned(&temp, "enigm-scan-browser-", Some(keep));
     let _ = remove_abandoned(&work, "enigm-scan-", Some(keep));
-    let _ = remove_abandoned(&temp, "enigm-adb-", None);
+    for base in enigm_scan_runtime::adb::session_bases() {
+        let _ = remove_abandoned(&base, "enigm-adb-", None);
+    }
 }
 /// Where the bundled resources sit relative to the real (link-free) path of
 /// the executable, for each packaging: a macOS app bundle, a Linux AppImage or

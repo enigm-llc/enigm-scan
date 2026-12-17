@@ -157,6 +157,18 @@ fn private_workspace() -> Result<tempfile::TempDir, String> {
     let base = workspace_base(std::env::temp_dir());
     crate::session::private_dir("enigm-adb-", &base).map_err(|_| "workspace_failed".into())
 }
+/// Every folder that may hold a session's folder, for removing the folders of
+/// earlier runs that were killed: the temporary folder and, on Unix, `/tmp`,
+/// where a session goes when the temporary folder's path is too long.
+pub fn session_bases() -> Vec<PathBuf> {
+    let temp = std::env::temp_dir();
+    let mut bases = vec![temp.clone()];
+    let tmp = PathBuf::from("/tmp");
+    if cfg!(unix) && tmp != temp {
+        bases.push(tmp);
+    }
+    bases
+}
 /// Where the session's folder goes: the temporary folder, or on Unix `/tmp`
 /// when a socket inside the temporary folder would be too long.
 fn workspace_base(temp: PathBuf) -> PathBuf {
@@ -400,6 +412,16 @@ mod tests {
             workspace_base(PathBuf::from("/tmp/short")),
             PathBuf::from("/tmp/short")
         );
+    }
+    #[test]
+    fn leftover_cleanup_covers_where_sessions_go() {
+        let bases = session_bases();
+        assert!(bases.contains(&std::env::temp_dir()));
+        assert!(bases.contains(&workspace_base(std::env::temp_dir())));
+        let long = Path::new("/tmp").join("a".repeat(120));
+        if cfg!(unix) {
+            assert!(bases.contains(&workspace_base(long)));
+        }
     }
     #[cfg(unix)]
     #[test]
