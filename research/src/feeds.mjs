@@ -31,6 +31,8 @@ function unwrap(text) {
 
 function field(block, tag) {
   const match = block.match(
+    // Every caller passes a fixed element name, never feed content.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "i"),
   );
   return match ? unwrap(match[1]).trim() : "";

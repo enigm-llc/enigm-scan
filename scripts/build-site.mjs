@@ -25,6 +25,9 @@ const content = readFileSync("site/web/content.js", "utf8");
 const faq = JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1)).faq;
 
 const url = (lang, page) => `${SITE}/${lang === "en" ? "" : lang + "/"}${PAGES[page]}`;
+// Build-time text of our own, placed in double-quoted attributes and titles:
+// these three characters are all that context needs.
+// nosemgrep: javascript.audit.detect-replaceall-sanitization.detect-replaceall-sanitization
 const escape = (s) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 
 // How the page meets the browser, the same on every page. The site has one
