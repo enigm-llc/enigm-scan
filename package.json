@@ -18,7 +18,7 @@
     "test:core": "cargo test --manifest-path agent/core/Cargo.toml"
   },
   "dependencies": {
-    "@fontsource-variable/roboto": "5.3.0",
+    "@fontsource-variable/roboto": "5.3.1",
     "@tauri-apps/api": "~2.12.5",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.88.0",
