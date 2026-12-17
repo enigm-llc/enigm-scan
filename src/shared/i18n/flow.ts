@@ -100,8 +100,10 @@ export type FlowCopy = {
   chkAwake: string;
   chkApprove: string;
   chkRetry: string;
-  /** Windows without Apple's USB service: what an iPhone needs first. */
-  /** One line; {link} becomes the Microsoft Store link "Apple Devices". */
+  /**
+   * Windows without Apple's USB service: what an iPhone needs first. One
+   * line; {link} becomes the Microsoft Store link "Apple Devices".
+   */
   appleDevicesNote: string;
   chkAppleDevices: string;
   /** Linux without usbmuxd. */

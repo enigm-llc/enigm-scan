@@ -552,7 +552,6 @@ pub const ANDROID_INVENTORY: &str = "android-inventory.json";
 /// The inventory is assembled from bounded command output and at most 4,000
 /// packages. Keep its on-disk protocol bounded while leaving ample headroom.
 pub const ANDROID_INVENTORY_BYTES: u64 = 128 * 1024 * 1024;
-/// Crash reports and the sysdiagnose shutdown log read by the iOS adapter.
 /// What an iPhone needs installed on this computer and is missing: Apple's
 /// USB service ("apple-devices", installed by Apple Devices or iTunes on
 /// Windows) or usbmuxd ("usbmuxd" on Linux). None when it is there, or on
@@ -588,6 +587,8 @@ pub fn apple_usb_missing() -> Option<&'static str> {
         None
     }
 }
+
+/// Crash reports and the sysdiagnose shutdown log read by the iOS adapter.
 pub const IOS_DIAGNOSTICS: &str = "ios-diagnostics";
 /// Read-only `adb shell` queries that need no root: installed packages and
 /// their installer, APK hashes, open sockets (only when the person asked to

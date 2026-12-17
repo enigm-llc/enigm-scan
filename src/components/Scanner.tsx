@@ -560,10 +560,15 @@ export function Scanner({
   // What the phone itself shows when something went wrong.
   // Quiet checks beside the phone, matched to what went wrong.
   const checkList = (items: string[]) => ({ title: f.checkTitle, items });
-  // An iPhone cannot be seen without Apple's USB service on this computer.
+  // An iPhone cannot be seen without Apple's USB service on this computer:
+  // worth checking when nothing was found or the phone is an iPhone.
   const appleMissing = caps?.appleUsbMissing ?? null;
   const appleCheck =
-    appleMissing === "usbmuxd" ? f.chkUsbmuxd : f.chkAppleDevices;
+    appleMissing && (missing || device === "ios")
+      ? appleMissing === "usbmuxd"
+        ? f.chkUsbmuxd
+        : f.chkAppleDevices
+      : null;
   // Android cannot tell the computer that "Cancel" was pressed: the phone
   // stays unauthorized, as if nobody answered. When the wait ends it is
   // shown as the iPhone's refused "Trust": the same phone, checks and note.
@@ -580,7 +585,7 @@ export function Scanner({
             status.error === "device_cancelled"
           ? checkList([f.chkApprove, f.chkRetry])
           : checkList([
-              ...(appleMissing ? [appleCheck] : []),
+              ...(appleCheck ? [appleCheck] : []),
               f.chkCable,
               f.chkUnlock,
               f.chkApprove,
