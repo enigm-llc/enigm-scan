@@ -155,7 +155,8 @@ class CopyTests(unittest.IsolatedAsyncioTestCase):
                 adapter.remove_tree(folder)
             finally:
                 if folder.exists():
-                    os.chmod(folder / "udid", 0o700)
+                    # This user only, so the test can clean up its own folder.
+                    os.chmod(folder / "udid", 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
             self.assertFalse(folder.exists())
             adapter.remove_tree(folder)  # nothing there: no error
 

@@ -3397,6 +3397,8 @@ function fragmentPatterns() {
   compiled = FRAGMENTS.map(([english, tr]) => {
     const head = wordy.test(english.at(0) ?? "") ? before : "";
     const tail = wordy.test(english.at(-1) ?? "") ? after : "";
+    // Fixed strings from the table above, escaped before compiling.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     return [new RegExp(head + escape(english) + tail, "gu"), tr];
   });
   return compiled;

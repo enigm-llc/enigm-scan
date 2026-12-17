@@ -210,9 +210,10 @@ def remove_tree(path):
     """Removes a folder this adapter wrote, read-only entries included."""
     def writable_then_retry(function, name, _error):
         # Deleting an entry needs write access to the folder holding it.
+        # 0o700 is for this user only, which is all deletion needs.
         try:
-            os.chmod(os.path.dirname(name), 0o700)
-            os.chmod(name, 0o700)
+            os.chmod(os.path.dirname(name), 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+            os.chmod(name, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
             function(name)
         except OSError:
             pass

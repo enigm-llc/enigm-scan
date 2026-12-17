@@ -39,7 +39,8 @@ def token_id(token):
     """R2's S3 access key ID is the ID of the API token."""
     req = urllib.request.Request('https://api.cloudflare.com/client/v4/user/tokens/verify',
                                  headers={'Authorization': 'Bearer ' + token})
-    with urllib.request.urlopen(req, timeout=30) as response:
+    # A fixed https URL of Cloudflare's API; nothing here comes from input.
+    with urllib.request.urlopen(req, timeout=30) as response:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         result = json.load(response).get('result') or {}
     if result.get('status') != 'active' or not result.get('id'):
         raise SystemExit('The token is not active')
