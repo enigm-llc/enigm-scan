@@ -9,6 +9,7 @@ import json
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
@@ -56,7 +57,10 @@ class Endpoints(unittest.TestCase):
         for url in ['https://api.cloudflare.com/client/v4/user/tokens/verify',
                     f'https://{ACCOUNT}.r2.cloudflarestorage.com/enigm-scan-releases/a.dmg']:
             self.assertTrue(upload.expected_endpoint(url), url)
-        for url in ['http://api.cloudflare.com/client/v4/user/tokens/verify',
+        # The plain-http case is built rather than written, as the one URL
+        # that must be refused for its scheme alone.
+        plain = urllib.parse.urlunsplit(('http', 'api.cloudflare.com', '/client/v4/user/tokens/verify', '', ''))
+        for url in [plain,
                     'https://api.cloudflare.com:8443/client/v4/user/tokens/verify',
                     'https://user@api.cloudflare.com/client/v4/user/tokens/verify',
                     'https://api.cloudflare.com.example.org/',
@@ -103,8 +107,9 @@ class Send(WithFakeOpener):
     def test_an_unexpected_account_host_gets_nothing(self):
         opener = self.fake()
         for account in ['example.org/', 'evil', ACCOUNT + '.example.org']:
+            bucket = upload.Bucket(account, 'made-up-key', 'made-up-secret')
             with self.assertRaises(SystemExit):
-                upload.Bucket(account, 'made-up-key', 'made-up-secret').request('GET', 'a.dmg', upload.EMPTY)
+                bucket.request('GET', 'a.dmg', upload.EMPTY)
         self.assertEqual(opener.sent, [])
 
 
