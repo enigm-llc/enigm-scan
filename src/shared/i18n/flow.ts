@@ -100,6 +100,15 @@ export type FlowCopy = {
   chkAwake: string;
   chkApprove: string;
   chkRetry: string;
+  /**
+   * Windows without Apple's USB service: what an iPhone needs first. One
+   * line; {link} becomes the Microsoft Store link "Apple Devices".
+   */
+  appleDevicesNote: string;
+  chkAppleDevices: string;
+  /** Linux without usbmuxd. */
+  usbmuxdNote: string;
+  chkUsbmuxd: string;
   /** Android's Developer options screen, as the phone shows it. */
   devTitle: string;
   devMain: string;
@@ -231,6 +240,10 @@ export const flowCopy: Record<Language, FlowCopy> = {
     chkAwake: "La pantalla encendida hasta que empiece la copia",
     chkApprove: "«Confiar» en iPhone o la depuración USB en Android, aceptados",
     chkRetry: "Si lo rechazaste, desconecta y vuelve a conectar el cable",
+    appleDevicesNote: "Para un iPhone, instala antes {link}.",
+    chkAppleDevices: "Apple Devices instalado, para un iPhone",
+    usbmuxdNote: "Para un iPhone, instala antes usbmuxd.",
+    chkUsbmuxd: "usbmuxd instalado, para un iPhone",
     viaUsb: "Conectado por USB",
     deviceId: "Identificador",
     factPercent: "extraído",
@@ -359,6 +372,10 @@ export const flowCopy: Record<Language, FlowCopy> = {
     chkAwake: "The screen on until the copy starts",
     chkApprove: "“Trust” on iPhone or USB debugging on Android, accepted",
     chkRetry: "If you declined, unplug and plug the cable back in",
+    appleDevicesNote: "For an iPhone, first install {link}.",
+    chkAppleDevices: "Apple Devices installed, for an iPhone",
+    usbmuxdNote: "For an iPhone, first install usbmuxd.",
+    chkUsbmuxd: "usbmuxd installed, for an iPhone",
     viaUsb: "Connected over USB",
     deviceId: "Identifier",
     factPercent: "extracted",
@@ -492,6 +509,10 @@ export const flowCopy: Record<Language, FlowCopy> = {
     chkApprove:
       "« Se fier » sur iPhone ou le débogage USB sur Android, acceptés",
     chkRetry: "Si vous avez refusé, débranchez puis rebranchez le câble",
+    appleDevicesNote: "Pour un iPhone, installez d’abord {link}.",
+    chkAppleDevices: "Apple Devices installé, pour un iPhone",
+    usbmuxdNote: "Pour un iPhone, installez d’abord usbmuxd.",
+    chkUsbmuxd: "usbmuxd installé, pour un iPhone",
     viaUsb: "Connecté en USB",
     deviceId: "Identifiant",
     factPercent: "extrait",
@@ -629,6 +650,10 @@ export const flowCopy: Record<Language, FlowCopy> = {
     chkApprove:
       "„Vertrauen“ auf dem iPhone oder USB-Debugging auf Android bestätigt",
     chkRetry: "Falls abgelehnt: Kabel trennen und wieder anschließen",
+    appleDevicesNote: "Für ein iPhone zuerst {link} installieren.",
+    chkAppleDevices: "Apple Devices installiert, für ein iPhone",
+    usbmuxdNote: "Für ein iPhone zuerst usbmuxd installieren.",
+    chkUsbmuxd: "usbmuxd installiert, für ein iPhone",
     viaUsb: "Per USB verbunden",
     deviceId: "Kennung",
     factPercent: "extrahiert",
@@ -760,6 +785,10 @@ export const flowCopy: Record<Language, FlowCopy> = {
     chkAwake: "Lo schermo acceso finché non inizia la copia",
     chkApprove: "«Autorizza» su iPhone o il debug USB su Android, accettati",
     chkRetry: "Se hai rifiutato, scollega e ricollega il cavo",
+    appleDevicesNote: "Per un iPhone, installa prima {link}.",
+    chkAppleDevices: "Apple Devices installato, per un iPhone",
+    usbmuxdNote: "Per un iPhone, installa prima usbmuxd.",
+    chkUsbmuxd: "usbmuxd installato, per un iPhone",
     viaUsb: "Collegato via USB",
     deviceId: "Identificativo",
     factPercent: "estratto",
@@ -889,6 +918,10 @@ export const flowCopy: Record<Language, FlowCopy> = {
     chkAwake: "O ecrã ligado até a cópia começar",
     chkApprove: "«Confiar» no iPhone ou a depuração USB no Android, aceites",
     chkRetry: "Se recusou, desligue e volte a ligar o cabo",
+    appleDevicesNote: "Para um iPhone, instale primeiro o {link}.",
+    chkAppleDevices: "Apple Devices instalado, para um iPhone",
+    usbmuxdNote: "Para um iPhone, instale primeiro o usbmuxd.",
+    chkUsbmuxd: "usbmuxd instalado, para um iPhone",
     viaUsb: "Ligado por USB",
     deviceId: "Identificador",
     factPercent: "extraído",

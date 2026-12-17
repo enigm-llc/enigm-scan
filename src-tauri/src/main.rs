@@ -440,6 +440,9 @@ struct Capabilities {
     android_usb: bool,
     mvt_ios: bool,
     mvt_android: bool,
+    /// What an iPhone still needs installed on this computer, if anything:
+    /// "apple-devices" (Windows) or "usbmuxd" (Linux).
+    apple_usb_missing: Option<&'static str>,
 }
 /// The engines the window asks about when it opens, checked in the
 /// background as soon as the app starts (see `Catalog::available`).
@@ -473,6 +476,7 @@ async fn capabilities(
             android_usb,
             mvt_ios,
             mvt_android,
+            apple_usb_missing: acquire::apple_usb_missing(),
         })
     })
     .await
@@ -506,6 +510,13 @@ async fn list_devices(
         }
         let android = (device == "android" || device == "auto") && catalog.available("adb");
         let ios = (device == "ios" || device == "auto") && catalog.available("ios-usb");
+        // Without Apple's USB service no iPhone can be seen: say so at once
+        // when an iPhone was asked for, and never wait for it otherwise.
+        let apple_missing = ios && acquire::apple_usb_missing().is_some();
+        if apple_missing && device == "ios" {
+            return Err("ios_transport_unavailable".into());
+        }
+        let ios = ios && !apple_missing;
         let mut fresh = false;
         let session = if android {
             Some(match existing.filter(|session| session.alive()) {
@@ -1254,8 +1265,9 @@ fn export_name(name: Option<&str>, format: &str) -> String {
     .map(str::to_string)
     .unwrap_or_else(|| format!("enigm-scan-report.{format}"))
 }
-/// An address the system browser may open: https on Enigm's own sites or
-/// this app's repository, with no credentials or port and a bounded length.
+const APPLE_DEVICES_PATH: &str = "/detail/9np83lwlpz9k";
+/// An address the system browser may open: https on Enigm's own sites, this
+/// app's repository or Apple Devices' page in the Microsoft Store, with no credentials or port and a bounded length.
 /// Anything else (other sites, files, scripts, the app's own pages) is not
 /// opened, whatever the page asks.
 fn external_link(url: &str) -> Option<tauri::Url> {
@@ -1265,12 +1277,14 @@ fn external_link(url: &str) -> Option<tauri::Url> {
     let repository = host == "github.com"
         && (parsed.path() == "/enigm-llc/enigm-scan"
             || parsed.path().starts_with("/enigm-llc/enigm-scan/"));
+    // Apple Devices in the Microsoft Store, which an iPhone needs on Windows.
+    let apple_devices = host == "apps.microsoft.com" && parsed.path() == APPLE_DEVICES_PATH;
     (url.len() <= 2048
         && parsed.scheme() == "https"
         && parsed.port().is_none()
         && parsed.username().is_empty()
         && parsed.password().is_none()
-        && (enigm || repository))
+        && (enigm || repository || apple_devices))
         .then_some(parsed)
 }
 /// Opens a link in the system browser. Links never open inside the app
@@ -1740,6 +1754,7 @@ mod tests {
             "https://docs.enigm.io",
             "https://github.com/enigm-llc/enigm-scan",
             "https://github.com/enigm-llc/enigm-scan/releases/tag/v1.1.4",
+            "https://apps.microsoft.com/detail/9np83lwlpz9k",
         ] {
             assert!(super::external_link(url).is_some(), "{url}");
         }
@@ -1751,6 +1766,8 @@ mod tests {
             "https://user@enigm.io",
             "https://enigm.io:8443",
             "file:///etc/hosts",
+            "https://apps.microsoft.com/detail/9nblggh4nns1",
+            "https://apps.microsoft.com.example.com/detail/9np83lwlpz9k",
         ] {
             assert!(super::external_link(url).is_none(), "{url}");
         }

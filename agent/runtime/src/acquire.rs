@@ -552,6 +552,42 @@ pub const ANDROID_INVENTORY: &str = "android-inventory.json";
 /// The inventory is assembled from bounded command output and at most 4,000
 /// packages. Keep its on-disk protocol bounded while leaving ample headroom.
 pub const ANDROID_INVENTORY_BYTES: u64 = 128 * 1024 * 1024;
+/// What an iPhone needs installed on this computer and is missing: Apple's
+/// USB service ("apple-devices", installed by Apple Devices or iTunes on
+/// Windows) or usbmuxd ("usbmuxd" on Linux). None when it is there, or on
+/// macOS, which always has it. Answers at once, so a search never waits for
+/// a service that is not there.
+pub fn apple_usb_missing() -> Option<&'static str> {
+    #[cfg(windows)]
+    {
+        // Apple Mobile Device Service listens on this local port.
+        let service = std::net::SocketAddr::from(([127, 0, 0, 1], 27015));
+        let present =
+            std::net::TcpStream::connect_timeout(&service, Duration::from_millis(500)).is_ok();
+        (!present).then_some("apple-devices")
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // usbmuxd may only run while an Apple device is plugged in: its
+        // program being installed is enough.
+        let present = [
+            "/run/usbmuxd",
+            "/var/run/usbmuxd",
+            "/usr/sbin/usbmuxd",
+            "/usr/bin/usbmuxd",
+            "/sbin/usbmuxd",
+            "/usr/local/sbin/usbmuxd",
+        ]
+        .iter()
+        .any(|path| std::path::Path::new(path).exists());
+        (!present).then_some("usbmuxd")
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        None
+    }
+}
+
 /// Crash reports and the sysdiagnose shutdown log read by the iOS adapter.
 pub const IOS_DIAGNOSTICS: &str = "ios-diagnostics";
 /// Read-only `adb shell` queries that need no root: installed packages and

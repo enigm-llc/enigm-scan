@@ -22,6 +22,8 @@ import { ScanProgress } from "./ScanProgress";
 import { useGlide } from "./glide";
 import { deviceErrorCopy, deviceErrorCode } from "../shared/i18n/device-errors";
 
+const APPLE_DEVICES = "https://apps.microsoft.com/detail/9np83lwlpz9k";
+
 /** Ends the scan on the app, retrying briefly while it is still busy. */
 async function clearSession(attempt = 0): Promise<void> {
   try {
@@ -396,6 +398,8 @@ export function Scanner({
     setError(false);
     setDiscoveryError(null);
     setStatus({ phase: "ready", artifacts: 0, error: null, report: null });
+    // Apple's USB service may have been installed since the app opened.
+    void showCapabilities();
     try {
       const list = await native<Device[]>("list_devices", {
         device: platform,
@@ -556,6 +560,15 @@ export function Scanner({
   // What the phone itself shows when something went wrong.
   // Quiet checks beside the phone, matched to what went wrong.
   const checkList = (items: string[]) => ({ title: f.checkTitle, items });
+  // An iPhone cannot be seen without Apple's USB service on this computer:
+  // worth checking when nothing was found or the phone is an iPhone.
+  const appleMissing = caps?.appleUsbMissing ?? null;
+  const appleCheck =
+    appleMissing && (missing || device === "ios")
+      ? appleMissing === "usbmuxd"
+        ? f.chkUsbmuxd
+        : f.chkAppleDevices
+      : null;
   // Android cannot tell the computer that "Cancel" was pressed: the phone
   // stays unauthorized, as if nobody answered. When the wait ends it is
   // shown as the iPhone's refused "Trust": the same phone, checks and note.
@@ -571,7 +584,13 @@ export function Scanner({
             status.error === "device_passcode_timeout" ||
             status.error === "device_cancelled"
           ? checkList([f.chkApprove, f.chkRetry])
-          : checkList([f.chkCable, f.chkUnlock, f.chkApprove, f.chkRetry]);
+          : checkList([
+              ...(appleCheck ? [appleCheck] : []),
+              f.chkCable,
+              f.chkUnlock,
+              f.chkApprove,
+              f.chkRetry,
+            ]);
   const problem: PhoneScreen | null = androidRefused
     ? trouble("trust", f.problemTrust)
     : !failed
@@ -999,8 +1018,19 @@ export function Scanner({
                     {f.notFoundTitle}. {f.notFoundHelp}
                   </output>
                 )}
-                {caps && !caps.iosUsb && (
-                  <p className="capability-note">{c.usbPending}</p>
+                {appleMissing === "apple-devices" ? (
+                  <p className="capability-note">
+                    {f.appleDevicesNote.split("{link}")[0]}
+                    <a href={APPLE_DEVICES}>Apple Devices</a>
+                    {f.appleDevicesNote.split("{link}")[1]}
+                  </p>
+                ) : appleMissing === "usbmuxd" ? (
+                  <p className="capability-note">{f.usbmuxdNote}</p>
+                ) : (
+                  caps &&
+                  !caps.iosUsb && (
+                    <p className="capability-note">{c.usbPending}</p>
+                  )
                 )}
               </>
             ) : (
