@@ -8,6 +8,9 @@ from standard input, so it never appears in the command.
 Uploads only files matching releases/manifest.json, then verifies remote
 SHA-256. Publish the matching manifest/site only after
 this command succeeds.
+
+Every request carries credentials, so it goes only over https to Cloudflare's
+API or to the account's R2 endpoint, and never through a redirect.
 """
 import datetime
 import hashlib
@@ -24,6 +27,35 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BUCKET = 'enigm-scan-releases'
 EMPTY = hashlib.sha256(b'').hexdigest()
+API_HOST = 'api.cloudflare.com'
+BUCKET_HOST = re.compile(r'[0-9a-f]{32}\.r2\.cloudflarestorage\.com')
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuses every redirect: urllib would resend the Authorization header."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, 'redirect refused', headers, fp)
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
+def expected_endpoint(url):
+    """Whether URL is https on Cloudflare's API or an account's R2 endpoint,
+    with no port, user or other host."""
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or ''
+    return (parts.scheme == 'https' and parts.netloc == host
+            and (host == API_HOST or BUCKET_HOST.fullmatch(host) is not None))
+
+
+def send(request, timeout):
+    """Sends a request that carries credentials, after checking where it goes."""
+    if not expected_endpoint(request.full_url):
+        raise SystemExit('Refused to send credentials to an unexpected endpoint')
+    # The endpoint is checked above and the opener refuses redirects.
+    return OPENER.open(request, timeout=timeout)
 
 
 def cloudflare_account():
@@ -37,10 +69,9 @@ def cloudflare_account():
 
 def token_id(token):
     """R2's S3 access key ID is the ID of the API token."""
-    req = urllib.request.Request('https://api.cloudflare.com/client/v4/user/tokens/verify',
+    req = urllib.request.Request('https://' + API_HOST + '/client/v4/user/tokens/verify',
                                  headers={'Authorization': 'Bearer ' + token})
-    # A fixed https URL of Cloudflare's API; nothing here comes from input.
-    with urllib.request.urlopen(req, timeout=30) as response:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+    with send(req, 30) as response:
         result = json.load(response).get('result') or {}
     if result.get('status') != 'active' or not result.get('id'):
         raise SystemExit('The token is not active')
@@ -88,11 +119,8 @@ class Bucket:
         if body is not None:
             headers['Content-Type'] = 'application/octet-stream'
             headers['Content-Length'] = str(length)
-        # Fixed https endpoint of the Cloudflare R2 S3 API.
-        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
-        return urllib.request.urlopen(
-            urllib.request.Request('https://' + self.host + path, data=body, headers=headers, method=method),
-            timeout=180)
+        return send(urllib.request.Request('https://' + self.host + path, data=body,
+                                           headers=headers, method=method), 180)
 
 
 def main():

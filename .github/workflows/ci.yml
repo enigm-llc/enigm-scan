@@ -116,6 +116,7 @@ jobs:
       - run: python scripts/engines/test_mvt_entry.py
       - run: python scripts/engines/test_locks.py
       - run: python scripts/test_record_upload_versions.py
+      - run: python scripts/test_upload_installers.py
       # The auditor gets its own environment, installed from hashes, so it
       # cannot change what the engines' tests ran with.
       - name: Python advisories
