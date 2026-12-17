@@ -739,10 +739,9 @@ fn start_scan(
         // failure or cancellation) lets the computer sleep again.
         let _awake = awake::KeepAwake::start();
         let run = || -> Result<Report, String> {
-            let work = tempfile::Builder::new()
-                .prefix("enigm-scan-")
-                .tempdir_in(scan_workspace_root())
-                .map_err(|_| "workspace_failed")?;
+            let work =
+                enigm_scan_runtime::session::private_dir("enigm-scan-", &scan_workspace_root())
+                    .map_err(|_| "workspace_failed")?;
             // Marks the workspace as in use, so the next start removes it if
             // this process is killed before it can (see `remove_leftovers`).
             let lock =

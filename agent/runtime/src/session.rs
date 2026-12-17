@@ -30,8 +30,34 @@ impl Session {
         dir.close()
     }
 }
+/// A new randomly named folder in `base` that only this user can open. On
+/// Unix it is created with mode 0700 (the default follows the umask, often
+/// 0755, and `/var/tmp` is shared) and checked afterwards; on Windows the
+/// folder sits in the user's own temporary folder, which only they can open.
+pub fn private_dir(prefix: &str, base: &Path) -> std::io::Result<tempfile::TempDir> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(prefix);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(std::fs::Permissions::from_mode(0o700));
+    }
+    let dir = builder.tempdir_in(base)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::symlink_metadata(dir.path())?.permissions().mode();
+        if mode & 0o077 != 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "the folder is open to other users",
+            ));
+        }
+    }
+    Ok(dir)
+}
 pub fn start_in(temp: &Path) -> std::io::Result<Session> {
-    let dir = tempfile::Builder::new().prefix(PREFIX).tempdir_in(temp)?;
+    let dir = private_dir(PREFIX, temp)?;
     let lock = File::create(dir.path().join(LOCK))?;
     lock.try_lock_exclusive()?;
     Ok(Session { dir, _lock: lock })
@@ -177,6 +203,23 @@ pub fn remove_orphans(keep: &Path) -> Vec<PathBuf> {
 }
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[test]
+    fn private_folders_are_closed_to_other_users() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = tempfile::tempdir().unwrap();
+        // A shared base such as /var/tmp is world-writable with the sticky bit.
+        std::fs::set_permissions(base.path(), std::fs::Permissions::from_mode(0o1777)).unwrap();
+        let dir = private_dir("enigm-scan-", base.path()).unwrap();
+        let mode = std::fs::metadata(dir.path()).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+        let session = start_in(base.path()).unwrap();
+        let mode = std::fs::metadata(session.path())
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o700);
+    }
     use super::*;
     #[test]
     fn removes_only_profiles_nobody_is_using() {
