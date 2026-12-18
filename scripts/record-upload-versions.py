@@ -1,6 +1,6 @@
 """Record the R2 upload version of each installer of a release.
 
-Usage: python scripts/record-upload-versions.py production|staging
+Usage: python scripts/record-upload-versions.py production
 
 For every file of releases/manifest.json (written by release-manifest.py from
 the approved packages), asks the release verifier to read the uploaded object
@@ -31,7 +31,6 @@ VERSIONS = RELEASES / 'r2-versions.json'
 # deployment: changing where the token may go is a reviewed code change.
 VERIFIERS = {
     'production': '84953f45532d5d71bdb53072ae629e09cde10cf601aab0cfacf9adb77f862a4e',
-    'staging': '9444a3598d748cf55208b673ef34907dcb6f2015097651d5b9867c340dda7793',
 }
 VERSION = re.compile(r'^[A-Za-z0-9._:-]{1,128}$')
 
