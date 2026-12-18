@@ -2,6 +2,7 @@
 //! intelligence updates and the private temporary folders of each session.
 pub mod acquire;
 pub mod adb;
+pub mod adb_direct;
 pub mod awake;
 pub mod confine;
 pub mod control_file;
