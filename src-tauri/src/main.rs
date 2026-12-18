@@ -1429,15 +1429,25 @@ fn end_session(state: &Agent) {
 /// crashed, power loss): analysis workspaces, private ADB homes and browser
 /// profiles. Folders a running copy of the app still holds are kept.
 fn remove_leftovers(keep: &Path) {
-    use enigm_scan_runtime::session::remove_abandoned;
     // Only folders with our prefixes whose lock is free are removed.
     // nosemgrep: rust.lang.security.temp-dir.temp-dir
     let temp = std::env::temp_dir();
     let work = scan_workspace_root();
-    let _ = remove_abandoned(&temp, "enigm-scan-browser-", Some(keep));
-    let _ = remove_abandoned(&work, "enigm-scan-", Some(keep));
-    for base in enigm_scan_runtime::adb::session_bases() {
-        let _ = remove_abandoned(&base, "enigm-adb-", None);
+    remove_leftovers_in(
+        &temp,
+        &work,
+        &enigm_scan_runtime::adb::session_bases(),
+        keep,
+    );
+}
+/// The cleanup at start, over given folders: `temp` for browser profiles,
+/// `work` for analysis workspaces, and every folder an ADB session may use.
+fn remove_leftovers_in(temp: &Path, work: &Path, adb_bases: &[PathBuf], keep: &Path) {
+    use enigm_scan_runtime::session::remove_abandoned;
+    let _ = remove_abandoned(temp, "enigm-scan-browser-", Some(keep));
+    let _ = remove_abandoned(work, "enigm-scan-", Some(keep));
+    for base in adb_bases {
+        let _ = remove_abandoned(base, "enigm-adb-", None);
     }
 }
 /// Where the bundled resources sit relative to the real (link-free) path of
@@ -1745,6 +1755,53 @@ fn main() {
 }
 #[cfg(test)]
 mod tests {
+    /// A start after a killed run removes that run's folders, in the
+    /// temporary folder and in the alternative ADB folder, and leaves alone
+    /// the folders a running copy of the app still holds.
+    #[test]
+    fn the_next_start_removes_interrupted_sessions_and_keeps_active_ones() {
+        use enigm_scan_runtime::session::{hold, private_dir};
+        let temp = tempfile::tempdir().unwrap();
+        let work = tempfile::tempdir().unwrap();
+        let alternative = tempfile::tempdir().unwrap();
+        let bases = vec![temp.path().to_path_buf(), alternative.path().to_path_buf()];
+        // Interrupted: the lock file is there, nobody holds it any more.
+        let interrupted = |base: &std::path::Path, prefix: &str| {
+            let dir = private_dir(prefix, base).unwrap().keep();
+            drop(hold(&dir).unwrap());
+            std::fs::write(dir.join("adbkey"), "x").unwrap();
+            dir
+        };
+        let dead_adb = interrupted(alternative.path(), "enigm-adb-");
+        let dead_adb_temp = interrupted(temp.path(), "enigm-adb-");
+        let dead_work = interrupted(work.path(), "enigm-scan-");
+        // Active: another copy of the app holds the lock right now.
+        let live_adb = private_dir("enigm-adb-", alternative.path()).unwrap();
+        let _live_adb_lock = hold(live_adb.path()).unwrap();
+        let live_work = private_dir("enigm-scan-", work.path()).unwrap();
+        let _live_work_lock = hold(live_work.path()).unwrap();
+        // This run's own browser profile.
+        let keep = private_dir("enigm-scan-browser-", temp.path()).unwrap();
+        // Not ours by name: never touched.
+        let other = alternative.path().join("other-app");
+        std::fs::create_dir(&other).unwrap();
+
+        super::remove_leftovers_in(temp.path(), work.path(), &bases, keep.path());
+
+        assert!(
+            !dead_adb.exists(),
+            "interrupted ADB session in the alternative folder"
+        );
+        assert!(
+            !dead_adb_temp.exists(),
+            "interrupted ADB session in the temporary folder"
+        );
+        assert!(!dead_work.exists(), "interrupted analysis workspace");
+        assert!(live_adb.path().exists(), "active ADB session");
+        assert!(live_work.path().exists(), "active analysis workspace");
+        assert!(keep.path().exists());
+        assert!(other.exists());
+    }
     #[test]
     fn the_app_opens_its_own_links_in_the_browser() {
         for url in [

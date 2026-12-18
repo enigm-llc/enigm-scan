@@ -154,9 +154,6 @@ pub fn discard(dir: &Path, keep: &[&str]) {
 pub fn remove_orphans_in(temp: &Path, keep: &Path) -> Vec<PathBuf> {
     remove_abandoned(temp, PREFIX, Some(keep))
 }
-/// Remove folders named `<prefix>*` in `root` whose lock nobody holds (see
-/// `hold`). Folders without a lock file, from releases before the lock, are
-/// removed only when empty or older than a day.
 /// Whether this user owns the folder: in a shared folder such as /tmp another
 /// user can create one with the same prefix, and it is never touched.
 fn ours(meta: &std::fs::Metadata) -> bool {
@@ -174,6 +171,9 @@ fn ours(meta: &std::fs::Metadata) -> bool {
         true
     }
 }
+/// Remove folders named `<prefix>*` in `root` whose lock nobody holds (see
+/// `hold`). Folders without a lock file, from releases before the lock, are
+/// removed only when empty or older than a day.
 pub fn remove_abandoned(root: &Path, prefix: &str, keep: Option<&Path>) -> Vec<PathBuf> {
     let mut removed = Vec::new();
     let Ok(entries) = std::fs::read_dir(root) else {
