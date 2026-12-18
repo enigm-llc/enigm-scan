@@ -36,6 +36,8 @@
   "routes": [{ "pattern": "scan.enigm.io", "custom_domain": true }],
   // Which section of releases/r2-versions.json this deployment serves.
   "vars": { "RELEASE_ENV": "production" },
+  // Web previews have no installer bucket or production analytics.
+  "previews": { "vars": { "RELEASE_ENV": "preview" } },
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": false }
