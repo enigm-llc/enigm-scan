@@ -750,10 +750,8 @@ pub fn analyze(
     traces.programs.extend(integrity.programs.iter().cloned());
     if !traces.programs.is_empty() {
         let list: Vec<&str> = traces.programs.iter().map(String::as_str).collect();
-        let _ = std::fs::write(
-            dir.join(crate::ios_backup::SEEN_PROGRAMS),
-            list.join("\n") + "\n",
-        );
+        // Best effort: the backup analysis only gains context from it.
+        let _ = write_seen_programs(dir, &(list.join("\n") + "\n"));
     }
     jailbreak_finding(&jailbroken, &integrity, &created, report);
     forged_pointer_findings(&forged, report);
@@ -1127,8 +1125,63 @@ pub(crate) fn finding(
     }
 }
 
+/// Leaves the programs seen here for the backup analysis, in the diagnostics
+/// folder. The iPhone helper wrote that folder, so nothing in it is trusted.
+/// The folder is opened from the session folder the app created, in one step
+/// that never follows a link (a diagnostics folder that is a link is
+/// refused); an existing entry is removed rather than followed, and the file
+/// is created new inside the opened folder.
+fn write_seen_programs(dir: &Path, text: &str) -> std::io::Result<()> {
+    use cap_fs_ext::DirExt;
+    use std::io::Write;
+    let (Some(session), Some(name)) = (dir.parent(), dir.file_name()) else {
+        return Err(std::io::Error::other("no session folder"));
+    };
+    let session = cap_std::fs::Dir::open_ambient_dir(session, cap_std::ambient_authority())?;
+    let folder = session.open_dir_nofollow(name)?;
+    let name = crate::ios_backup::SEEN_PROGRAMS;
+    match folder.symlink_metadata(name) {
+        Ok(_) => folder.remove_file(name)?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    let mut file = folder.open_with(
+        name,
+        cap_std::fs::OpenOptions::new().write(true).create_new(true),
+    )?;
+    file.write_all(text.as_bytes())
+}
+
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[test]
+    fn seen_programs_never_follow_a_link_left_in_the_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("ios-diagnostics");
+        std::fs::create_dir(&dir).unwrap();
+        let outside = root.path().join("outside.txt");
+        std::fs::write(&outside, "kept\n").unwrap();
+        std::os::unix::fs::symlink(&outside, dir.join(crate::ios_backup::SEEN_PROGRAMS)).unwrap();
+        write_seen_programs(&dir, "/usr/bin/id\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&outside).unwrap(), "kept\n");
+        let written = dir.join(crate::ios_backup::SEEN_PROGRAMS);
+        assert!(std::fs::symlink_metadata(&written).unwrap().is_file());
+        assert_eq!(std::fs::read_to_string(&written).unwrap(), "/usr/bin/id\n");
+        // A diagnostics folder that is itself a link is refused, wherever the
+        // link points: outside the session or to another folder inside it.
+        let outside_dir = tempfile::tempdir().unwrap();
+        let inside_dir = root.path().join("inside");
+        std::fs::create_dir(&inside_dir).unwrap();
+        for target in [outside_dir.path(), inside_dir.as_path()] {
+            let linked = root.path().join("linked-diagnostics");
+            let _ = std::fs::remove_file(&linked);
+            std::os::unix::fs::symlink(target, &linked).unwrap();
+            assert!(write_seen_programs(&linked, "x\n").is_err());
+            assert!(std::fs::read_dir(target).unwrap().next().is_none());
+        }
+    }
+
     use super::*;
     // Shape of the shutdown log in sysdiagnose archives (iOS 15-18).
     const SHUTDOWN: &str = "\

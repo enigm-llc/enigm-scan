@@ -2,7 +2,7 @@
 use crate::{engines::Catalog, process, process::AdbEndpoint};
 use std::{
     net::{TcpListener, TcpStream},
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex,
@@ -150,29 +150,38 @@ impl Session {
         )
     }
 }
-/// The session's folder, open to this user only: the default mode follows
-/// the user's umask (often 0775 on Linux desktops), so it is set here.
+/// The session's folder, open to this user only. On Unix its socket must fit
+/// a socket path, so a temporary folder whose path is too long is replaced by
+/// `/tmp`: the folder itself is still private, and ADB never needs a port.
 fn private_workspace() -> Result<tempfile::TempDir, String> {
-    let mut builder = tempfile::Builder::new();
-    builder.prefix("enigm-adb-");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        builder.permissions(std::fs::Permissions::from_mode(0o700));
+    let base = workspace_base(std::env::temp_dir());
+    crate::session::private_dir("enigm-adb-", &base).map_err(|_| "workspace_failed".into())
+}
+/// Every folder that may hold a session's folder, for removing the folders of
+/// earlier runs that were killed: the temporary folder and, on Unix, `/tmp`,
+/// where a session goes when the temporary folder's path is too long.
+pub fn session_bases() -> Vec<PathBuf> {
+    let temp = std::env::temp_dir();
+    let mut bases = vec![temp.clone()];
+    let tmp = PathBuf::from("/tmp");
+    if cfg!(unix) && tmp != temp {
+        bases.push(tmp);
     }
-    let work = builder.tempdir().map_err(|_| "workspace_failed")?;
-    #[cfg(unix)]
+    bases
+}
+/// Where the session's folder goes: the temporary folder, or on Unix `/tmp`
+/// when a socket inside the temporary folder would be too long.
+fn workspace_base(temp: PathBuf) -> PathBuf {
+    // "enigm-adb-" and the random part tempfile adds, then "/adb.sock".
+    let longest = temp.join("enigm-adb-XXXXXX").join("adb.sock");
+    if cfg!(unix)
+        && longest
+            .to_str()
+            .is_none_or(|path| path.len() > MAX_SOCKET_PATH)
     {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(work.path())
-            .map_err(|_| "workspace_failed")?
-            .permissions()
-            .mode();
-        if mode & 0o077 != 0 {
-            return Err("workspace_failed".into());
-        }
+        return PathBuf::from("/tmp");
     }
-    Ok(work)
+    temp
 }
 /// Whether another ADB server (Android Studio's, or one a terminal started)
 /// is running on this computer. It takes the phone for itself, and then this
@@ -193,18 +202,21 @@ fn listening(port: u16) -> bool {
 }
 /// The longest socket path every system accepts (macOS allows 104 bytes).
 const MAX_SOCKET_PATH: usize = 100;
-/// Where the server listens: a socket file in the private folder, which only
-/// this user can open, where ADB supports one; otherwise a loopback port as
-/// before (Windows, or a folder whose path is too long for a socket).
+/// Where the server listens: on Unix, a socket file in the private folder,
+/// which only this user can open, and never a port (`private_workspace` keeps
+/// the path short enough). Windows ADB has no socket files, so it listens on a
+/// loopback port only for the length of the session.
 fn endpoint(work: &Path, port: bool) -> Result<AdbEndpoint, String> {
     let socket = work.join("adb.sock");
-    if !port
-        && cfg!(unix)
-        && socket
+    if !port && cfg!(unix) {
+        let fits = socket
             .to_str()
-            .is_some_and(|path| path.len() <= MAX_SOCKET_PATH)
-    {
-        return Ok(AdbEndpoint::Socket(socket));
+            .is_some_and(|path| path.len() <= MAX_SOCKET_PATH);
+        return if fits {
+            Ok(AdbEndpoint::Socket(socket))
+        } else {
+            Err("adb_socket_unavailable".into())
+        };
     }
     let reservation = TcpListener::bind("127.0.0.1:0").map_err(|_| "adb_port_unavailable")?;
     let port = reservation
@@ -369,18 +381,56 @@ mod tests {
         );
     }
     #[test]
-    fn a_socket_file_where_the_system_allows_one_and_a_port_otherwise() {
+    fn a_socket_file_on_unix_and_never_a_port_there() {
         let short = endpoint(Path::new("/tmp/enigm-adb-x"), false).unwrap();
         assert_eq!(
             matches!(short, AdbEndpoint::Socket(_)),
             cfg!(unix),
             "{short:?}"
         );
-        let long = endpoint(&Path::new("/tmp").join("a".repeat(120)), false).unwrap();
-        assert!(matches!(long, AdbEndpoint::Port(_)));
+        let long = endpoint(&Path::new("/tmp").join("a".repeat(120)), false);
+        if cfg!(unix) {
+            assert!(long.is_err(), "{long:?}");
+        } else {
+            assert!(matches!(long, Ok(AdbEndpoint::Port(_))));
+        }
         assert!(matches!(
             endpoint(Path::new("/tmp/enigm-adb-x"), true).unwrap(),
             AdbEndpoint::Port(_)
         ));
+    }
+    #[test]
+    fn a_long_temporary_folder_moves_the_session_to_tmp_on_unix() {
+        let long = Path::new("/tmp").join("a".repeat(120));
+        let base = workspace_base(long.clone());
+        if cfg!(unix) {
+            assert_eq!(base, PathBuf::from("/tmp"));
+        } else {
+            assert_eq!(base, long);
+        }
+        assert_eq!(
+            workspace_base(PathBuf::from("/tmp/short")),
+            PathBuf::from("/tmp/short")
+        );
+    }
+    #[test]
+    fn leftover_cleanup_covers_where_sessions_go() {
+        let bases = session_bases();
+        assert!(bases.contains(&std::env::temp_dir()));
+        assert!(bases.contains(&workspace_base(std::env::temp_dir())));
+        let long = Path::new("/tmp").join("a".repeat(120));
+        if cfg!(unix) {
+            assert!(bases.contains(&workspace_base(long)));
+        }
+    }
+    #[cfg(unix)]
+    #[test]
+    fn the_session_folder_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let work = private_workspace().unwrap();
+        let mode = std::fs::metadata(work.path()).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+        let socket = work.path().join("adb.sock");
+        assert!(socket.to_str().unwrap().len() <= MAX_SOCKET_PATH);
     }
 }
