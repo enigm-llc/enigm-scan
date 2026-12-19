@@ -1,6 +1,6 @@
 # Static build evidence v1
 
-The existing build command emits one STATIC_BUILD_V1 record after the site is complete. It writes no files into the site. No provider credentials or additional jobs are required. The scope is the static build directory, including header configuration. Worker modules, bindings and remote deployment state are separate evidence.
+The existing build command emits one STATIC_BUILD_V1 record after the site is complete. It writes no files into the site. No provider credentials or additional jobs are required. The binding hashes the provider identity, target, count and digest together. Raw environment values are never printed. The scope is the static build directory, including header configuration. Worker modules, bindings and remote deployment state are separate evidence.
 
 ## Adapting a repository
 

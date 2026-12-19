@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import { createHash } from "node:crypto";
-import { linkSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { compare, evidence, manifest } from "./manifest.mjs";
@@ -37,15 +37,26 @@ test("rejects empty or incomplete trees", () => {
   expect(() => manifest(dir, ["index.html"])).toThrow();
 });
 
-test.each(["symlink", "hardlink", "ambiguous", "unsupported"])("rejects %s", (kind) => {
+test.each(["symlink", "hardlink", "unsupported"])("rejects %s", (kind) => {
   const dir = fixture();
   const a = join(dir, "a");
   writeFileSync(a, "data");
   if (kind === "symlink") symlinkSync(a, join(dir, "b"));
   if (kind === "hardlink") linkSync(a, join(dir, "b"));
-  if (kind === "ambiguous") writeFileSync(join(dir, "A"), "another");
   if (kind === "unsupported") writeFileSync(join(dir, "bad path"), "");
   expect(() => manifest(dir)).toThrow();
+});
+
+test("rejects distinct paths with matching lowercase names", () => {
+  const dir = fixture();
+  writeFileSync(join(dir, "a"), "data");
+  const other = join(dir, "A");
+  if (existsSync(other)) {
+    expect(manifest(dir).count).toBe(1);
+  } else {
+    writeFileSync(other, "another");
+    expect(() => manifest(dir)).toThrow();
+  }
 });
 
 const expected = { repo: "example/project", target: "test", commit: "a".repeat(40),
@@ -63,8 +74,20 @@ test("a match only proves consistency", () => {
   expect(() => compare(log(gh), log(cf) + "\n" + log(cf), expected)).toThrow();
   expect(() => compare(log(gh), log(cf, { count: 2, sha256: "c".repeat(64) }), expected)).toThrow();
 });
-test.each(Object.keys(expected))("rejects a changed %s", (field) => {
-  expect(() => compare(log(gh), log(cf), { ...expected, [field]: "changed" })).toThrow();
+test.each([
+  ["repo", "other/project"], ["target", "second"], ["commit", "b".repeat(40)],
+  ["run", "124"], ["attempt", "2"], ["build", "87654321-1234-1234-1234-123456789abc"],
+])("rejects a changed %s", (field, value) => {
+  expect(() => compare(log(gh), log(cf), { ...expected, [field]: value })).toThrow("Build evidence mismatch");
+});
+test("keeps raw environment values out of the record", () => {
+  for (const env of [gh, cf]) {
+    const row = log({ ...env, UNRELATED: "unrelated-value" });
+    for (const value of [expected.repo, expected.commit, expected.build, "unrelated-value"]) {
+      expect(row).not.toContain(value);
+    }
+    expect(Object.keys(JSON.parse(row.slice(row.indexOf("{"))))).toEqual(["schema", "count", "sha256", "binding"]);
+  }
 });
 test("rejects incomplete or conflicting provider identities", () => {
   expect(() => log({ ...gh, ...cf })).toThrow();
