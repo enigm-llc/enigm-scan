@@ -1,0 +1,29 @@
+name: Worker approval rehearsal
+run-name: "Test only · Worker approval · ${{ github.sha }}"
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rehearse:
+    name: Test approval only (no publication)
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1472951227' &&
+      github.repository_owner_id == '117724150' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.run_attempt == '1' && github.triggering_actor == github.actor
+    environment:
+      name: release-worker
+      deployment: false
+    runs-on: ubuntu-slim
+    timeout-minutes: 1
+    steps:
+      - name: Record rehearsal only
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '## Worker approval rehearsal only\n\nRevision `%s` · Run `%s`\n\nThis test grants no release authority.\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
