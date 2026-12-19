@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import { createHash } from "node:crypto";
-import { existsSync, linkSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { readdirSync, linkSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { compare, evidence, manifest } from "./manifest.mjs";
@@ -51,10 +51,10 @@ test("rejects distinct paths with matching lowercase names", () => {
   const dir = fixture();
   writeFileSync(join(dir, "a"), "data");
   const other = join(dir, "A");
-  if (existsSync(other)) {
+  writeFileSync(other, "another");
+  if (readdirSync(dir).length === 1) {
     expect(manifest(dir).count).toBe(1);
   } else {
-    writeFileSync(other, "another");
     expect(() => manifest(dir)).toThrow();
   }
 });
@@ -65,7 +65,7 @@ const gh = { GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: expected.repo, GITHUB_SH
   GITHUB_RUN_ID: expected.run, GITHUB_RUN_ATTEMPT: expected.attempt };
 const cf = { WORKERS_CI: "1", WORKERS_CI_COMMIT_SHA: expected.commit, WORKERS_CI_BUILD_UUID: expected.build };
 function log(env, files = { count: 2, sha256: "b".repeat(64) }) {
-  return "timestamp STATIC_BUILD_V1 " + JSON.stringify(evidence(env, expected.repo, expected.target, files));
+  return "timestamp STATIC_BUILD_V2 " + JSON.stringify(evidence(env, expected.repo, expected.target, files));
 }
 test("a match only proves consistency", () => {
   expect(compare(log(gh), log(cf), expected)).toBe("MATCH_ONLY");
@@ -93,4 +93,13 @@ test("rejects incomplete or conflicting provider identities", () => {
   expect(() => log({ ...gh, ...cf })).toThrow();
   expect(() => log({ ...cf, WORKERS_CI_COMMIT_SHA: "" })).toThrow();
   expect(() => log({ ...gh, GITHUB_RUN_ID: "" })).toThrow();
+});
+
+test("rejects foreign repositories and legacy or mixed records", () => {
+  expect(() => log({ ...gh, GITHUB_REPOSITORY: "other/fork" })).toThrow("Invalid Actions identity");
+  const old = log(gh).replace("STATIC_BUILD_V2", "STATIC_BUILD_V1");
+  expect(() => compare(old, log(cf), expected)).toThrow();
+  expect(() => compare(old + " " + log(gh), log(cf), expected)).toThrow();
+  expect(() => compare(old + "\n" + log(gh), log(cf), expected)).toThrow();
+  expect(JSON.parse(log(gh).split("STATIC_BUILD_V2 ")[1]).schema).toBe(2);
 });

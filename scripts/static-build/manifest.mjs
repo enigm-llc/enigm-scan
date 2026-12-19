@@ -28,13 +28,13 @@ export function manifest(root, required = []) {
   return { text, count: paths.length, sha256: hash(text) };
 }
 
-function githubIdentity(env) {
+function githubIdentity(env, repo) {
   const positive = (v) => typeof v === "string" && /^[1-9]\d*$/.test(v);
   if (!positive(env.GITHUB_RUN_ID) || !positive(env.GITHUB_RUN_ATTEMPT) ||
-      !env.GITHUB_REPOSITORY || !/^[0-9a-f]{40}$/.test(env.GITHUB_SHA ?? "")) {
+      !repo || env.GITHUB_REPOSITORY !== repo || !/^[0-9a-f]{40}$/.test(env.GITHUB_SHA ?? "")) {
     throw new Error("Invalid Actions identity");
   }
-  return ["github", env.GITHUB_REPOSITORY, env.GITHUB_SHA, env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT];
+  return ["github", repo, env.GITHUB_SHA, env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT];
 }
 
 function workersIdentity(env, repo) {
@@ -51,18 +51,21 @@ export function evidence(env, repo, target, files) {
   if (cf && gh) throw new Error("Ambiguous build origin");
   let identity = ["local", repo];
   if (cf) identity = workersIdentity(env, repo);
-  if (gh) identity = githubIdentity(env);
+  if (gh) identity = githubIdentity(env, repo);
   const { count, sha256 } = files;
-  const binding = hash(JSON.stringify(["static-build-v1", target, identity, count, sha256]));
-  return { schema: 1, count, sha256, binding };
+  const binding = hash(JSON.stringify(["static-build-v2", target, identity, count, sha256]));
+  return { schema: 2, count, sha256, binding };
 }
 
 // The collector must authenticate both logs and supply independent run identities.
 export function compare(githubLog, workersLog, expected) {
   function one(log) {
-    const rows = log.split(/\r?\n/).filter((line) => line.includes("STATIC_BUILD_V1 "));
-    if (rows.length !== 1) throw new Error("Missing or duplicate build record");
-    return rows[0].slice(rows[0].indexOf("STATIC_BUILD_V1 ") + "STATIC_BUILD_V1 ".length);
+    const markers = [...log.matchAll(/STATIC_BUILD_V\d+ /g)];
+    if (markers.length !== 1 || markers[0][0] !== "STATIC_BUILD_V2 ") {
+      throw new Error("Expected one v2 build record");
+    }
+    const offset = markers[0].index + markers[0][0].length;
+    return log.slice(offset).split(/\r?\n/, 1)[0];
   }
   const github = one(githubLog);
   const workers = one(workersLog);
