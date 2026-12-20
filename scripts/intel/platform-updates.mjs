@@ -7,7 +7,7 @@
 //   node scripts/intel/platform-updates.mjs
 //
 // Run it before a release; it reads three public pages and nothing else.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 const SOURCES = {
@@ -125,6 +125,24 @@ for (const v of kev.vulnerabilities ?? []) {
 }
 for (const list of Object.values(exploited))
   list.sort((a, b) => (a.added + a.cve).localeCompare(b.added + b.cve, "en"));
+
+// A page served from a stale cache or cut short must not move the dates
+// back: the app would then call an out-of-date phone up to date.
+const previous = JSON.parse(readFileSync(OUTPUT, "utf8"));
+const newest = (list) =>
+  list
+    .map((r) => r.date)
+    .sort((a, b) => a.localeCompare(b))
+    .at(-1) ?? "";
+const backwards = [
+  ["iOS", newest(unique), newest(previous.ios ?? [])],
+  ["Android", latestPatch, previous.android?.latestPatch ?? ""],
+  ["KEV", String(kev.catalogVersion ?? ""), previous.kevVersion ?? ""],
+].filter(([, now, before]) => now.localeCompare(before) < 0);
+for (const [name, now, before] of backwards)
+  console.error(`${name}: ${now} is older than the ${before} already recorded`);
+if (backwards.length)
+  throw new Error("A source went back in time; run again later");
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const out = {
