@@ -154,6 +154,33 @@ impl<U: Usb> Direct<U> {
         }
     }
 
+    /// Opens a newly listed interface and, if held, starts asking the phone
+    /// for approval. Opened here, so a phone held elsewhere is never shown as
+    /// waiting for approval; a driver setup other than the measured one is
+    /// never opened.
+    fn hold(&self, interface: Interface) -> Arc<Phone<U::Link>> {
+        let opened = if interface.validated {
+            self.usb.open(&interface)
+        } else {
+            Err(OpenError::NotExclusive)
+        };
+        let phone = Arc::new(Phone {
+            interface,
+            state: Mutex::new(match &opened {
+                Ok(_) => State::Authorizing,
+                Err(error) => State::Refused(*error),
+            }),
+            worker: Mutex::new(None),
+        });
+        if let Ok(link) = opened {
+            let worker = self.authorize(phone.clone(), link);
+            if let Ok(mut slot) = phone.worker.lock() {
+                *slot = Some(worker);
+            }
+        }
+        phone
+    }
+
     /// Lists the interfaces now present, starts holding new ones, and lets go
     /// of those that are gone. Output in `adb devices -l` form.
     fn list(&self) -> Result<String, String> {
@@ -177,29 +204,7 @@ impl<U: Usb> Direct<U> {
         });
         for (interface, id) in present.into_iter().zip(ids) {
             if let std::collections::hash_map::Entry::Vacant(entry) = phones.entry(id) {
-                // Opened here, so a phone held elsewhere is never shown as
-                // waiting for approval.
-                // A driver setup other than the measured one is never opened.
-                let opened = if interface.validated {
-                    self.usb.open(&interface)
-                } else {
-                    Err(OpenError::NotExclusive)
-                };
-                let phone = Arc::new(Phone {
-                    interface,
-                    state: Mutex::new(match &opened {
-                        Ok(_) => State::Authorizing,
-                        Err(error) => State::Refused(*error),
-                    }),
-                    worker: Mutex::new(None),
-                });
-                if let Ok(link) = opened {
-                    let worker = self.authorize(phone.clone(), link);
-                    if let Ok(mut slot) = phone.worker.lock() {
-                        *slot = Some(worker);
-                    }
-                }
-                entry.insert(phone);
+                entry.insert(self.hold(interface));
             }
         }
         let mut text = String::from("List of devices attached\n");
