@@ -345,16 +345,16 @@ fn owned_by(brand: &Brand, host: &str) -> bool {
                 || SECOND_LEVEL.contains(&suffix)
         })
 }
-/// A host of another brand of the same company, such as Google's
-/// `youtubei.googleapis.com` for YouTube: brands that share an owned domain
-/// belong to one company.
-fn owned_by_same_company(brand: &Brand, host: &str) -> bool {
-    BRANDS.iter().any(|other| {
-        other.name != brand.name
-            && other.owned.iter().any(|d| brand.owned.contains(d))
-            && owned_by(other, host)
-    })
-}
+/// Service hosts one company runs for another of its brands, matched
+/// exactly: Google's APIs for YouTube, Gmail and Android. A host is listed
+/// only when it is the company's documented endpoint; any other name on the
+/// same provider, such as a customer's site, is checked as usual.
+const SERVICE_HOSTS: &[(&str, &str)] = &[
+    ("youtube", "youtubei.googleapis.com"),
+    ("youtube", "youtube.googleapis.com"),
+    ("gmail", "gmail.googleapis.com"),
+    ("android", "android.googleapis.com"),
+];
 /// The brand's domain under a country suffix, such as `icloud.com.cn` or
 /// `google.com.hk`: run by the brand, not someone else's site.
 fn country_edition(host: &str, owned: &str) -> bool {
@@ -612,7 +612,7 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
         return None;
     }
     for brand in BRANDS {
-        if owned_by(brand, &host) {
+        if owned_by(brand, &host) || SERVICE_HOSTS.contains(&(brand.name, host.as_str())) {
             continue;
         }
         // 2. A brand's own domain placed in front of someone else's.
@@ -631,11 +631,6 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
             );
         }
         let tokens: Vec<&str> = label.split('-').filter(|t| !t.is_empty()).collect();
-        // A one-word service name on a host of the same company, such as
-        // youtubei.googleapis.com, is not a look-alike of the brand. Rules 2
-        // and 3 still apply there: gmail-login.googleapis.com and
-        // gmail.com.googleusercontent.com are reported.
-        let service = tokens.len() == 1 && owned_by_same_company(brand, &host);
         // 3. The brand combined with other words in a domain it does not own.
         if context == Context::Message && tokens.len() > 1 && tokens.contains(&brand.name) {
             return result(
@@ -646,7 +641,7 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
                 "medium",
             );
         }
-        if context == Context::Message && tokens == [brand.name] && !service {
+        if context == Context::Message && tokens == [brand.name] {
             return result(
                 format!(
                     "{site} uses the name {} on a domain {} does not own",
@@ -668,7 +663,6 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
                 );
             }
             if brand.fuzzy
-                && !service
                 && brand.name.len() >= 6
                 && token.len() >= 5
                 && token.chars().next() == brand.name.chars().next()
@@ -726,8 +720,8 @@ mod tests {
     }
     #[test]
     fn a_company_s_own_hosts_do_not_imitate_its_other_brands() {
-        // Google runs YouTube and Gmail, Apple runs iCloud, Microsoft runs
-        // Outlook: their service hosts are not look-alikes of each other.
+        // Google's API hosts for YouTube, Gmail and Android, Apple's for
+        // iCloud and Microsoft's for Outlook are not look-alikes.
         for link in [
             "https://youtubei.googleapis.com/youtubei/v1/player",
             "https://youtube.googleapis.com/v3/videos",
@@ -751,6 +745,11 @@ mod tests {
             "https://gmail.com.googleusercontent.com",
             "https://youtube.com.googleusercontent.com",
             "https://y0utube.googleapis.com",
+            // A customer's name on a shared provider of the same company is
+            // not one of its service hosts.
+            "https://youtubee.googleapis.com",
+            "https://youtubei.appspot.com",
+            "https://gmail.firebaseapp.com",
         ] {
             assert!(reason(link).is_some(), "{link}");
         }
