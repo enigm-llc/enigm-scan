@@ -1,5 +1,5 @@
 {
-  "version": 2026121202,
+  "version": 2026122001,
   "rules": 12478,
   "rulesSchema2": 11989,
   "rulesByKind": {
@@ -46,22 +46,22 @@
     "org.thoughtcrime.securesms"
   ],
   "platformUpdates": {
-    "checked": "2026-12-12",
+    "checked": "2026-12-20",
     "sources": {
       "apple": {
         "url": "https://support.apple.com/en-us/100100",
-        "sha256": "c1a993aaf1fb311a37ed4b20750e47324f42c4eb548b3c970bc518c56fd668f6"
+        "sha256": "c450a4612be296496a3ab7f225565a66688be5d392ec906d2500cdb6471c4f35"
       },
       "android": {
         "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-        "sha256": "a511f76fee66d683968e287862cc39962f892cb0d485933b01be3dbe4b2d05d6"
+        "sha256": "01bc3a8e8c4eddda58101b898253ba8933c400cc45b5c10cf33740ca3a13cc3a"
       },
       "kev": {
         "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-        "sha256": "efe803f6ad8c0da7e5989c87c658b3ebc656f59d9b9bbc47e84506ddfc232c22"
+        "sha256": "995789d1d2691cf7b98643f2a1bf927ad3aeb4bc507d8ffbdd6b7907c1268bd1"
       }
     },
-    "kevVersion": "2026.12.11"
+    "kevVersion": "2026.12.18"
   },
   "omittedUnsupportedPatterns": 11,
   "omittedSharedInfrastructure": [
@@ -85,8 +85,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1797063030,
-  "expiresAt": 1804839030,
+  "issuedAt": 1797793105,
+  "expiresAt": 1805569105,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -194,6 +194,6 @@
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "efc0dfdb62b6f018936aea0f27d714c0e0bfced7da9e2c594be903d65937af9e",
-  "payloadV3Sha256": "4363704276525099a260bc68d68d5a33ca22963b5732e2a38fcb1f77f87457f5"
+  "payloadSha256": "5a3cd829e950d413447bbee9ed5727c6b30cbfb3c256ebfed25fb9e8e780e850",
+  "payloadV3Sha256": "390d8d730a2789536ff78bf3ee875ac3abf348163419bf2f5de96bc57159890e"
 }
