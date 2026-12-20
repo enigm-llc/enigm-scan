@@ -28,6 +28,10 @@ const POLL: Duration = Duration::from_millis(500);
 const SYNC_DATA_MAX: usize = 64 * 1024;
 /// Longest remote path accepted for a pull.
 const SYNC_PATH_MAX: usize = 1024;
+/// Messages for streams this side does not have that are set aside before
+/// the phone counts as broken. A phone still closing the streams of an
+/// earlier connection on the same USB link sends some, as ADB expects.
+const STRAY_MAX: usize = 256;
 
 /// A USB bulk interface: one call per transfer.
 pub trait Transport {
@@ -234,6 +238,22 @@ fn receive<T: Transport>(
     })
 }
 
+/// The next AUTH or CNXN, setting aside what the phone sends as it closes
+/// the streams of an earlier connection.
+fn receive_handshake<T: Transport>(
+    transport: &mut T,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<Message, Error> {
+    for _ in 0..=STRAY_MAX {
+        let message = receive(transport, MAX_PAYLOAD as usize, deadline, cancel)?;
+        if matches!(message.command, AUTH | CNXN) {
+            return Ok(message);
+        }
+    }
+    Err(Error::Protocol("stray messages"))
+}
+
 impl<T: Transport> Connection<T> {
     /// Connects with this public key (ADB text form). The phone must send its
     /// token, receive the key, and accept it within `wait` (the time given to
@@ -254,7 +274,7 @@ impl<T: Transport> Connection<T> {
             },
         )?;
         let first = Instant::now() + Duration::from_secs(10);
-        let token = receive(&mut transport, MAX_PAYLOAD as usize, first, cancel)?;
+        let token = receive_handshake(&mut transport, first, cancel)?;
         if token.command != AUTH || token.arg0 != AUTH_TOKEN || token.payload.len() != 20 {
             return Err(Error::Protocol("expected the phone's token"));
         }
@@ -273,7 +293,7 @@ impl<T: Transport> Connection<T> {
             },
         )?;
         let deadline = Instant::now() + wait;
-        let answer = match receive(&mut transport, MAX_PAYLOAD as usize, deadline, cancel) {
+        let answer = match receive_handshake(&mut transport, deadline, cancel) {
             Err(Error::TimedOut) => return Err(Error::NotAuthorized),
             other => other?,
         };
@@ -283,16 +303,55 @@ impl<T: Transport> Connection<T> {
                 if max_payload < 4096 {
                     return Err(Error::Protocol("payload size"));
                 }
+                // Stream ids start where the phone's random token says, so a
+                // late message for a stream of an earlier connection is never
+                // taken for one of this connection.
+                let start = u32::from_le_bytes([
+                    token.payload[0],
+                    token.payload[1],
+                    token.payload[2],
+                    token.payload[3],
+                ]);
                 Ok(Self {
                     transport,
                     max_payload,
-                    next_local: 1,
+                    next_local: (start & 0x7fff_ffff).max(1),
                     banner: Banner::parse(&answer.payload)?,
                 })
             }
             AUTH => Err(Error::NotAuthorized),
             _ => Err(Error::Protocol("expected CNXN")),
         }
+    }
+
+    /// The next message for stream `local` (from `remote` once known). A
+    /// message for any other stream is set aside; a write to one is answered
+    /// by closing it, so the phone does not wait for an acknowledgement.
+    fn next(
+        &mut self,
+        local: u32,
+        remote: Option<u32>,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<Message, Error> {
+        for _ in 0..=STRAY_MAX {
+            let message = receive(&mut self.transport, self.max_payload, deadline, cancel)?;
+            if message.arg1 == local && remote.is_none_or(|remote| message.arg0 == remote) {
+                return Ok(message);
+            }
+            if message.command == WRTE {
+                send(
+                    &mut self.transport,
+                    &Message {
+                        command: CLSE,
+                        arg0: 0,
+                        arg1: message.arg0,
+                        payload: Vec::new(),
+                    },
+                )?;
+            }
+        }
+        Err(Error::Protocol("stray messages"))
     }
 
     fn open(&mut self, service: &str, cancel: &AtomicBool) -> Result<(u32, u32), Error> {
@@ -313,10 +372,10 @@ impl<T: Transport> Connection<T> {
             },
         )?;
         let deadline = Instant::now() + Duration::from_secs(30);
-        let reply = receive(&mut self.transport, self.max_payload, deadline, cancel)?;
-        match (reply.command, reply.arg1 == local, reply.arg0) {
-            (OKAY, true, remote) if remote != 0 => Ok((local, remote)),
-            (CLSE, true, _) => Err(Error::Refused),
+        let reply = self.next(local, None, deadline, cancel)?;
+        match (reply.command, reply.arg0) {
+            (OKAY, remote) if remote != 0 => Ok((local, remote)),
+            (CLSE, _) => Err(Error::Refused),
             _ => Err(Error::Protocol("expected OKAY")),
         }
     }
@@ -347,10 +406,7 @@ impl<T: Transport> Connection<T> {
         chunk: &mut dyn FnMut(&[u8]) -> Result<(), Error>,
     ) -> Result<(), Error> {
         loop {
-            let message = receive(&mut self.transport, self.max_payload, deadline, cancel)?;
-            if message.arg0 != remote || message.arg1 != local {
-                return Err(Error::Protocol("stream id"));
-            }
+            let message = self.next(local, Some(remote), deadline, cancel)?;
             match message.command {
                 WRTE => {
                     chunk(&message.payload)?;
@@ -404,8 +460,8 @@ impl<T: Transport> Connection<T> {
                 },
             )?;
             let deadline = Instant::now() + Duration::from_secs(30);
-            let reply = receive(&mut self.transport, self.max_payload, deadline, cancel)?;
-            if reply.command != OKAY || reply.arg0 != remote || reply.arg1 != local {
+            let reply = self.next(local, Some(remote), deadline, cancel)?;
+            if reply.command != OKAY {
                 return Err(Error::Protocol("expected OKAY after WRTE"));
             }
         }
@@ -501,10 +557,7 @@ impl<T: Transport> Connection<T> {
             let mut total = 0u64;
             let mut done = false;
             while !done {
-                let message = receive(&mut self.transport, self.max_payload, deadline, cancel)?;
-                if message.arg0 != remote || message.arg1 != local {
-                    return Err(Error::Protocol("stream id"));
-                }
+                let message = self.next(local, Some(remote), deadline, cancel)?;
                 match message.command {
                     WRTE => {
                         pending.extend_from_slice(&message.payload);
@@ -629,8 +682,11 @@ pub(crate) mod tests {
     pub const BANNER: &[u8] =
         b"device::ro.product.name=Spacewar;ro.product.model=A065;ro.product.device=Spacewar;features=shell_v2,cmd\0";
 
+    /// A phone's token whose first word starts this side's stream ids at 1.
+    pub const TOKEN: [u8; 20] = [1, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7];
+
     pub fn authorized(fake: &mut Fake) {
-        fake.push(AUTH, AUTH_TOKEN, 0, &[7u8; 20]);
+        fake.push(AUTH, AUTH_TOKEN, 0, &TOKEN);
         fake.push(CNXN, VERSION, MAX_PAYLOAD, BANNER);
     }
 
@@ -670,14 +726,14 @@ pub(crate) mod tests {
     fn decline_or_silence_is_not_authorized() {
         // Asked again after the key: the person declined.
         let mut fake = Fake::default();
-        fake.push(AUTH, AUTH_TOKEN, 0, &[7u8; 20]);
+        fake.push(AUTH, AUTH_TOKEN, 0, &TOKEN);
         fake.push(AUTH, AUTH_TOKEN, 0, &[8u8; 20]);
         let result =
             Connection::connect(fake, "K", Duration::from_secs(1), &AtomicBool::new(false));
         assert!(matches!(result, Err(Error::NotAuthorized)));
         // No answer in time.
         let mut fake = Fake::default();
-        fake.push(AUTH, AUTH_TOKEN, 0, &[7u8; 20]);
+        fake.push(AUTH, AUTH_TOKEN, 0, &TOKEN);
         let result = Connection::connect(
             fake,
             "K",
@@ -734,6 +790,53 @@ pub(crate) mod tests {
         packet.extend_from_slice(&(data.len() as u32).to_le_bytes());
         packet.extend_from_slice(data);
         packet
+    }
+
+    #[test]
+    fn what_an_earlier_connection_left_is_set_aside() {
+        let mut fake = Fake::default();
+        // The phone closes the streams of the connection before this one.
+        fake.push(CLSE, 704, 1, &[]);
+        fake.push(OKAY, 705, 2, &[]);
+        let mut token = TOKEN;
+        token[..4].copy_from_slice(&40u32.to_le_bytes());
+        fake.push(AUTH, AUTH_TOKEN, 0, &token);
+        fake.push(CNXN, VERSION, MAX_PAYLOAD, BANNER);
+        // During the command: a late write for an old stream, then its own.
+        fake.push(OKAY, 9, 40, &[]);
+        fake.push(WRTE, 704, 1, b"old");
+        fake.push(WRTE, 9, 40, &shell_packet(1, b"A059\n"));
+        fake.push(CLSE, 9, 40, &[]);
+        let mut connection =
+            Connection::connect(fake, "K", Duration::from_secs(1), &AtomicBool::new(false))
+                .unwrap();
+        let (stdout, _) = connection
+            .shell(
+                "getprop ro.product.model",
+                1 << 20,
+                Duration::from_secs(5),
+                &AtomicBool::new(false),
+                &|_| Ok(()),
+            )
+            .unwrap();
+        assert_eq!(stdout, b"A059\n");
+        let sent = &connection.transport.sent;
+        assert_eq!((sent[2].command, sent[2].arg0), (OPEN, 40));
+        // The old stream's write is answered by closing it.
+        assert!(sent
+            .iter()
+            .any(|m| (m.command, m.arg0, m.arg1) == (CLSE, 0, 704)));
+    }
+
+    #[test]
+    fn a_phone_that_only_sends_stray_messages_is_broken() {
+        let mut fake = Fake::default();
+        for _ in 0..=STRAY_MAX {
+            fake.push(CLSE, 704, 1, &[]);
+        }
+        let result =
+            Connection::connect(fake, "K", Duration::from_secs(1), &AtomicBool::new(false));
+        assert_eq!(result.err(), Some(Error::Protocol("stray messages")));
     }
 
     #[test]
@@ -897,7 +1000,7 @@ pub(crate) mod tests {
     #[test]
     fn cancelling_stops_a_wait() {
         let mut fake = Fake::default();
-        fake.push(AUTH, AUTH_TOKEN, 0, &[7u8; 20]);
+        fake.push(AUTH, AUTH_TOKEN, 0, &TOKEN);
         let cancel = AtomicBool::new(true);
         let result = Connection::connect(fake, "K", Duration::from_secs(60), &cancel);
         assert_eq!(result.err(), Some(Error::Cancelled));
