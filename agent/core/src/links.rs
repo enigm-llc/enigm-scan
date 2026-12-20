@@ -730,6 +730,7 @@ mod tests {
             "https://android.googleapis.com/checkin",
             "https://icloud.apple.com",
             "https://outlook.office.com/mail",
+            "https://outlook.office365.com/mail",
         ] {
             assert_eq!(reason(link), None, "{link}");
         }
