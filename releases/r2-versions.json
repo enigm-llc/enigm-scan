@@ -1,9 +1,9 @@
 {
   "comment": "R2 upload version of each published installer, by deployment. Written by the publish workflow from the release verifier, only after one complete read of that object matched the approved size and SHA-256 (docs/RELEASE.md). The download service serves an installer only while its object keeps this version: any later write to the key, even of the same bytes, is refused until verified again. Not a secret, not a content hash.",
   "production": {
-    "candidates/6269fc7c5dab04e45334b17857106cd138fc00c4/enigm-scan-1.3.0-6269fc7-macos-arm64.dmg": "7e5d9e5e4cd0a6f9994686de96c2a128",
-    "candidates/6269fc7c5dab04e45334b17857106cd138fc00c4/enigm-scan-1.3.0-6269fc7-macos-x86_64.dmg": "7e5d9e5e35c907f457bc746bdf8f35ed",
-    "candidates/6269fc7c5dab04e45334b17857106cd138fc00c4/enigm-scan-1.3.0-6269fc7-windows-x64.zip": "7e5d9e5e21a56b60a1c48beae46fb467",
-    "candidates/6269fc7c5dab04e45334b17857106cd138fc00c4/enigm-scan-1.3.0-6269fc7-linux-x64.AppImage": "7e5d9e5e0ce30f79467de9ff995572e2"
+    "candidates/9d1a102ae16bce05415ebadfe04927cc91561f51/enigm-scan-1.3.1-9d1a102-macos-arm64.dmg": "7e5d6ac4faabbc8974efbcdebd3f92b2",
+    "candidates/9d1a102ae16bce05415ebadfe04927cc91561f51/enigm-scan-1.3.1-9d1a102-macos-x86_64.dmg": "7e5d6ac4e6480549ed8c3b6f195ad5bc",
+    "candidates/9d1a102ae16bce05415ebadfe04927cc91561f51/enigm-scan-1.3.1-9d1a102-windows-x64.zip": "7e5d6ac4d22dcd43653f4558c42f6363",
+    "candidates/9d1a102ae16bce05415ebadfe04927cc91561f51/enigm-scan-1.3.1-9d1a102-linux-x64.AppImage": "7e5d6ac4c18b66927f8ccac337bd820f"
   }
 }
