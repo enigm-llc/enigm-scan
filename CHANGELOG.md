@@ -15,12 +15,16 @@ and on Windows it reads Android phones without an ADB server.
   and the iPhone helper's links are never followed.
 - Security, Windows: the app reads an Android phone over USB itself and
   holds it for its own use alone, so no ADB server runs and nothing listens
-  on the computer. The Windows package no longer includes adb. A phone whose
-  USB driver does not allow this is not used, and the app says so.
+  on the computer. The Windows package no longer includes adb. The phone has
+  to use the USB driver Windows installs by itself, as most Android phones
+  do. A phone on another driver is not used for now, and the app says so:
+  Samsung phones with Samsung's driver, and phones on Google's USB driver
+  (installed with Android Studio, for instance). These can be scanned from a
+  Mac or a Linux computer.
 - Engine: the file walk and strict JSON reads stay within their limits on very
   large copies.
-- App: a phone's answers to long commands are kept up to 16 MiB, and the
-  output beyond that is cut instead of stopping the step.
+- App: the output kept from each tool and phone command grows from 1 MiB to
+  16 MiB, so very large phones are read whole.
 - App: when an Android is unplugged during its copy, the message says so,
   and the unplugged cable on the phone drawing is shown in red.
 - Windows: before an iPhone scan, the app says when Apple Devices is missing
