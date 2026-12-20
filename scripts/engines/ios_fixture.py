@@ -53,3 +53,28 @@ def encrypted_fixture(root):
     }))
     (root / FILE_ID[:2]).mkdir()
     (root / FILE_ID[:2] / FILE_ID).write_bytes(encrypt(file_key, PAYLOAD))
+
+
+MESSAGES = 40
+MESSAGES_PATH = 'private/var/mobile/Library/SMS/sms.db'
+
+
+def messages_fixture(root, damaged=False):
+    """A filesystem copy holding only a synthetic Messages database, readable
+    or with one page overwritten so SQLite reports it as malformed."""
+    path = root / MESSAGES_PATH
+    path.parent.mkdir(parents=True)
+    with closing(sqlite3.connect(path)) as db:
+        db.execute('PRAGMA page_size=1024')
+        db.execute('CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT)')
+        db.execute('CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, service TEXT, account TEXT, '
+                   'handle_id INTEGER, date INTEGER, date_read INTEGER, date_delivered INTEGER, is_from_me INTEGER, '
+                   'is_read INTEGER, attributedBody BLOB, message_summary_info BLOB)')
+        db.execute("INSERT INTO handle VALUES (1, '+10000000000')")
+        db.executemany("INSERT INTO message (guid, text, service, account, handle_id, date) VALUES (?, ?, 'SMS', 'synthetic', 1, 0)",
+                       [(f'guid-{n}', 'x' * 200) for n in range(MESSAGES)])
+        db.commit()
+    if damaged:
+        data = bytearray(path.read_bytes())
+        data[3 * 1024:3 * 1024 + 64] = b'\xff' * 64
+        path.write_bytes(bytes(data))

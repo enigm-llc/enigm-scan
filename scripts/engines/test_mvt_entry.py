@@ -7,7 +7,7 @@ import os
 import io
 import json
 from pathlib import Path
-from ios_fixture import encrypted_fixture, PASSWORD, PAYLOAD, FILE_ID
+from ios_fixture import encrypted_fixture, messages_fixture, MESSAGES, PASSWORD, PAYLOAD, FILE_ID
 work = tempfile.TemporaryDirectory(prefix="enigm-mvt-test-")
 os.environ["MVT_CONFIG_FOLDER"] = work.name
 os.environ["MVT_NETWORK_ACCESS_ALLOWED"] = "false"
@@ -135,6 +135,38 @@ class CoverageTest(unittest.TestCase):
             progress = json.loads((Path(folder) / "mvt-progress.json").read_text(encoding="utf-8"))
             self.assertEqual(progress["done"], progress["total"])
             self.assertGreater(progress["done"], 0)
+
+
+    @unittest.skipIf(sys.platform == "win32", "the stand-in sqlite3 program is a shell script")
+    def test_messages_database_read_or_reported_failed_without_sqlite_program(self):
+        # One readable and one damaged synthetic Messages database. A stand-in
+        # sqlite3 program first on PATH records any call: MVT must read the
+        # first itself and report the second as failed, never hand it over.
+        for damaged in (False, True):
+            with self.subTest(damaged=damaged), tempfile.TemporaryDirectory(dir=work.name) as folder:
+                root = Path(folder)
+                messages_fixture(root / "dump", damaged)
+                tools = root / "bin"
+                tools.mkdir()
+                marker = root / "sqlite3-called"
+                fake = tools / "sqlite3"
+                fake.write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 1\n", encoding="utf-8")
+                fake.chmod(0o755)
+                entry = Path(__file__).with_name("mvt_entry.py")
+                env = {**os.environ, "ENIGM_MVT_COVERAGE": "1", "PATH": f"{tools}{os.pathsep}{os.environ.get('PATH', '')}"}
+                result = subprocess.run([sys.executable, str(entry), "ios", "--disable-update-check", "--disable-indicator-update-check",
+                                         "check-fs", "--module", "SMS", "--output", str(root / "output"), str(root / "dump")],
+                                        cwd=folder, env=env, capture_output=True, timeout=120)
+                self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+                self.assertFalse(marker.exists())
+                coverage = json.loads((root / "mvt-coverage.json").read_text(encoding="utf-8"))
+                status = "failed" if damaged else "completed"
+                indicators = "skipped" if damaged else "completed"
+                self.assertEqual([item for item in coverage if item["module"] == "SMS"],
+                                 [{"module": "SMS", "extraction": status, "indicators": indicators}])
+                if not damaged:
+                    messages = json.loads((root / "output" / "sms.json").read_text(encoding="utf-8"))
+                    self.assertEqual(len(messages), MESSAGES)
 
 
 ordered = Command._ordered_modules

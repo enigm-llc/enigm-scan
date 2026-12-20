@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Security: MVT 2026.12.17 (GHSA-x4x2-5vgm-6p38). MVT no longer opens a
+  damaged iPhone database with the `sqlite3` command-line program, which a
+  crafted backup could use to run code on the computer.
+
 ## 1.3.0 — 10 December 2026
 
 Scan finds more spyware that no published indicator names yet, by what it
