@@ -28,6 +28,9 @@ and on Windows it reads Android phones without an ADB server.
   16 MiB.
 - App: when an Android is unplugged during its copy, the message says so,
   and the unplugged cable on the phone drawing is shown in red.
+- Report: a link to a host one company runs for another of its brands,
+  such as YouTube's service on `youtubei.googleapis.com`, is no longer
+  reported as imitating that brand.
 - Windows: before an iPhone scan, the app says when Apple Devices is missing
   and how to install it.
 - Indicators: UltraMob, published by Osservatorio Nessuno and listed by the MVT
