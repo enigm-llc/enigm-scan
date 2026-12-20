@@ -607,6 +607,10 @@ export function Scanner({
                 status.error === "device_cancelled"
               ? trouble("trust", f.problemTrust)
               : trouble("error", f.problemError);
+  const disconnected =
+    selected?.platform === "android"
+      ? a.androidDisconnected
+      : a.deviceDisconnected;
   // Failures the person can act on get their own sentence.
   const failureMessage = (code?: string | null) =>
     code === "backup_password_required"
@@ -616,9 +620,7 @@ export function Scanner({
         : code === "device_locked"
           ? a.deviceLocked
           : code === "device_disconnected"
-            ? selected?.platform === "android"
-              ? a.androidDisconnected
-              : a.deviceDisconnected
+            ? disconnected
             : code === "device_not_trusted"
               ? a.deviceNotTrusted
               : code === "device_trust_denied"
