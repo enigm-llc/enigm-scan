@@ -90,7 +90,14 @@ pub fn confined_self_check(catalog: &Catalog) -> Result<Vec<String>, String> {
     if out.code != Some(0) {
         return Err(failed("adb", &out));
     }
-    started.push("adb server, adb devices".into());
+    started.push(
+        if cfg!(windows) {
+            "android usb devices"
+        } else {
+            "adb server, adb devices"
+        }
+        .into(),
+    );
     Ok(started)
 }
 

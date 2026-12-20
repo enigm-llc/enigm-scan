@@ -4386,6 +4386,7 @@ p.error[role="alert"]::before,
   height: 4.6em;
   margin-bottom: 0.5em;
   border-radius: 50%;
+  border-color: color-mix(in srgb, var(--danger, #fb4747) 55%, transparent);
   background: color-mix(in srgb, var(--danger, #fb4747) 22%, transparent);
   box-shadow: 0 0 0 0.6em
     color-mix(in srgb, var(--danger, #fb4747) 9%, transparent);
@@ -4395,8 +4396,8 @@ p.error[role="alert"]::before,
 .is-android .phone-problem .badge {
   border-radius: 1.3em;
 }
-.phone-problem.is-locked .badge,
-.phone-problem.is-unplugged .badge {
+.phone-problem.is-locked .badge {
+  border-color: rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.1);
   box-shadow: 0 0 0 0.6em rgba(255, 255, 255, 0.04);
   color: #f4f4f5;

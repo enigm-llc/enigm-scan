@@ -21,7 +21,7 @@ pub struct Output {
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
 }
-const MAX_OUTPUT: usize = 1024 * 1024;
+pub(crate) const MAX_OUTPUT: usize = 16 * 1024 * 1024;
 /// Largest file an engine may write. Evidence writers (USB acquisition and
 /// backup decryption) reproduce device files, which can exceed 2 GiB; their
 /// disk use is bounded separately by free-space guards. A fixed 2 GiB limit

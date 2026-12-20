@@ -35,6 +35,8 @@ const en = {
   passcodeNow: "It authorizes the copy. We continue as soon as you enter it.",
   deviceDisconnected:
     "The iPhone was disconnected, restarted or is updating: wait, then start again.",
+  androidDisconnected:
+    "The Android was disconnected: plug it back in, unlock it and start again.",
   deviceNotTrusted: "The iPhone did not answer “Trust”.",
   deviceCancelled:
     "The copy was cancelled on the iPhone. Press “Try again” whenever you like.",
@@ -141,6 +143,8 @@ const es: AgentCopy = {
   passcodeNow: "Sirve para autorizar la copia. Seguimos en cuanto lo escribas.",
   deviceDisconnected:
     "El iPhone se desconectó, se reinició o se está actualizando: espera y vuelve a empezar.",
+  androidDisconnected:
+    "El Android se desconectó: vuelve a conectarlo, desbloquéalo y empieza de nuevo.",
   deviceNotTrusted: "El iPhone no respondió a «Confiar».",
   deviceCancelled:
     "La copia se canceló en el iPhone. Pulsa «Reintentar» cuando quieras.",
@@ -248,6 +252,8 @@ const fr: AgentCopy = {
     "Il autorise la copie. Nous continuons dès que vous l’avez saisi.",
   deviceDisconnected:
     "L’iPhone s’est déconnecté, a redémarré ou se met à jour : patientez, puis recommencez.",
+  androidDisconnected:
+    "L’Android s’est déconnecté : rebranchez-le, déverrouillez-le et recommencez.",
   deviceNotTrusted: "L’iPhone n’a pas répondu à « Se fier ».",
   deviceCancelled:
     "La copie a été annulée sur l’iPhone. Appuyez sur « Réessayer » quand vous voulez.",
@@ -355,6 +361,8 @@ const de: AgentCopy = {
   passcodeNow: "Er erlaubt die Kopie. Es geht weiter, sobald Sie ihn eingeben.",
   deviceDisconnected:
     "Das iPhone wurde getrennt, neu gestartet oder wird aktualisiert: Warten Sie und starten Sie neu.",
+  androidDisconnected:
+    "Das Android-Gerät wurde getrennt: Schließen Sie es wieder an, entsperren Sie es und starten Sie neu.",
   deviceNotTrusted: "Das iPhone hat „Vertrauen“ nicht beantwortet.",
   deviceCancelled:
     "Die Kopie wurde auf dem iPhone abgebrochen. Tippen Sie auf „Erneut versuchen“.",
@@ -463,6 +471,8 @@ const it: AgentCopy = {
     "Serve ad autorizzare la copia. Continuiamo appena lo inserisci.",
   deviceDisconnected:
     "L’iPhone si è scollegato, riavviato o si sta aggiornando: attendi e ricomincia.",
+  androidDisconnected:
+    "L’Android si è scollegato: ricollegalo, sbloccalo e ricomincia.",
   deviceNotTrusted: "L’iPhone non ha risposto ad «Autorizza».",
   deviceCancelled:
     "La copia è stata annullata sull’iPhone. Premi «Riprova» quando vuoi.",
@@ -570,6 +580,8 @@ const pt: AgentCopy = {
     "Serve para autorizar a cópia. Continuamos assim que o introduzires.",
   deviceDisconnected:
     "O iPhone desligou-se, reiniciou ou está a atualizar-se: aguarde e recomece.",
+  androidDisconnected:
+    "O Android desligou-se: volte a ligá-lo, desbloqueie-o e recomece.",
   deviceNotTrusted: "O iPhone não respondeu a «Confiar».",
   deviceCancelled:
     "A cópia foi cancelada no iPhone. Prima «Tentar novamente» quando quiser.",

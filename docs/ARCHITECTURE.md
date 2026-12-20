@@ -17,7 +17,7 @@ project and offers the downloads. It never talks to the app.
 │ agent/core ── indicators, parsers, behaviour  │
 └──────────────────────────────────────────────┘
         │ subprocesses, hash-checked
-   ios-usb (pymobiledevice3) · mvt-engine (MVT) · adb
+   ios-usb (pymobiledevice3) · mvt-engine (MVT) · adb (macOS, Linux)
 ```
 
 ## The interface
@@ -48,8 +48,13 @@ memory. The PDF is rendered locally with jsPDF.
    refuses to search or scan without it. Watching the phone's connections is
    a separate option the person ticks.
 2. **Discovery.** iPhones are listed through the iOS adapter (Apple's USB
-   service), Android phones through a private adb server started for the
-   session, on its own port, with network discovery turned off. Each phone
+   service). On macOS and Linux, Android phones are listed through a private
+   adb server started for the session, on a socket file in a folder only this
+   user can open, with network discovery turned off. On Windows, where adb
+   could only listen on a loopback port, the app speaks adb's protocol itself
+   over the phone's USB interface, which it opens for itself alone and holds
+   for the whole session; nothing listens (`agent/runtime/src/adb_direct`).
+   Each phone
    is approved on this step: Android asks to allow USB debugging, and an
    iPhone found is paired at once, so it asks for "Trust" and its passcode
    here. The paired session then waits for Start on the ready step.
@@ -100,8 +105,8 @@ only the network its job needs:
 | --------------------------------- | ------------------------------------------------ |
 | MVT (analysis, backup decryption) | none, local sockets included                     |
 | iPhone transport                  | Apple's USB multiplexer (a local socket), no TCP |
-| adb server                        | USB devices and its own loopback port            |
-| adb commands                      | a connection to that port only                   |
+| adb server (macOS, Linux)         | USB devices and its own socket file              |
+| adb commands (macOS, Linux)       | a connection to that socket only                 |
 
 On Linux this is Landlock (files, TCP ports, abstract sockets and signals)
 and a seccomp filter on socket creation, connection and io_uring, set up
@@ -113,8 +118,16 @@ says so. On Windows MVT runs in an AppContainer with no capability: no
 network, and of the person's files only the scan folder, which the container
 is granted as soon as it is created (`agent/runtime/src/windows_container.rs`;
 a drive or a folder holding the profile is never granted). The iPhone
-transport and adb run outside it, as an AppContainer cannot reach the USB
-driver or Apple's mobile device service; the report says so.
+transport runs outside it, as an AppContainer cannot reach Apple's mobile
+device service; the report says so. Android is read by the app itself over
+USB: it opens the phone's adb interface without sharing, checks before every
+command that a second open is refused while it holds it (a sharing conflict;
+with the WinUSB driver Windows itself installs, "access denied" also for an
+open that asks for no access, which only a handle already open explains),
+and loads the system
+libraries it needs only from System32. Only a phone on the WinUSB driver
+Windows installs by itself (`winusb.inf`) is opened; a phone on any other
+driver is not used. The Windows package carries no adb program.
 
 The portable package's self-check (`--portable-self-check`, run by CI on each
 platform) starts every engine once under its policy with a command that reads

@@ -4,6 +4,7 @@ type DeviceErrorCopy = {
   consent: string;
   permission: string;
   adbBusy: string;
+  exclusive: string;
   ios: string;
   android: string;
 };
@@ -17,6 +18,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Sin permiso USB para abrir el móvil: instala las reglas udev de Android y reconecta el cable.",
     adbBusy:
       "Otro programa (adb) usa el Android: ciérralo o ejecuta «adb kill-server» y reintenta.",
+    exclusive:
+      "El controlador USB de este Android no permite usarlo en exclusiva en Windows.",
     ios: "Reintentar con iPhone",
     android: "Reintentar con Android",
   },
@@ -29,6 +32,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "No USB permission to open the phone: install Android’s udev rules and replug the cable.",
     adbBusy:
       "Another program (adb) is using the Android: quit it or run “adb kill-server” and retry.",
+    exclusive:
+      "This Android’s USB driver does not allow exclusive access on Windows.",
     ios: "Retry with iPhone",
     android: "Retry with Android",
   },
@@ -41,6 +46,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Pas d’autorisation USB : installez les règles udev d’Android et rebranchez le câble.",
     adbBusy:
       "Un autre programme (adb) utilise l’Android : fermez-le ou lancez « adb kill-server ».",
+    exclusive:
+      "Le pilote USB de cet Android ne permet pas un accès exclusif sous Windows.",
     ios: "Réessayer avec iPhone",
     android: "Réessayer avec Android",
   },
@@ -53,6 +60,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Keine USB-Berechtigung: Installieren Sie die udev-Regeln für Android und stecken Sie neu ein.",
     adbBusy:
       "Ein anderes Programm (adb) nutzt das Android: beenden oder „adb kill-server“ ausführen.",
+    exclusive:
+      "Der USB-Treiber dieses Android erlaubt unter Windows keinen exklusiven Zugriff.",
     ios: "Mit iPhone erneut versuchen",
     android: "Mit Android erneut versuchen",
   },
@@ -65,6 +74,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Nessun permesso USB: installa le regole udev di Android e ricollega il cavo.",
     adbBusy:
       "Un altro programma (adb) usa l’Android: chiudilo o esegui «adb kill-server» e riprova.",
+    exclusive:
+      "Il driver USB di questo Android non consente l’accesso esclusivo su Windows.",
     ios: "Riprova con iPhone",
     android: "Riprova con Android",
   },
@@ -77,6 +88,8 @@ export const deviceErrorCopy: Record<Language, DeviceErrorCopy> = {
       "Sem permissão USB: instale as regras udev do Android e volte a ligar o cabo.",
     adbBusy:
       "Outro programa (adb) está a usar o Android: feche-o ou execute «adb kill-server».",
+    exclusive:
+      "O controlador USB deste Android não permite acesso exclusivo no Windows.",
     ios: "Tentar com iPhone",
     android: "Tentar com Android",
   },
@@ -111,6 +124,7 @@ const allowed = new Set([
   "scan_running",
   "android_usb_permission",
   "android_adb_busy",
+  "android_usb_not_exclusive",
 ]);
 export function deviceErrorCode(error: unknown): string {
   const message = error instanceof Error ? error.message : error;

@@ -607,6 +607,10 @@ export function Scanner({
                 status.error === "device_cancelled"
               ? trouble("trust", f.problemTrust)
               : trouble("error", f.problemError);
+  const disconnected =
+    selected?.platform === "android"
+      ? a.androidDisconnected
+      : a.deviceDisconnected;
   // Failures the person can act on get their own sentence.
   const failureMessage = (code?: string | null) =>
     code === "backup_password_required"
@@ -616,7 +620,7 @@ export function Scanner({
         : code === "device_locked"
           ? a.deviceLocked
           : code === "device_disconnected"
-            ? a.deviceDisconnected
+            ? disconnected
             : code === "device_not_trusted"
               ? a.deviceNotTrusted
               : code === "device_trust_denied"
@@ -630,28 +634,26 @@ export function Scanner({
                       : code?.startsWith("backup_")
                         ? a.backupError
                         : failureText(code);
-  const failureText = (code?: string | null) =>
-    code === "device_not_authorized"
-      ? a.failNotAuthorized
-      : code === "adb_session_expired" || code === "adb_session_required"
-        ? a.failAdbExpired
-        : code === "acquisition_failed" || code === "acquisition_incomplete"
-          ? a.failCopy
-          : code === "scan_running"
-            ? a.failBusy
-            : code === "ios_transport_unavailable"
-              ? a.failAppleUsb
-              : code === "ios_discovery_timeout"
-                ? a.failIphoneMissing
-                : code === "ios_startup_timeout"
-                  ? a.failIosStart
-                  : code === "adb_server_timeout" ||
-                      code === "adb_server_failed" ||
-                      code === "adb_port_unavailable"
-                    ? a.failAdbStart
-                    : code?.startsWith("engine_")
-                      ? a.enginesMissing
-                      : a.error;
+  const failureMessages = new Map([
+    ["android_usb_not_exclusive", detectionCopy.exclusive],
+    ["device_not_authorized", a.failNotAuthorized],
+    ["adb_session_expired", a.failAdbExpired],
+    ["adb_session_required", a.failAdbExpired],
+    ["acquisition_failed", a.failCopy],
+    ["acquisition_incomplete", a.failCopy],
+    ["scan_running", a.failBusy],
+    ["ios_transport_unavailable", a.failAppleUsb],
+    ["ios_discovery_timeout", a.failIphoneMissing],
+    ["ios_startup_timeout", a.failIosStart],
+    ["adb_server_timeout", a.failAdbStart],
+    ["adb_server_failed", a.failAdbStart],
+    ["adb_port_unavailable", a.failAdbStart],
+  ]);
+  const failureText = (code?: string | null) => {
+    const known = code ? failureMessages.get(code) : undefined;
+    if (known) return known;
+    return code?.startsWith("engine_") ? a.enginesMissing : a.error;
+  };
   const canStart =
     !!caps &&
     consent &&
@@ -681,6 +683,7 @@ export function Scanner({
     if (code === "consent_required") return detectionCopy.consent;
     if (code === "android_usb_permission") return detectionCopy.permission;
     if (code === "android_adb_busy") return detectionCopy.adbBusy;
+    if (code === "android_usb_not_exclusive") return detectionCopy.exclusive;
     const explained = [
       "ios_transport_unavailable",
       "scan_running",

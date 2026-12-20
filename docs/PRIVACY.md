@@ -46,8 +46,10 @@ next start deletes them.
 - **iPhone.** "Trust This Computer" creates a pairing that the app keeps only
   in memory; it is not saved in the system's pairing store and the app revokes
   it when the scan ends.
-- **Android.** The app runs its own adb server with keys stored in its private
-  temporary folder, so they disappear with the session. Android itself
+- **Android.** On macOS and Linux the app runs its own adb server with keys
+  stored in its private temporary folder, so they disappear with the session.
+  On Windows it makes a new key for each session; only its public part is
+  given to the phone, and the key is discarded at once. Android itself
   remembers that it allowed USB debugging from this computer: you can remove
   that in Developer options › Revoke USB debugging authorisations, and turn
   USB debugging off when you are done. The bug report the phone creates for

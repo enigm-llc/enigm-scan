@@ -14,6 +14,7 @@ const TOP = {
   agent: [
     "deviceLocked",
     "deviceDisconnected",
+    "androidDisconnected",
     "deviceNotTrusted",
     "deviceTrustDenied",
     "devicePasscodeTimeout",
@@ -34,7 +35,7 @@ const TOP = {
   ],
   product: ["backupPasswordNeeded", "diskSpaceNeeded"],
   flow: ["deepFailed", "notFoundMessage", "pdfSaved"],
-  device: ["consent", "permission", "adbBusy", "failed"],
+  device: ["consent", "permission", "adbBusy", "exclusive", "failed"],
   site: ["exportError"],
 } as const;
 

@@ -88,7 +88,6 @@ pub fn devices(
         "ios" => ("idevice_id", vec!["-l".into()]),
         _ => return Err("invalid_device".into()),
     };
-    let (program, _) = catalog.resolve(tool)?;
     let out = if platform == "android" {
         adb_session.ok_or("adb_session_required")?.run(
             catalog,
@@ -98,6 +97,7 @@ pub fn devices(
             Duration::from_secs(15),
         )?
     } else {
+        let (program, _) = catalog.resolve(tool)?;
         process::run(
             &program,
             &args,
@@ -127,6 +127,11 @@ fn parse_devices(platform: &str, text: &str) -> Vec<Device> {
                 match *parts.get(1)? {
                     "device" => (true, None),
                     "unauthorized" | "authorizing" | "connecting" | "offline" => (false, None),
+                    // Windows: the app's own USB session cannot prove that
+                    // only it can open this phone's interface.
+                    "no" if parts.get(2) == Some(&"exclusive") => {
+                        (false, Some("usb_not_exclusive".to_string()))
+                    }
                     // "no permissions (...)": the host may not open the USB device.
                     "no" => (false, Some("usb_permission".to_string())),
                     _ => return None,
@@ -330,7 +335,6 @@ pub fn acquire(
     let android_transfer = (platform == "android")
         .then(|| TransferGuard::new(&target, ANDROID_BUGREPORT_BYTES))
         .transpose()?;
-    let (program, _) = catalog.resolve(tool)?;
     let out = if platform == "android" {
         let session = adb_session.ok_or("adb_session_required")?;
         // The bug report arrives as one file: how much of it has been copied
@@ -439,6 +443,7 @@ pub fn acquire(
             }
         }
     } else {
+        let (program, _) = catalog.resolve(tool)?;
         // The choice last handed to the adapter; it starts at "hold".
         let written = AtomicU8::new(u8::MAX);
         process::run_monitored(
@@ -1571,6 +1576,18 @@ mod tests {
         assert!(d.iter().all(|d| !d.authorized));
         assert_eq!(d[0].issue, None);
         assert_eq!(d[2].issue.as_deref(), Some("usb_permission"));
+    }
+    #[test]
+    fn a_phone_windows_cannot_hold_exclusively_is_named_as_such() {
+        // As the app's own USB session lists it on Windows.
+        let d = parse_devices(
+            "android",
+            "List of devices attached\nusb-0123456789abcdef no exclusive access\nusb-1123456789abcdef device product:a model:b device:c\n",
+        );
+        assert_eq!(d.len(), 2);
+        assert_eq!(d[0].issue.as_deref(), Some("usb_not_exclusive"));
+        assert!(!d[0].authorized);
+        assert!(d[1].authorized);
     }
     #[test]
     #[cfg(unix)]

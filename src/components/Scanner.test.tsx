@@ -496,6 +496,33 @@ it("prepares the user for iPhone prompts and explains each phone-side failure", 
     cleanup();
   }
 });
+it("says the Android, not the iPhone, was unplugged during its copy", async () => {
+  let failed = false;
+  vi.mocked(native).mockImplementation(async (command) => {
+    if (command === "capabilities") return caps;
+    if (command === "list_devices")
+      return [{ id: "test-device", platform: "android", authorized: true }];
+    if (command === "start_scan") {
+      failed = true;
+      return null;
+    }
+    if (command === "scan_status")
+      return failed
+        ? {
+            phase: "failed",
+            artifacts: 0,
+            report: null,
+            error: "device_disconnected",
+          }
+        : { phase: "ready", artifacts: 0, report: null, error: null };
+    return null;
+  });
+  await search();
+  fireEvent.click(await screen.findByRole("button", { name: "Start scan" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    a.androidDisconnected,
+  );
+});
 it("never shows a diagnostic code when an iPhone copy fails unexpectedly", async () => {
   const state = iphoneSession({ trusted: true });
   state.afterStart = { phase: "failed", error: "acquisition_failed" };
