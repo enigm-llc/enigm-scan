@@ -13,25 +13,25 @@ and on Windows it reads Android phones without an ADB server.
 - Security: the folders that hold a scan are private to the person using the
   computer, folders left by an interrupted scan are removed at the next start,
   and the iPhone helper's links are never followed.
-- Security, Windows: the app reads an Android phone over USB itself and
-  holds it for its own use alone, so no ADB server runs and nothing listens
-  on the computer. The Windows package no longer includes adb. The phone has
-  to use the USB driver Windows installs by itself, as most Android phones
-  do. A phone on another driver is not used for now, and the app says so:
-  Samsung phones with Samsung's driver, and phones on Google's USB driver
-  (installed with Android Studio, for instance). These can be scanned from a
-  Mac or a Linux computer.
+- Security, Windows: the app reads an Android phone over USB itself, without
+  an ADB server, so no local ADB port is opened. While a scan runs, the app
+  holds the phone's ADB USB interface for its own use alone and stops if
+  another program has it. The Windows package no longer includes adb. For
+  now only a phone on the WinUSB driver that Windows installs by itself
+  (WinUSB with `winusb.inf`) is used. A phone on another driver is not, and
+  the app says so: Samsung phones with Samsung's driver, and phones on
+  Google's USB driver (installed with Android Studio, for instance). These
+  can be scanned from a Mac or a Linux computer.
 - Engine: the file walk and strict JSON reads stay within their limits on very
   large copies.
 - App: the output kept from each tool and phone command grows from 1 MiB to
-  16 MiB, so very large phones are read whole.
+  16 MiB.
 - App: when an Android is unplugged during its copy, the message says so,
   and the unplugged cable on the phone drawing is shown in red.
 - Windows: before an iPhone scan, the app says when Apple Devices is missing
   and how to install it.
 - Indicators: UltraMob, published by Osservatorio Nessuno and listed by the MVT
   project.
-- Downloads: scan.enigm.io serves only the verified upload of each installer.
 - Dependencies: serde 1.0.230, walkdir 3.1.1, windows-sys 0.101, vite 8.4.2.
 
 ## 1.3.0 — 10 December 2026
