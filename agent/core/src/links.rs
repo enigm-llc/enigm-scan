@@ -345,7 +345,7 @@ fn owned_by(brand: &Brand, host: &str) -> bool {
                 || SECOND_LEVEL.contains(&suffix)
         })
 }
-/// A host of another brand run by the same company, such as Google's
+/// A host of another brand of the same company, such as Google's
 /// `youtubei.googleapis.com` for YouTube: brands that share an owned domain
 /// belong to one company.
 fn owned_by_same_company(brand: &Brand, host: &str) -> bool {
@@ -612,7 +612,7 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
         return None;
     }
     for brand in BRANDS {
-        if owned_by(brand, &host) || owned_by_same_company(brand, &host) {
+        if owned_by(brand, &host) {
             continue;
         }
         // 2. A brand's own domain placed in front of someone else's.
@@ -631,6 +631,11 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
             );
         }
         let tokens: Vec<&str> = label.split('-').filter(|t| !t.is_empty()).collect();
+        // A one-word service name on a host of the same company, such as
+        // youtubei.googleapis.com, is not a look-alike of the brand. Rules 2
+        // and 3 still apply there: gmail-login.googleapis.com and
+        // gmail.com.googleusercontent.com are reported.
+        let service = tokens.len() == 1 && owned_by_same_company(brand, &host);
         // 3. The brand combined with other words in a domain it does not own.
         if context == Context::Message && tokens.len() > 1 && tokens.contains(&brand.name) {
             return result(
@@ -641,7 +646,7 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
                 "medium",
             );
         }
-        if context == Context::Message && tokens == [brand.name] {
+        if context == Context::Message && tokens == [brand.name] && !service {
             return result(
                 format!(
                     "{site} uses the name {} on a domain {} does not own",
@@ -663,6 +668,7 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
                 );
             }
             if brand.fuzzy
+                && !service
                 && brand.name.len() >= 6
                 && token.len() >= 5
                 && token.chars().next() == brand.name.chars().next()
@@ -738,6 +744,13 @@ mod tests {
             "https://youtube-login.com",
             "https://youtube.com.example.net",
             "https://y0utube.com",
+            // Rules 2 and 3 and look-alike characters still apply on the
+            // same company's hosts.
+            "https://gmail-login.googleapis.com",
+            "https://youtube-login.googleapis.com",
+            "https://gmail.com.googleusercontent.com",
+            "https://youtube.com.googleusercontent.com",
+            "https://y0utube.googleapis.com",
         ] {
             assert!(reason(link).is_some(), "{link}");
         }
