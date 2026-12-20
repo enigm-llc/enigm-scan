@@ -430,18 +430,24 @@ impl Drop for File {
 /// How Windows refuses an open of an interface someone holds: a sharing
 /// conflict when the holder asked for no sharing, or "access denied" from
 /// WinUSB, which allows one open handle per interface whatever the sharing.
-/// The holder's own open, with the same access, succeeded: "access denied"
-/// then comes from that handle, not from the interface's permissions.
-fn refused(code: u32) -> bool {
-    code == ERROR_SHARING_VIOLATION || code == ERROR_ACCESS_DENIED
+/// "Access denied" can also be the interface's permissions, so it counts only
+/// when an open asking for no access, which needs no permission, is refused
+/// the same way: only a handle already open explains that.
+fn held(path: &str, code: u32) -> bool {
+    code == ERROR_SHARING_VIOLATION
+        || (code == ERROR_ACCESS_DENIED
+            && matches!(
+                open_file(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE),
+                Err(ERROR_ACCESS_DENIED)
+            ))
 }
-fn open_file(path: &str, share: u32) -> Result<File, u32> {
+fn open_file(path: &str, access: u32, share: u32) -> Result<File, u32> {
     let path = wide(path);
     // SAFETY: NUL-terminated path; no security attributes or template.
     let handle = unsafe {
         CreateFileW(
             path.as_ptr(),
-            GENERIC_READ | GENERIC_WRITE,
+            access,
             share,
             null(),
             OPEN_EXISTING,
@@ -663,8 +669,8 @@ impl Usb for WindowsUsb {
 
     fn open(&self, interface: &Interface) -> Result<Link, OpenError> {
         let api = api().map_err(|_| OpenError::Unavailable)?;
-        let file = open_file(&interface.path, 0).map_err(|code| {
-            if refused(code) {
+        let file = open_file(&interface.path, GENERIC_READ | GENERIC_WRITE, 0).map_err(|code| {
+            if held(&interface.path, code) {
                 OpenError::Busy
             } else {
                 OpenError::Unavailable
@@ -745,9 +751,13 @@ impl Usb for WindowsUsb {
     /// Only a second open refused while this process holds the interface,
     /// with the sharing AdbWinApi uses, proves that no one else can open it.
     fn exclusive(&self, interface: &Interface) -> bool {
-        match open_file(&interface.path, FILE_SHARE_READ | FILE_SHARE_WRITE) {
+        match open_file(
+            &interface.path,
+            GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+        ) {
             Ok(_second) => false,
-            Err(code) => refused(code),
+            Err(code) => held(&interface.path, code),
         }
     }
 
