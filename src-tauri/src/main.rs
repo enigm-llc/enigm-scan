@@ -446,7 +446,8 @@ struct Capabilities {
 }
 /// The engines the window asks about when it opens, checked in the
 /// background as soon as the app starts (see `Catalog::available`).
-const ENGINES: [&str; 4] = ["ios-usb", "adb", "mvt-ios", "mvt-android"];
+/// Android's transport is asked separately (see `adb::available`).
+const ENGINES: [&str; 3] = ["ios-usb", "mvt-ios", "mvt-android"];
 #[tauri::command]
 async fn capabilities(
     window: WebviewWindow,
@@ -468,7 +469,8 @@ async fn capabilities(
             time::OffsetDateTime::now_utc().unix_timestamp(),
             minimum,
         )?;
-        let [ios_usb, android_usb, mvt_ios, mvt_android] = ENGINES.map(|id| catalog.available(id));
+        let [ios_usb, mvt_ios, mvt_android] = ENGINES.map(|id| catalog.available(id));
+        let android_usb = adb::available(&catalog);
         Ok(Capabilities {
             rules: rules.len(),
             rule_version: rules.version(),
@@ -508,7 +510,7 @@ async fn list_devices(
         if !["auto", "android", "ios"].contains(&device.as_str()) {
             return Err("invalid_device".into());
         }
-        let android = (device == "android" || device == "auto") && catalog.available("adb");
+        let android = (device == "android" || device == "auto") && adb::available(&catalog);
         let ios = (device == "ios" || device == "auto") && catalog.available("ios-usb");
         // Without Apple's USB service no iPhone can be seen: say so at once
         // when an iPhone was asked for, and never wait for it otherwise.
@@ -1605,6 +1607,10 @@ fn main() {
             // nothing from a phone. It never opens a device or starts a scan.
             if self_check {
                 for id in ["mvt-ios", "mvt-android", "adb", "ios-usb"] {
+                    // Windows talks to Android phones without ADB.
+                    if id == "adb" && cfg!(windows) {
+                        continue;
+                    }
                     catalog.resolve(id).map_err(std::io::Error::other)?;
                 }
                 let started = enigm_scan_runtime::engines::confined_self_check(&catalog)
@@ -1625,6 +1631,7 @@ fn main() {
                 for id in ENGINES {
                     warm.available(id);
                 }
+                adb::available(&warm);
             });
             app.manage(Agent {
                 status: Arc::new(Mutex::new(Status::default())),

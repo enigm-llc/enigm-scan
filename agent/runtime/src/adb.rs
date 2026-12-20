@@ -19,6 +19,12 @@ use std::{
     time::Duration,
 };
 
+/// Whether Android phones can be reached. Windows needs nothing packaged:
+/// the app talks to the phone over USB itself. Elsewhere the packaged ADB
+/// must be present and intact.
+pub fn available(catalog: &Catalog) -> bool {
+    cfg!(windows) || catalog.available("adb")
+}
 #[cfg(windows)]
 pub struct Session(crate::adb_direct::session::Direct<crate::adb_direct::windows::WindowsUsb>);
 #[cfg(windows)]

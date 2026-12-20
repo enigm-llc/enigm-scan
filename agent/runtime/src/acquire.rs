@@ -88,7 +88,6 @@ pub fn devices(
         "ios" => ("idevice_id", vec!["-l".into()]),
         _ => return Err("invalid_device".into()),
     };
-    let (program, _) = catalog.resolve(tool)?;
     let out = if platform == "android" {
         adb_session.ok_or("adb_session_required")?.run(
             catalog,
@@ -98,6 +97,7 @@ pub fn devices(
             Duration::from_secs(15),
         )?
     } else {
+        let (program, _) = catalog.resolve(tool)?;
         process::run(
             &program,
             &args,
@@ -335,7 +335,6 @@ pub fn acquire(
     let android_transfer = (platform == "android")
         .then(|| TransferGuard::new(&target, ANDROID_BUGREPORT_BYTES))
         .transpose()?;
-    let (program, _) = catalog.resolve(tool)?;
     let out = if platform == "android" {
         let session = adb_session.ok_or("adb_session_required")?;
         // The bug report arrives as one file: how much of it has been copied
@@ -444,6 +443,7 @@ pub fn acquire(
             }
         }
     } else {
+        let (program, _) = catalog.resolve(tool)?;
         // The choice last handed to the adapter; it starts at "hold".
         let written = AtomicU8::new(u8::MAX);
         process::run_monitored(

@@ -15,8 +15,10 @@ VERSION = '37.0.1'
 PACKAGES = {
     'Linux': ('linux', '477254aa5f903c15cf51001717bdf347fb6b53e0', 'd230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1', ['adb']),
     'Darwin': ('darwin', '6ae73f4de6452dc57e62ec02b68eed92a4c21661', 'ee39ad5967e95c2a07f04dbcbde96b1a0c916ba376096db5d2f498b7727a5d1d', ['adb']),
-    'Windows': ('win', 'e03e78b1d80b396f1c3358e31251cb31740e1110', '45f4d63113e895ebde0c90f194099a4676b6ac653bd28d54314a9e022bbc1a99', ['adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll']),
 }
+if platform.system() == 'Windows':
+    # The Windows app talks to Android phones over USB itself.
+    raise SystemExit(0)
 name, sha1, sha256, files = PACKAGES[platform.system()]
 url = f'https://dl.google.com/android/repository/platform-tools_r{VERSION}-{name}.zip'
 cache = ROOT / '.local-tools/adb-packages'

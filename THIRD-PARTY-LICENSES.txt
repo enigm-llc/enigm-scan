@@ -31,9 +31,9 @@ Android Debug Bridge (adb) 37.0.1
 ========================================================================
 License: Apache License 2.0.
 Source: https://android.googlesource.com/platform/packages/modules/adb/
-Taken from Google's official Platform-Tools 37.0.1 archives (only adb, and
-on Windows its two USB libraries), with their SHA-256 pinned in
-scripts/engines/build-adb.py. The upstream NOTICE file ships with the app.
+Taken from Google's official Platform-Tools 37.0.1 archives (only adb), with
+their SHA-256 pinned in scripts/engines/build-adb.py. The upstream NOTICE file
+ships with the app. The Windows app does not include it.
 
 MVT indicator collections
 ========================================================================
