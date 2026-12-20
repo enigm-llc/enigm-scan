@@ -405,7 +405,7 @@ fn pull<L: Transport>(
         .write(true)
         .create_new(true)
         .open(local)
-        .map_err(|e| Failure::Adb(Error::Io(e.kind())))?;
+        .map_err(|e| Failure::Adb(Error::Local(e.kind())))?;
     let last = std::cell::Cell::new(Instant::now());
     let stopped = std::cell::RefCell::new(None::<String>);
     let written = |_total: u64| -> Result<(), Error> {
@@ -645,6 +645,42 @@ mod tests {
         let direct = Direct::new(usb.clone());
         assert!(settle(&direct).ends_with(" no exclusive access\n"));
         assert_eq!(usb.opened.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_local_write_failure_keeps_the_phone() {
+        let usb = Arc::new(FakeUsb::new(&[("A", "L1")]));
+        let direct = Direct::new(usb.clone());
+        let text = settle(&direct);
+        let id = text
+            .lines()
+            .nth(1)
+            .unwrap()
+            .split(' ')
+            .next()
+            .unwrap()
+            .to_string();
+        let work = tempfile::tempdir().unwrap();
+        let taken = work.path().join("taken");
+        std::fs::write(&taken, b"").unwrap();
+        let args: Vec<String> = ["-s", &id, "pull", "/sdcard/x", taken.to_str().unwrap()]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let error = direct
+            .run(
+                &args,
+                work.path(),
+                &AtomicBool::new(false),
+                Duration::from_secs(1),
+                None,
+            )
+            .err()
+            .unwrap();
+        assert_eq!(error, "acquisition_failed");
+        // Not "disconnected": the phone stays held and listed, not asked again.
+        assert!(settle(&direct).ends_with(" device product:Spacewar model:A065 device:Spacewar\n"));
+        assert_eq!(usb.opened.load(Ordering::SeqCst), 1);
     }
 
     #[test]

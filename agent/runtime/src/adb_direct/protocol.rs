@@ -56,7 +56,11 @@ pub enum Error {
     TooLarge,
     Cancelled,
     TimedOut,
+    /// The link to the phone failed.
     Io(io::ErrorKind),
+    /// Writing on this computer failed (a full disk, for instance); the
+    /// phone is not at fault.
+    Local(io::ErrorKind),
 }
 impl From<io::Error> for Error {
     fn from(error: io::Error) -> Self {
@@ -76,6 +80,10 @@ impl Error {
             Error::Cancelled => "cancelled",
             Error::TimedOut => "adb_timeout",
             Error::Io(_) => "device_disconnected",
+            Error::Local(io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded) => {
+                "insufficient_disk_space"
+            }
+            Error::Local(_) => "acquisition_failed",
         }
     }
 }
@@ -597,7 +605,7 @@ impl<T: Transport> Connection<T> {
                                 break;
                             }
                             out.write_all(&pending[8..8 + length])
-                                .map_err(|e| Error::Io(e.kind()))?;
+                                .map_err(|e| Error::Local(e.kind()))?;
                             total += length as u64;
                             written(total)?;
                             pending.drain(..8 + length);
@@ -989,6 +997,42 @@ pub(crate) mod tests {
         let recv = &connection.transport.sent[3];
         assert_eq!(recv.command, WRTE);
         assert_eq!(&recv.payload[..4], b"RECV");
+    }
+
+    #[test]
+    fn a_full_disk_during_a_pull_is_this_computer_s_failure() {
+        struct Full;
+        impl io::Write for Full {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                Err(io::ErrorKind::StorageFull.into())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let mut fake = Fake::default();
+        authorized(&mut fake);
+        fake.push(OKAY, 9, 1, &[]);
+        fake.push(OKAY, 9, 1, &[]);
+        fake.push(WRTE, 9, 1, &sync(b"DATA", &[1; 100]));
+        let mut connection =
+            Connection::connect(fake, "K", Duration::from_secs(1), &AtomicBool::new(false))
+                .unwrap();
+        let error = connection
+            .pull(
+                "/f",
+                &mut Full,
+                Duration::from_secs(5),
+                &AtomicBool::new(false),
+                &|_| Ok(()),
+            )
+            .unwrap_err();
+        assert_eq!(error, Error::Local(io::ErrorKind::StorageFull));
+        assert_eq!(error.code(), "insufficient_disk_space");
+        assert_eq!(
+            Error::Local(io::ErrorKind::PermissionDenied).code(),
+            "acquisition_failed"
+        );
     }
 
     #[test]
