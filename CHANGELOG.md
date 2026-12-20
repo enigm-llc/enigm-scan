@@ -3,8 +3,8 @@
 ## 1.3.1
 
 A security update: the forensic engine no longer starts another program to
-read a damaged iPhone database, and the app keeps its working folders to
-itself.
+read a damaged iPhone database, the app keeps its working folders to itself,
+and on Windows it reads Android phones without an ADB server.
 
 - Security: MVT 2026.12.17 (GHSA-x4x2-5vgm-6p38). MVT no longer opens a
   damaged iPhone database with the `sqlite3` command-line program, which a
@@ -13,6 +13,10 @@ itself.
 - Security: the folders that hold a scan are private to the person using the
   computer, folders left by an interrupted scan are removed at the next start,
   and the iPhone helper's links are never followed.
+- Security, Windows: the app reads an Android phone over USB itself and
+  holds it for its own use alone, so no ADB server runs and nothing listens
+  on the computer. The Windows package no longer includes adb. A phone whose
+  USB driver does not allow this is not used, and the app says so.
 - Engine: the file walk and strict JSON reads stay within their limits on very
   large copies.
 - Windows: before an iPhone scan, the app says when Apple Devices is missing
