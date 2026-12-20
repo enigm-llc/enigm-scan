@@ -18,20 +18,23 @@ pub const WRTE: u32 = 0x4554_5257;
 /// Protocol version this side speaks (checksums optional from this version).
 pub const VERSION: u32 = 0x0100_0001;
 /// Largest payload this side accepts or sends.
-pub const MAX_PAYLOAD: u32 = 256 * 1024;
+pub const MAX_PAYLOAD: u32 = 1024 * 1024;
 pub const AUTH_TOKEN: u32 = 1;
 pub const AUTH_RSAPUBLICKEY: u32 = 3;
 const HEADER: usize = 24;
 /// Time a single read waits before checking for cancellation.
 const POLL: Duration = Duration::from_millis(500);
-/// Largest sync DATA chunk ADB sends.
-const SYNC_DATA_MAX: usize = 64 * 1024;
+/// Largest sync DATA chunk accepted (ADB sends at most 64 KiB).
+const SYNC_DATA_MAX: usize = 1024 * 1024;
 /// Longest remote path accepted for a pull.
 const SYNC_PATH_MAX: usize = 1024;
 /// Messages for streams this side does not have that are set aside before
 /// the phone counts as broken. A phone still closing the streams of an
 /// earlier connection on the same USB link sends some, as ADB expects.
-const STRAY_MAX: usize = 256;
+const STRAY_MAX: usize = 65_536;
+/// Longest wait for the phone to answer opening a stream or a write. ADB
+/// itself waits without limit; the command's own time limit also applies.
+const REPLY_WAIT: Duration = Duration::from_secs(300);
 
 /// A USB bulk interface: one call per transfer.
 pub trait Transport {
@@ -187,6 +190,12 @@ fn fill<T: Transport>(
     Ok(())
 }
 
+/// Adds `data` to `out` up to `limit` bytes in all.
+fn keep(out: &mut Vec<u8>, data: &[u8], limit: usize) {
+    let room = limit.saturating_sub(out.len());
+    out.extend_from_slice(&data[..data.len().min(room)]);
+}
+
 fn receive<T: Transport>(
     transport: &mut T,
     max_payload: usize,
@@ -273,7 +282,7 @@ impl<T: Transport> Connection<T> {
                 payload: b"host::\0".to_vec(),
             },
         )?;
-        let first = Instant::now() + Duration::from_secs(10);
+        let first = Instant::now() + Duration::from_secs(60);
         let token = receive_handshake(&mut transport, first, cancel)?;
         if token.command != AUTH || token.arg0 != AUTH_TOKEN || token.payload.len() != 20 {
             return Err(Error::Protocol("expected the phone's token"));
@@ -355,8 +364,12 @@ impl<T: Transport> Connection<T> {
     }
 
     fn open(&mut self, service: &str, cancel: &AtomicBool) -> Result<(u32, u32), Error> {
-        if service.len() >= 4096 || service.contains('\0') {
-            return Err(Error::Protocol("service"));
+        // As ADB: a service name, command included, fits one message.
+        if service.len() >= self.max_payload {
+            return Err(Error::TooLarge);
+        }
+        if service.contains('\0') {
+            return Err(Error::Refused);
         }
         let local = self.next_local;
         self.next_local = self.next_local.wrapping_add(1).max(1);
@@ -371,7 +384,7 @@ impl<T: Transport> Connection<T> {
                 payload,
             },
         )?;
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + REPLY_WAIT;
         let reply = self.next(local, None, deadline, cancel)?;
         match (reply.command, reply.arg0) {
             (OKAY, remote) if remote != 0 => Ok((local, remote)),
@@ -459,7 +472,7 @@ impl<T: Transport> Connection<T> {
                     payload: piece.to_vec(),
                 },
             )?;
-            let deadline = Instant::now() + Duration::from_secs(30);
+            let deadline = Instant::now() + REPLY_WAIT;
             let reply = self.next(local, Some(remote), deadline, cancel)?;
             if reply.command != OKAY {
                 return Err(Error::Protocol("expected OKAY after WRTE"));
@@ -468,7 +481,8 @@ impl<T: Transport> Connection<T> {
         Ok(())
     }
 
-    /// Runs a shell command: its standard output (at most `limit` bytes,
+    /// Runs a shell command: its standard output (the first `limit` bytes,
+    /// the rest read and dropped, as the app keeps a program's output;
     /// `progress` called with the output so far) and exit status where the
     /// phone reports one (shell v2).
     pub fn shell(
@@ -506,10 +520,7 @@ impl<T: Transport> Connection<T> {
                         let body: Vec<u8> = pending[5..5 + length].to_vec();
                         match pending[0] {
                             1 => {
-                                if stdout.len() + body.len() > limit {
-                                    return Err(Error::TooLarge);
-                                }
-                                stdout.extend_from_slice(&body);
+                                keep(&mut stdout, &body, limit);
                                 progress(&stdout)?;
                             }
                             3 if body.len() == 1 => status = Some(body[0] as i32),
@@ -523,10 +534,7 @@ impl<T: Transport> Connection<T> {
             )?;
         } else {
             self.stream(&format!("shell:{command}"), deadline, cancel, &mut |data| {
-                if stdout.len() + data.len() > limit {
-                    return Err(Error::TooLarge);
-                }
-                stdout.extend_from_slice(data);
+                keep(&mut stdout, data, limit);
                 progress(&stdout)
             })?;
         }
@@ -829,6 +837,33 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_long_command_is_sent_whole_and_one_too_long_is_refused_here() {
+        let mut fake = Fake::default();
+        authorized(&mut fake);
+        fake.push(OKAY, 9, 1, &[]);
+        fake.push(WRTE, 9, 1, &shell_packet(3, &[0]));
+        fake.push(CLSE, 9, 1, &[]);
+        let mut connection =
+            Connection::connect(fake, "K", Duration::from_secs(1), &AtomicBool::new(false))
+                .unwrap();
+        // Hashing 40 apps at once takes a command of about 8 KB.
+        let long = format!("sha256sum {}", "'/data/app/x/base.apk' ".repeat(400));
+        let quiet = |_: &[u8]| Ok(());
+        let cancel = AtomicBool::new(false);
+        let (_, status) = connection
+            .shell(&long, 1 << 20, Duration::from_secs(5), &cancel, &quiet)
+            .unwrap();
+        assert_eq!(status, Some(0));
+        let open = &connection.transport.sent[2];
+        assert_eq!(open.payload.len(), "shell,v2,raw:".len() + long.len() + 1);
+        let huge = "x".repeat(MAX_PAYLOAD as usize);
+        let result = connection.shell(&huge, 1 << 20, Duration::from_secs(5), &cancel, &quiet);
+        assert_eq!(result.err(), Some(Error::TooLarge));
+        // Nothing was sent for it.
+        assert_eq!(connection.transport.sent.len(), 5);
+    }
+
+    #[test]
     fn a_phone_that_only_sends_stray_messages_is_broken() {
         let mut fake = Fake::default();
         for _ in 0..=STRAY_MAX {
@@ -878,11 +913,14 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn output_over_the_limit_stops_the_command() {
+    fn output_over_the_limit_is_cut_there() {
         let mut fake = Fake::default();
         authorized(&mut fake);
         fake.push(OKAY, 9, 1, &[]);
         fake.push(WRTE, 9, 1, &shell_packet(1, &[b'x'; 100]));
+        fake.push(WRTE, 9, 1, &shell_packet(1, &[b'y'; 100]));
+        fake.push(WRTE, 9, 1, &shell_packet(3, &[0]));
+        fake.push(CLSE, 9, 1, &[]);
         let mut connection =
             Connection::connect(fake, "K", Duration::from_secs(1), &AtomicBool::new(false))
                 .unwrap();
@@ -893,7 +931,7 @@ pub(crate) mod tests {
             &AtomicBool::new(false),
             &|_| Ok(()),
         );
-        assert_eq!(result.err(), Some(Error::TooLarge));
+        assert_eq!(result.unwrap(), (vec![b'x'; 10], Some(0)));
         assert_eq!(connection.transport.sent.last().unwrap().command, CLSE);
     }
 

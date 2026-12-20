@@ -18,11 +18,11 @@ use std::{
 };
 
 /// Most output a command may return, as for a command run as a process.
-const MAX_OUTPUT: usize = 1024 * 1024;
+const MAX_OUTPUT: usize = crate::process::MAX_OUTPUT;
 /// How long a phone may ask the person to allow USB debugging. An ADB server
 /// waits for as long as it runs; this session waits up to this long, then
 /// the phone is "unauthorized" until it is plugged in again.
-const APPROVAL: Duration = Duration::from_secs(600);
+const APPROVAL: Duration = Duration::from_secs(30 * 60);
 /// Called with the output so far while a command runs; an error stops it.
 pub type Observe<'a> = &'a dyn Fn(&[u8]) -> Result<(), String>;
 /// How often a running copy reports, so its size can be checked on disk.

@@ -51,10 +51,10 @@ const PIPE_TRANSFER_TIMEOUT: u32 = 0x03;
 const SHORT_PACKET_TERMINATE: u32 = 0x01;
 const USBD_PIPE_TYPE_BULK: i32 = 2;
 /// Longest a write to the phone may take.
-const WRITE_TIMEOUT_MS: u32 = 10_000;
+const WRITE_TIMEOUT_MS: u32 = 120_000;
 /// Size of each read from the phone: a multiple of every USB packet size and
 /// larger than any one transfer adbd sends.
-const READ_SIZE: usize = 256 * 1024;
+const READ_SIZE: usize = 1024 * 1024;
 
 #[repr(C)]
 struct DevInfoData {
