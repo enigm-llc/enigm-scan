@@ -5,3 +5,6 @@
 //! here; the Windows USB transport and key generation live in `windows`.
 pub mod key;
 pub mod protocol;
+pub mod session;
+#[cfg(windows)]
+pub mod windows;

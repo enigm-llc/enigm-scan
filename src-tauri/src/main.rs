@@ -559,6 +559,14 @@ async fn list_devices(
                     {
                         return Err("android_usb_permission".into());
                     }
+                    if !ready
+                        && !found.is_empty()
+                        && found
+                            .iter()
+                            .all(|d| d.issue.as_deref() == Some("usb_not_exclusive"))
+                    {
+                        return Err("android_usb_not_exclusive".into());
+                    }
                     devices.extend(found);
                     break;
                 }

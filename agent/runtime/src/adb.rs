@@ -1,16 +1,63 @@
-//! Owned transient ADB server. Never uses or terminates the user's default server.
-use crate::{engines::Catalog, process, process::AdbEndpoint};
+//! The app's own ADB session. On macOS and Linux, a transient ADB server on a
+//! socket file in a private folder; on Windows, where ADB could only listen
+//! on a loopback port, the app speaks ADB itself over the USB interface it
+//! holds (`adb_direct`). Never uses or terminates the user's default server.
+#[cfg(not(windows))]
+use crate::process::AdbEndpoint;
+use crate::{engines::Catalog, process};
+#[cfg(not(windows))]
 use std::{
-    net::{TcpListener, TcpStream},
-    path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    net::TcpListener,
+    sync::{atomic::Ordering, Arc, Mutex},
     thread::JoinHandle,
-    time::{Duration, Instant},
+    time::Instant,
+};
+use std::{
+    net::TcpStream,
+    path::{Path, PathBuf},
+    sync::atomic::AtomicBool,
+    time::Duration,
 };
 
+#[cfg(windows)]
+pub struct Session(crate::adb_direct::session::Direct<crate::adb_direct::windows::WindowsUsb>);
+#[cfg(windows)]
+impl Session {
+    pub fn start(_catalog: &Catalog) -> Result<Self, String> {
+        Ok(Self(crate::adb_direct::session::Direct::new(
+            crate::adb_direct::windows::WindowsUsb,
+        )))
+    }
+    pub fn alive(&self) -> bool {
+        self.0.alive()
+    }
+    pub fn shutdown(&self) -> bool {
+        self.0.shutdown()
+    }
+    pub fn run(
+        &self,
+        _catalog: &Catalog,
+        args: &[String],
+        work: &Path,
+        cancel: &AtomicBool,
+        timeout: Duration,
+    ) -> Result<process::Output, String> {
+        self.0.run(args, work, cancel, timeout, None)
+    }
+    pub fn run_monitored(
+        &self,
+        _catalog: &Catalog,
+        args: &[String],
+        work: &Path,
+        cancel: &AtomicBool,
+        timeout: Duration,
+        observe: &dyn Fn(&[u8]) -> Result<(), String>,
+    ) -> Result<process::Output, String> {
+        self.0.run(args, work, cancel, timeout, Some(observe))
+    }
+}
+
+#[cfg(not(windows))]
 pub struct Session {
     endpoint: AdbEndpoint,
     stop: Arc<AtomicBool>,
@@ -20,6 +67,7 @@ pub struct Session {
     lock: Mutex<Option<std::fs::File>>,
     work: Mutex<Option<Arc<tempfile::TempDir>>>,
 }
+#[cfg(not(windows))]
 impl Session {
     pub fn start(catalog: &Catalog) -> Result<Self, String> {
         Self::start_with_usb(catalog, true)
@@ -122,6 +170,7 @@ impl Session {
         )
     }
 }
+#[cfg(not(windows))]
 impl Session {
     /// Like `run`, calling `observe` about once a second while it runs.
     pub fn run_monitored(
@@ -150,6 +199,7 @@ impl Session {
         )
     }
 }
+#[cfg(not(windows))]
 /// The session's folder, open to this user only. On Unix its socket must fit
 /// a socket path, so a temporary folder whose path is too long is replaced by
 /// `/tmp`: the folder itself is still private, and ADB never needs a port.
@@ -169,6 +219,7 @@ pub fn session_bases() -> Vec<PathBuf> {
     }
     bases
 }
+#[cfg(not(windows))]
 /// Where the session's folder goes: the temporary folder, or on Unix `/tmp`
 /// when a socket inside the temporary folder would be too long.
 fn workspace_base(temp: PathBuf) -> PathBuf {
@@ -200,8 +251,10 @@ fn listening(port: u16) -> bool {
     )
     .is_ok()
 }
+#[cfg(not(windows))]
 /// The longest socket path every system accepts (macOS allows 104 bytes).
 const MAX_SOCKET_PATH: usize = 100;
+#[cfg(not(windows))]
 /// Where the server listens: on Unix, a socket file in the private folder,
 /// which only this user can open, and never a port (`private_workspace` keeps
 /// the path short enough). Windows ADB has no socket files, so it listens on a
@@ -225,6 +278,7 @@ fn endpoint(work: &Path, port: bool) -> Result<AdbEndpoint, String> {
         .port();
     Ok(AdbEndpoint::Port(port))
 }
+#[cfg(not(windows))]
 /// Whether the server already accepts connections.
 fn accepts(endpoint: &AdbEndpoint) -> bool {
     match endpoint {
@@ -239,12 +293,14 @@ fn accepts(endpoint: &AdbEndpoint) -> bool {
         .is_ok(),
     }
 }
+#[cfg(not(windows))]
 fn socket_spec(endpoint: &AdbEndpoint) -> String {
     match endpoint {
         AdbEndpoint::Socket(path) => format!("localfilesystem:{}", path.display()),
         AdbEndpoint::Port(port) => format!("tcp:{port}"),
     }
 }
+#[cfg(not(windows))]
 fn server_arguments(endpoint: &AdbEndpoint) -> Vec<String> {
     vec![
         "-L".into(),
@@ -253,6 +309,7 @@ fn server_arguments(endpoint: &AdbEndpoint) -> Vec<String> {
         "nodaemon".into(),
     ]
 }
+#[cfg(not(windows))]
 fn client_arguments(endpoint: &AdbEndpoint, args: &[String]) -> Vec<String> {
     let mut all: Vec<String> = match endpoint {
         // The explicit endpoint keeps clients on this session's private
@@ -271,12 +328,14 @@ fn client_arguments(endpoint: &AdbEndpoint, args: &[String]) -> Vec<String> {
     all.extend_from_slice(args);
     all
 }
+#[cfg(not(windows))]
 impl Drop for Session {
     fn drop(&mut self) {
         self.shutdown();
     }
 }
-#[cfg(test)]
+// The server is not used on Windows; the direct session has its own tests.
+#[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
     fn packaged_catalog() -> Catalog {
