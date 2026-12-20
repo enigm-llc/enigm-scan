@@ -616,7 +616,9 @@ export function Scanner({
         : code === "device_locked"
           ? a.deviceLocked
           : code === "device_disconnected"
-            ? a.deviceDisconnected
+            ? selected?.platform === "android"
+              ? a.androidDisconnected
+              : a.deviceDisconnected
             : code === "device_not_trusted"
               ? a.deviceNotTrusted
               : code === "device_trust_denied"

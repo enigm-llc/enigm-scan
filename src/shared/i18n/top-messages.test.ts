@@ -14,6 +14,7 @@ const TOP = {
   agent: [
     "deviceLocked",
     "deviceDisconnected",
+    "androidDisconnected",
     "deviceNotTrusted",
     "deviceTrustDenied",
     "devicePasscodeTimeout",
