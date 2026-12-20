@@ -54,8 +54,8 @@ memory. The PDF is rendered locally with jsPDF.
    could only listen on a loopback port, the app speaks adb's protocol itself
    over the phone's USB interface, which it opens for itself alone and holds
    for the whole session; no local adb listener is started
-   (`agent/runtime/src/adb_direct`). Each phone is approved on this step: Android asks to allow USB debugging, and an
-   iPhone found is paired at once, so it asks for "Trust" and its passcode
+   (`agent/runtime/src/adb_direct`). Each phone is approved on this step:
+   Android asks to allow USB debugging, and an iPhone found is paired at once, so it asks for "Trust" and its passcode
    here. The paired session then waits for Start on the ready step.
 3. **Copy.** An iPhone is backed up over USB into a private temporary folder.
    Photos and videos from the personal library are skipped as they arrive; the
