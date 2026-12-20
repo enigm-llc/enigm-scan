@@ -431,8 +431,9 @@ impl Drop for File {
 /// conflict when the holder asked for no sharing, or "access denied" from
 /// WinUSB, which allows one open handle per interface whatever the sharing.
 /// "Access denied" can also be the interface's permissions, so it counts only
-/// when an open asking for no access, which needs no permission, is refused
-/// the same way: only a handle already open explains that.
+/// when an open asking for no access, which needs only rights this account
+/// was just granted for reading and writing, is refused the same way: only a
+/// handle already open explains that.
 fn held(path: &str, code: u32) -> bool {
     code == ERROR_SHARING_VIOLATION
         || (code == ERROR_ACCESS_DENIED
