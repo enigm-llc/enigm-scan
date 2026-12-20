@@ -19,6 +19,10 @@ and on Windows it reads Android phones without an ADB server.
   USB driver does not allow this is not used, and the app says so.
 - Engine: the file walk and strict JSON reads stay within their limits on very
   large copies.
+- App: a phone's answers to long commands are kept up to 16 MiB, and the
+  output beyond that is cut instead of stopping the step.
+- App: when an Android is unplugged during its copy, the message says so,
+  and the unplugged cable on the phone drawing is shown in red.
 - Windows: before an iPhone scan, the app says when Apple Devices is missing
   and how to install it.
 - Indicators: UltraMob, published by Osservatorio Nessuno and listed by the MVT
