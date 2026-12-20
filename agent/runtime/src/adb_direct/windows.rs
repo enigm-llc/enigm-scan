@@ -20,13 +20,17 @@ use windows_sys::{
     core::GUID,
     Win32::{
         Foundation::{
-            CloseHandle, GetLastError, ERROR_SEM_TIMEOUT, ERROR_SHARING_VIOLATION, GENERIC_READ,
-            GENERIC_WRITE, HANDLE, HMODULE, INVALID_HANDLE_VALUE,
+            CloseHandle, GetLastError, ERROR_ACCESS_DENIED, ERROR_IO_PENDING, ERROR_SEM_TIMEOUT,
+            ERROR_SHARING_VIOLATION, GENERIC_READ, GENERIC_WRITE, HANDLE, HMODULE,
+            INVALID_HANDLE_VALUE, WAIT_OBJECT_0, WAIT_TIMEOUT,
         },
         Storage::FileSystem::{
             CreateFileW, FILE_FLAG_OVERLAPPED, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
         },
-        System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32},
+        System::{
+            LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32},
+            Threading::{CreateEventW, ResetEvent, WaitForSingleObject},
+        },
     },
 };
 
@@ -48,6 +52,9 @@ const SHORT_PACKET_TERMINATE: u32 = 0x01;
 const USBD_PIPE_TYPE_BULK: i32 = 2;
 /// Longest a write to the phone may take.
 const WRITE_TIMEOUT_MS: u32 = 10_000;
+/// Size of each read from the phone: a multiple of every USB packet size and
+/// larger than any one transfer adbd sends.
+const READ_SIZE: usize = 256 * 1024;
 
 #[repr(C)]
 struct DevInfoData {
@@ -83,6 +90,16 @@ struct PipeInformation {
     id: u8,
     max_packet: u16,
     interval: u8,
+}
+
+/// OVERLAPPED, for reads that stay posted while the app waits.
+#[repr(C)]
+struct Overlapped {
+    internal: usize,
+    internal_high: usize,
+    offset: u32,
+    offset_high: u32,
+    event: HANDLE,
 }
 
 type Bool = i32;
@@ -135,6 +152,9 @@ struct Api {
         unsafe extern "system" fn(*mut c_void, u8, *mut u8, u32, *mut u32, *const c_void) -> Bool,
     winusb_write:
         unsafe extern "system" fn(*mut c_void, u8, *const u8, u32, *mut u32, *const c_void) -> Bool,
+    winusb_result:
+        unsafe extern "system" fn(*mut c_void, *const Overlapped, *mut u32, Bool) -> Bool,
+    winusb_abort: unsafe extern "system" fn(*mut c_void, u8) -> Bool,
     bcrypt_open: unsafe extern "system" fn(*mut *mut c_void, *const u16, *const u16, u32) -> i32,
     bcrypt_generate: unsafe extern "system" fn(*mut c_void, *mut *mut c_void, u32, u32) -> i32,
     bcrypt_finalize: unsafe extern "system" fn(*mut c_void, u32) -> i32,
@@ -195,6 +215,8 @@ fn api() -> Result<&'static Api, String> {
             winusb_set_pipe_policy: resolve!(winusb, "WinUsb_SetPipePolicy"),
             winusb_read: resolve!(winusb, "WinUsb_ReadPipe"),
             winusb_write: resolve!(winusb, "WinUsb_WritePipe"),
+            winusb_result: resolve!(winusb, "WinUsb_GetOverlappedResult"),
+            winusb_abort: resolve!(winusb, "WinUsb_AbortPipe"),
             bcrypt_open: resolve!(bcrypt, "BCryptOpenAlgorithmProvider"),
             bcrypt_generate: resolve!(bcrypt, "BCryptGenerateKeyPair"),
             bcrypt_finalize: resolve!(bcrypt, "BCryptFinalizeKeyPair"),
@@ -405,6 +427,14 @@ impl Drop for File {
     }
 }
 
+/// How Windows refuses an open of an interface someone holds: a sharing
+/// conflict when the holder asked for no sharing, or "access denied" from
+/// WinUSB, which allows one open handle per interface whatever the sharing.
+/// The holder's own open, with the same access, succeeded: "access denied"
+/// then comes from that handle, not from the interface's permissions.
+fn refused(code: u32) -> bool {
+    code == ERROR_SHARING_VIOLATION || code == ERROR_ACCESS_DENIED
+}
 fn open_file(path: &str, share: u32) -> Result<File, u32> {
     let path = wide(path);
     // SAFETY: NUL-terminated path; no security attributes or template.
@@ -427,25 +457,98 @@ fn open_file(path: &str, share: u32) -> Result<File, u32> {
     }
 }
 
+/// A read from the phone and the memory it fills. Cancelling a WinUSB
+/// transfer that timed out can lose data that was arriving, so a read stays
+/// posted across waits until it completes or the link is dropped.
+struct Read {
+    overlapped: Overlapped,
+    buffer: Vec<u8>,
+}
+
 /// The phone's ADB interface, held by this process alone.
 pub struct Link {
     winusb: *mut c_void,
     input: u8,
     output: u8,
-    timeout: u32,
     api: &'static Api,
+    read: Box<Read>,
+    posted: bool,
+    /// Received from the phone and not yet handed to the protocol.
+    received: Vec<u8>,
+    taken: usize,
     // Closed after the WinUSB handle (fields drop in order after `drop`).
+    event: File,
     _file: File,
 }
 // SAFETY: WinUSB handles may be used from any thread; one user at a time.
 unsafe impl Send for Link {}
 impl Drop for Link {
     fn drop(&mut self) {
-        // SAFETY: the WinUSB handle this link initialised.
-        unsafe { (self.api.winusb_free)(self.winusb) };
+        // SAFETY: the WinUSB handle this link initialised; a posted read is
+        // cancelled and waited for before its memory is freed.
+        unsafe {
+            if self.posted {
+                (self.api.winusb_abort)(self.winusb, self.input);
+                let mut read = 0u32;
+                (self.api.winusb_result)(self.winusb, &self.read.overlapped, &mut read, 1);
+            }
+            (self.api.winusb_free)(self.winusb);
+        }
     }
 }
 impl Link {
+    /// Waits up to `timeout` for the next transfer from the phone, posting
+    /// a read first if none is.
+    fn wait(&mut self, timeout: Duration) -> io::Result<()> {
+        if !self.posted {
+            self.read.overlapped = Overlapped {
+                internal: 0,
+                internal_high: 0,
+                offset: 0,
+                offset_high: 0,
+                event: self.event.0,
+            };
+            let mut read = 0u32;
+            // SAFETY: the event this link created; `read` lives in a box
+            // this link keeps until the transfer is over (see `drop`).
+            let ok = unsafe {
+                ResetEvent(self.event.0);
+                (self.api.winusb_read)(
+                    self.winusb,
+                    self.input,
+                    self.read.buffer.as_mut_ptr(),
+                    READ_SIZE as u32,
+                    &mut read,
+                    (&raw const self.read.overlapped).cast(),
+                )
+            };
+            // SAFETY: reads this thread's last error.
+            if ok == 0 && unsafe { GetLastError() } != ERROR_IO_PENDING {
+                return Err(last_error());
+            }
+            self.posted = true;
+        }
+        let wait = timeout.as_millis().min(u128::from(u32::MAX - 1)) as u32;
+        // SAFETY: the event this link created.
+        match unsafe { WaitForSingleObject(self.event.0, wait) } {
+            WAIT_OBJECT_0 => {}
+            WAIT_TIMEOUT => return Err(io::ErrorKind::TimedOut.into()),
+            _ => return Err(last_error()),
+        }
+        let mut read = 0u32;
+        // SAFETY: the read posted above, now complete.
+        let ok =
+            unsafe { (self.api.winusb_result)(self.winusb, &self.read.overlapped, &mut read, 0) };
+        self.posted = false;
+        if ok == 0 {
+            return Err(last_error());
+        }
+        self.received.clear();
+        self.received
+            .extend_from_slice(&self.read.buffer[..(read as usize).min(READ_SIZE)]);
+        self.taken = 0;
+        Ok(())
+    }
     fn set_policy(&self, pipe: u8, policy: u32, value: &[u8]) -> bool {
         // SAFETY: `value` points to `value.len()` bytes.
         unsafe {
@@ -491,29 +594,14 @@ impl Transport for Link {
         Ok(())
     }
     fn receive(&mut self, buffer: &mut [u8], timeout: Duration) -> io::Result<usize> {
-        let wanted = timeout.as_millis().clamp(1, u32::MAX as u128) as u32;
-        if wanted != self.timeout {
-            if !self.set_policy(self.input, PIPE_TRANSFER_TIMEOUT, &wanted.to_le_bytes()) {
-                return Err(last_error());
-            }
-            self.timeout = wanted;
+        if self.taken == self.received.len() {
+            self.wait(timeout)?;
         }
-        let mut read = 0u32;
-        // SAFETY: `buffer` is valid for its length; synchronous call.
-        let ok = unsafe {
-            (self.api.winusb_read)(
-                self.winusb,
-                self.input,
-                buffer.as_mut_ptr(),
-                buffer.len() as u32,
-                &mut read,
-                null(),
-            )
-        };
-        if ok == 0 {
-            return Err(last_error());
-        }
-        Ok(read as usize)
+        let waiting = &self.received[self.taken..];
+        let count = waiting.len().min(buffer.len());
+        buffer[..count].copy_from_slice(&waiting[..count]);
+        self.taken += count;
+        Ok(count)
     }
 }
 
@@ -576,7 +664,7 @@ impl Usb for WindowsUsb {
     fn open(&self, interface: &Interface) -> Result<Link, OpenError> {
         let api = api().map_err(|_| OpenError::Unavailable)?;
         let file = open_file(&interface.path, 0).map_err(|code| {
-            if code == ERROR_SHARING_VIOLATION {
+            if refused(code) {
                 OpenError::Busy
             } else {
                 OpenError::Unavailable
@@ -585,6 +673,12 @@ impl Usb for WindowsUsb {
         if !self.exclusive(interface) {
             return Err(OpenError::NotExclusive);
         }
+        // SAFETY: an unnamed manual-reset event, not signalled.
+        let event = unsafe { CreateEventW(null(), 1, 0, null()) };
+        if event.is_null() {
+            return Err(OpenError::Unavailable);
+        }
+        let event = File(event);
         let mut winusb = null_mut();
         // SAFETY: an open device handle; WinUSB writes its own handle.
         if unsafe { (api.winusb_initialize)(file.0, &mut winusb) } == 0 {
@@ -596,8 +690,21 @@ impl Usb for WindowsUsb {
             winusb,
             input: 0,
             output: 0,
-            timeout: 0,
             api,
+            read: Box::new(Read {
+                overlapped: Overlapped {
+                    internal: 0,
+                    internal_high: 0,
+                    offset: 0,
+                    offset_high: 0,
+                    event: event.0,
+                },
+                buffer: vec![0; READ_SIZE],
+            }),
+            posted: false,
+            received: Vec::new(),
+            taken: 0,
+            event,
             _file: file,
         };
         let mut descriptor = InterfaceDescriptor::default();
@@ -635,12 +742,12 @@ impl Usb for WindowsUsb {
         Ok(link)
     }
 
-    /// Only a sharing conflict on a second open, with the sharing AdbWinApi
-    /// uses, proves that no one else can open the interface.
+    /// Only a second open refused while this process holds the interface,
+    /// with the sharing AdbWinApi uses, proves that no one else can open it.
     fn exclusive(&self, interface: &Interface) -> bool {
         match open_file(&interface.path, FILE_SHARE_READ | FILE_SHARE_WRITE) {
             Ok(_second) => false,
-            Err(code) => code == ERROR_SHARING_VIOLATION,
+            Err(code) => refused(code),
         }
     }
 
@@ -807,15 +914,14 @@ mod tests {
             "packages {}",
             String::from_utf8_lossy(&packages.stdout).lines().count()
         );
-        let local = work.path().join("build.prop");
-        let pulled = run(&[
-            "-s",
-            &id,
-            "pull",
-            "/system/build.prop",
-            local.to_str().unwrap(),
-        ])
-        .unwrap();
+        // Every Android has the framework's resources package.
+        let framework = run(&["-s", &id, "shell", "pm", "path", "android"]).unwrap();
+        let remote = String::from_utf8_lossy(&framework.stdout)
+            .trim()
+            .trim_start_matches("package:")
+            .to_string();
+        let local = work.path().join("framework.apk");
+        let pulled = run(&["-s", &id, "pull", &remote, local.to_str().unwrap()]).unwrap();
         println!(
             "pull exit {:?}, {} bytes",
             pulled.code,

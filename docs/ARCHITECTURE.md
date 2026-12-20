@@ -121,7 +121,7 @@ a drive or a folder holding the profile is never granted). The iPhone
 transport runs outside it, as an AppContainer cannot reach Apple's mobile
 device service; the report says so. Android is read by the app itself over
 USB: it opens the phone's adb interface without sharing, checks before every
-command that a second open is refused for that reason, and loads the system
+command that a second open is refused while it holds it, and loads the system
 libraries it needs only from System32. A phone whose USB driver cannot be
 held that way is not used. The Windows package carries no adb program.
 
