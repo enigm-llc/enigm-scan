@@ -1,10 +1,26 @@
 # Changelog
 
-## Unreleased
+## 1.3.1
+
+A security update: the forensic engine no longer starts another program to
+read a damaged iPhone database, and the app keeps its working folders to
+itself.
 
 - Security: MVT 2026.12.17 (GHSA-x4x2-5vgm-6p38). MVT no longer opens a
   damaged iPhone database with the `sqlite3` command-line program, which a
-  crafted backup could use to run code on the computer.
+  crafted backup could use to run code on the computer. A damaged database is
+  now a check that could not run, and the report says so.
+- Security: the folders that hold a scan are private to the person using the
+  computer, folders left by an interrupted scan are removed at the next start,
+  and the iPhone helper's links are never followed.
+- Engine: the file walk and strict JSON reads stay within their limits on very
+  large copies.
+- Windows: before an iPhone scan, the app says when Apple Devices is missing
+  and how to install it.
+- Indicators: UltraMob, published by Osservatorio Nessuno and listed by the MVT
+  project.
+- Downloads: scan.enigm.io serves only the verified upload of each installer.
+- Dependencies: serde 1.0.230, walkdir 3.1.1, windows-sys 0.101, vite 8.4.2.
 
 ## 1.3.0 — 10 December 2026
 
