@@ -227,7 +227,7 @@ impl<'a> List<'a> {
         let set = unsafe {
             (api.get_class_devs)(
                 class.map_or(null(), |g| g as *const GUID),
-                enumerator.as_ref().map_or(null(), |e| e.as_ptr()),
+                enumerator.as_ref().map_or(null(), Vec::as_ptr),
                 0,
                 flags,
             )
