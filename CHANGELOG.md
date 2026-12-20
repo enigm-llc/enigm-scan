@@ -35,6 +35,9 @@ and on Windows it reads Android phones without an ADB server.
   and how to install it.
 - Indicators: UltraMob, published by Osservatorio Nessuno and listed by the MVT
   project.
+- Indicators: release 2026122001, which knows iOS 27.3 (14 December 2026)
+  and the KEV catalog of 18 December 2026 when it says whether a phone is
+  behind on security updates.
 - Dependencies: serde 1.0.230, walkdir 3.1.1, windows-sys 0.101, vite 8.4.2.
 
 ## 1.3.0 — 10 December 2026
