@@ -1,6 +1,6 @@
 {
   "device": "ios",
-  "about": "Links to the companies' own domains and to ordinary words close to brand names.",
+  "about": "Links to the companies' own domains, to hosts a company runs for another of its brands (YouTube's API on googleapis.com) and to ordinary words close to brand names.",
   "inputs": [
     "mvt/safari_history.json",
     "mvt/urls.json"

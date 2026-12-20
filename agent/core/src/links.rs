@@ -345,6 +345,16 @@ fn owned_by(brand: &Brand, host: &str) -> bool {
                 || SECOND_LEVEL.contains(&suffix)
         })
 }
+/// A host of another brand run by the same company, such as Google's
+/// `youtubei.googleapis.com` for YouTube: brands that share an owned domain
+/// belong to one company.
+fn owned_by_same_company(brand: &Brand, host: &str) -> bool {
+    BRANDS.iter().any(|other| {
+        other.name != brand.name
+            && other.owned.iter().any(|d| brand.owned.contains(d))
+            && owned_by(other, host)
+    })
+}
 /// The brand's domain under a country suffix, such as `icloud.com.cn` or
 /// `google.com.hk`: run by the brand, not someone else's site.
 fn country_edition(host: &str, owned: &str) -> bool {
@@ -602,7 +612,7 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
         return None;
     }
     for brand in BRANDS {
-        if owned_by(brand, &host) {
+        if owned_by(brand, &host) || owned_by_same_company(brand, &host) {
             continue;
         }
         // 2. A brand's own domain placed in front of someone else's.
@@ -706,6 +716,30 @@ mod tests {
             "https://xn--mnchen-3ya.de",
         ] {
             assert_eq!(reason(link), None, "{link}");
+        }
+    }
+    #[test]
+    fn a_company_s_own_hosts_do_not_imitate_its_other_brands() {
+        // Google runs YouTube and Gmail, Apple runs iCloud, Microsoft runs
+        // Outlook: their service hosts are not look-alikes of each other.
+        for link in [
+            "https://youtubei.googleapis.com/youtubei/v1/player",
+            "https://youtube.googleapis.com/v3/videos",
+            "https://youtubeanalytics.googleapis.com",
+            "https://gmail.googleapis.com/gmail/v1/users",
+            "https://android.googleapis.com/checkin",
+            "https://icloud.apple.com",
+            "https://outlook.office.com/mail",
+        ] {
+            assert_eq!(reason(link), None, "{link}");
+        }
+        for link in [
+            "https://youtubei.com",
+            "https://youtube-login.com",
+            "https://youtube.com.example.net",
+            "https://y0utube.com",
+        ] {
+            assert!(reason(link).is_some(), "{link}");
         }
     }
     #[test]
