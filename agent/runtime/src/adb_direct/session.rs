@@ -35,6 +35,9 @@ pub struct Interface {
     pub instance: String,
     pub location: String,
     pub path: String,
+    /// Bound to the one driver setup whose refusals were measured (see
+    /// `windows::held`); a refusal from any other driver proves nothing.
+    pub validated: bool,
 }
 
 /// Why an interface could not be held.
@@ -452,6 +455,7 @@ mod tests {
                     instance: instance.to_string(),
                     location: location.to_string(),
                     path: format!("\\\\?\\{instance}"),
+                    validated: true,
                 })
                 .collect();
             let script = present

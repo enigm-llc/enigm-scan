@@ -43,9 +43,11 @@ const DIGCF_PRESENT: u32 = 0x2;
 const DIGCF_ALLCLASSES: u32 = 0x4;
 const DIGCF_DEVICEINTERFACE: u32 = 0x10;
 const SPDRP_COMPATIBLEIDS: u32 = 0x2;
+const SPDRP_SERVICE: u32 = 0x4;
 const SPDRP_LOCATION_PATHS: u32 = 0x23;
 const DICS_FLAG_GLOBAL: u32 = 0x1;
 const DIREG_DEV: u32 = 0x1;
+const DIREG_DRV: u32 = 0x2;
 const KEY_READ: u32 = 0x20019;
 const PIPE_TRANSFER_TIMEOUT: u32 = 0x03;
 const SHORT_PACKET_TERMINATE: u32 = 0x01;
@@ -339,6 +341,38 @@ impl<'a> List<'a> {
         unsafe { (self.0.reg_close)(key) };
         found
     }
+    /// The INF file of the driver installed for a device, from its driver key.
+    fn driver_inf(&self, device: &DevInfoData) -> Option<String> {
+        // SAFETY: valid list and device; the key is closed below.
+        let key = unsafe {
+            (self.0.open_dev_reg_key)(self.1, device, DICS_FLAG_GLOBAL, 0, DIREG_DRV, KEY_READ)
+        };
+        if key == -1 || key == 0 {
+            return None;
+        }
+        let name = wide("InfPath");
+        let mut buffer = vec![0u8; 520];
+        let mut length = buffer.len() as u32;
+        // SAFETY: buffer and length describe the same memory.
+        let status = unsafe {
+            (self.0.reg_query_value)(
+                key,
+                name.as_ptr(),
+                null_mut(),
+                null_mut(),
+                buffer.as_mut_ptr(),
+                &mut length,
+            )
+        };
+        // SAFETY: the key opened above.
+        unsafe { (self.0.reg_close)(key) };
+        if status != 0 {
+            return None;
+        }
+        multi_sz(&buffer[..(length as usize).min(buffer.len())])
+            .into_iter()
+            .next()
+    }
     /// The first device interface path of `class` in this list.
     fn interface_path(&self, class: &GUID) -> Option<String> {
         let mut data = InterfaceData {
@@ -428,19 +462,28 @@ impl Drop for File {
 }
 
 /// How Windows refuses an open of an interface someone holds: a sharing
-/// conflict when the holder asked for no sharing, or "access denied" from
-/// WinUSB, which allows one open handle per interface whatever the sharing.
-/// "Access denied" can also be the interface's permissions, so it counts only
-/// when an open asking for no access, which needs only rights this account
-/// was just granted for reading and writing, is refused the same way: only a
-/// handle already open explains that.
-fn held(path: &str, code: u32) -> bool {
+/// conflict when the holder asked for no sharing. Microsoft's WinUSB, as
+/// Windows installs it for an Android phone (service WinUSB, `winusb.inf`),
+/// allows one open handle per interface and refuses a second one with
+/// "access denied" whatever the sharing; that code can also be the
+/// interface's permissions, so there it counts only when an open asking for
+/// no access, which needs only rights this account was just granted for
+/// reading and writing, is refused the same way. With any other driver,
+/// "access denied" proves nothing.
+fn held(interface: &Interface, code: u32) -> bool {
     code == ERROR_SHARING_VIOLATION
         || (code == ERROR_ACCESS_DENIED
+            && interface.validated
             && matches!(
-                open_file(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE),
+                open_file(&interface.path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE),
                 Err(ERROR_ACCESS_DENIED)
             ))
+}
+/// The one driver setup whose refusals were measured: Microsoft's WinUSB
+/// from Windows' own `winusb.inf`, not a copy or another vendor's INF.
+fn is_validated_driver(service: Option<&str>, inf: Option<&str>) -> bool {
+    service.is_some_and(|name| name.eq_ignore_ascii_case("WinUSB"))
+        && inf.is_some_and(|name| name.eq_ignore_ascii_case("winusb.inf"))
 }
 fn open_file(path: &str, access: u32, share: u32) -> Result<File, u32> {
     let path = wide(path);
@@ -654,11 +697,19 @@ impl Usb for WindowsUsb {
                 )?
                 .interface_path(class)
             });
+            let validated = is_validated_driver(
+                devices
+                    .strings(&device, SPDRP_SERVICE)
+                    .first()
+                    .map(String::as_str),
+                devices.driver_inf(&device).as_deref(),
+            );
             if let Some(path) = path {
                 found.push(Interface {
                     instance,
                     location,
                     path,
+                    validated,
                 });
             }
             if found.len() >= 16 {
@@ -671,8 +722,11 @@ impl Usb for WindowsUsb {
     fn open(&self, interface: &Interface) -> Result<Link, OpenError> {
         let api = api().map_err(|_| OpenError::Unavailable)?;
         let file = open_file(&interface.path, GENERIC_READ | GENERIC_WRITE, 0).map_err(|code| {
-            if held(&interface.path, code) {
+            if held(interface, code) {
                 OpenError::Busy
+            } else if code == ERROR_ACCESS_DENIED && !interface.validated {
+                // Held or not allowed: with this driver nothing tells which.
+                OpenError::NotExclusive
             } else {
                 OpenError::Unavailable
             }
@@ -758,7 +812,7 @@ impl Usb for WindowsUsb {
             FILE_SHARE_READ | FILE_SHARE_WRITE,
         ) {
             Ok(_second) => false,
-            Err(code) => held(&interface.path, code),
+            Err(code) => held(interface, code),
         }
     }
 
@@ -867,6 +921,21 @@ mod tests {
         let second = WindowsUsb.public_key().unwrap();
         assert_ne!(first, second);
         assert!(first.ends_with(" enigm-scan"));
+    }
+
+    #[test]
+    fn only_windows_own_winusb_setup_is_the_validated_one() {
+        assert!(is_validated_driver(Some("WinUSB"), Some("winusb.inf")));
+        assert!(is_validated_driver(Some("WINUSB"), Some("WINUSB.INF")));
+        // Google's or a vendor's INF on WinUSB, another driver, or unknown.
+        assert!(!is_validated_driver(Some("WinUSB"), Some("oem12.inf")));
+        assert!(!is_validated_driver(
+            Some("WinUSB"),
+            Some("android_winusb.inf")
+        ));
+        assert!(!is_validated_driver(Some("ssudadb"), Some("winusb.inf")));
+        assert!(!is_validated_driver(None, Some("winusb.inf")));
+        assert!(!is_validated_driver(Some("WinUSB"), None));
     }
 
     #[test]
