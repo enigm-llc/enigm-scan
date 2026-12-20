@@ -125,8 +125,9 @@ command that a second open is refused while it holds it (a sharing conflict;
 with the WinUSB driver Windows itself installs, "access denied" also for an
 open that asks for no access, which only a handle already open explains),
 and loads the system
-libraries it needs only from System32. A phone whose USB driver cannot be
-held that way is not used. The Windows package carries no adb program.
+libraries it needs only from System32. Only a phone on the WinUSB driver
+Windows installs by itself (`winusb.inf`) is opened; a phone on any other
+driver is not used. The Windows package carries no adb program.
 
 The portable package's self-check (`--portable-self-check`, run by CI on each
 platform) starts every engine once under its policy with a command that reads

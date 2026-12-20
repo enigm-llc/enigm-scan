@@ -461,23 +461,21 @@ impl Drop for File {
     }
 }
 
-/// How Windows refuses an open of an interface someone holds: a sharing
-/// conflict when the holder asked for no sharing. Microsoft's WinUSB, as
-/// Windows installs it for an Android phone (service WinUSB, `winusb.inf`),
-/// allows one open handle per interface and refuses a second one with
-/// "access denied" whatever the sharing; that code can also be the
-/// interface's permissions, so there it counts only when an open asking for
-/// no access, which needs only rights this account was just granted for
-/// reading and writing, is refused the same way. With any other driver,
-/// "access denied" proves nothing.
+/// How Windows refuses an open of an interface someone holds, for the one
+/// driver setup `open` accepts: a sharing conflict when the holder asked for
+/// no sharing, or, as WinUSB allows one open handle per interface whatever
+/// the sharing, "access denied". That code can also be the interface's
+/// permissions, so it counts only when an open asking for no access, which
+/// needs only rights this account was just granted for reading and writing,
+/// is refused the same way.
 fn held(interface: &Interface, code: u32) -> bool {
-    code == ERROR_SHARING_VIOLATION
-        || (code == ERROR_ACCESS_DENIED
-            && interface.validated
-            && matches!(
-                open_file(&interface.path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE),
-                Err(ERROR_ACCESS_DENIED)
-            ))
+    interface.validated
+        && (code == ERROR_SHARING_VIOLATION
+            || (code == ERROR_ACCESS_DENIED
+                && matches!(
+                    open_file(&interface.path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE),
+                    Err(ERROR_ACCESS_DENIED)
+                )))
 }
 /// The one driver setup whose refusals were measured: Microsoft's WinUSB
 /// from Windows' own `winusb.inf`, not a copy or another vendor's INF.
@@ -720,13 +718,15 @@ impl Usb for WindowsUsb {
     }
 
     fn open(&self, interface: &Interface) -> Result<Link, OpenError> {
+        // Only the driver setup whose behaviour was measured is used; any
+        // other is refused before the device is opened at all.
+        if !interface.validated {
+            return Err(OpenError::NotExclusive);
+        }
         let api = api().map_err(|_| OpenError::Unavailable)?;
         let file = open_file(&interface.path, GENERIC_READ | GENERIC_WRITE, 0).map_err(|code| {
             if held(interface, code) {
                 OpenError::Busy
-            } else if code == ERROR_ACCESS_DENIED && !interface.validated {
-                // Held or not allowed: with this driver nothing tells which.
-                OpenError::NotExclusive
             } else {
                 OpenError::Unavailable
             }

@@ -179,7 +179,12 @@ impl<U: Usb> Direct<U> {
             if let std::collections::hash_map::Entry::Vacant(entry) = phones.entry(id) {
                 // Opened here, so a phone held elsewhere is never shown as
                 // waiting for approval.
-                let opened = self.usb.open(&interface);
+                // A driver setup other than the measured one is never opened.
+                let opened = if interface.validated {
+                    self.usb.open(&interface)
+                } else {
+                    Err(OpenError::NotExclusive)
+                };
                 let phone = Arc::new(Phone {
                     interface,
                     state: Mutex::new(match &opened {
@@ -626,6 +631,15 @@ mod tests {
             "android_usb_not_exclusive"
         );
         assert!(settle(&direct).ends_with(" no exclusive access\n"));
+    }
+
+    #[test]
+    fn a_phone_on_another_driver_is_never_opened() {
+        let usb = Arc::new(FakeUsb::new(&[("A", "L1")]));
+        usb.present.lock().unwrap()[0].validated = false;
+        let direct = Direct::new(usb.clone());
+        assert!(settle(&direct).ends_with(" no exclusive access\n"));
+        assert_eq!(usb.opened.load(Ordering::SeqCst), 0);
     }
 
     #[test]
