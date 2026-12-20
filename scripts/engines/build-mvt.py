@@ -7,13 +7,13 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from ios_fixture import encrypted_fixture, PASSWORD, PAYLOAD, FILE_ID
+from ios_fixture import encrypted_fixture, messages_fixture, MESSAGES, PASSWORD, PAYLOAD, FILE_ID
 from engine_tree import drop_python_framework, install
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "2026.11.23"
+VERSION = "2026.12.17"
 if importlib.metadata.version("mvt") != VERSION:
-    raise SystemExit("Install exactly mvt==2026.11.23 before packaging")
+    raise SystemExit("Install exactly mvt==2026.12.17 before packaging")
 work = ROOT / ".local-tools" / "mvt-build"
 work.mkdir(parents=True, exist_ok=True)
 env = {**os.environ, "MVT_CONFIG_FOLDER": str(work / "config"), "MVT_NETWORK_ACCESS_ALLOWED": "false"}
@@ -52,6 +52,20 @@ with tempfile.TemporaryDirectory(prefix="enigm-mvt-fixture-", dir=work) as folde
             raise SystemExit("Packaged backup password handling failed")
         if succeeds and (output / FILE_ID[:2] / FILE_ID).read_bytes() != PAYLOAD:
             raise SystemExit("Packaged backup decryption did not reproduce the synthetic artifact")
+    # iPhone parsing: a readable Messages database is read in full; a damaged
+    # one is reported as a failed check, never repaired with another program.
+    for damaged in (False, True):
+        name = "messages-damaged" if damaged else "messages"
+        messages_fixture(fixture / name, damaged)
+        result = subprocess.run([str(exe), "ios", "--disable-update-check", "--disable-indicator-update-check", "check-fs",
+                                 "--module", "SMS", "--output", str(fixture / (name + "-output")), str(fixture / name)],
+                                cwd=fixture, env=fixture_env, capture_output=True, timeout=90)
+        coverage = json.loads((fixture / "mvt-coverage.json").read_text(encoding="utf-8"))
+        status = [item["extraction"] for item in coverage if item["module"] == "SMS"]
+        if result.returncode != 0 or status != ["failed" if damaged else "completed"]:
+            raise SystemExit("Packaged MVT did not handle the synthetic Messages database as expected")
+        if not damaged and len(json.loads((fixture / "messages-output" / "sms.json").read_text(encoding="utf-8"))) != MESSAGES:
+            raise SystemExit("Packaged MVT did not read every synthetic message")
 resources = ROOT / "src-tauri/resources/engines"
 resources.mkdir(parents=True, exist_ok=True)
 if (resources / filename).is_file():

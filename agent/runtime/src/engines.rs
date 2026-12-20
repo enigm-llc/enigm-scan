@@ -498,7 +498,7 @@ pub fn analyze_mvt(
         "mvt-android"
     };
     let (program, version) = catalog.resolve(id)?;
-    if version != "2026.11.23" {
+    if version != "2026.12.17" {
         return Err("engine_version_unsupported".into());
     }
     let output = workspace.join("mvt");
@@ -1125,7 +1125,7 @@ mod tests {
         let mut routine = Routine::default();
         let findings = parse_alerts_with_rules(
             &serde_json::to_vec(&alerts).unwrap(),
-            "2026.11.23",
+            "2026.12.17",
             1,
             None,
             Some(&inventory),
@@ -1164,7 +1164,7 @@ mod tests {
         let mut routine = Routine::default();
         let kept = parse_alerts_with_rules(
             &serde_json::to_vec(&alerts).unwrap(),
-            "2026.11.23",
+            "2026.12.17",
             1,
             None,
             None,
@@ -1176,7 +1176,7 @@ mod tests {
     #[test]
     fn parses_actual_v3_alert_shape() {
         let bytes=br#"[{"level":"HIGH","module":"safari","message":"synthetic test match","event_time":"2026-10-25T10:00:00Z","event":{"url":"https://test.invalid"},"matched_indicator":null}]"#;
-        let f = parse_alerts(bytes, "2026.11.23", 1).unwrap();
+        let f = parse_alerts(bytes, "2026.12.17", 1).unwrap();
         assert_eq!(f[0].severity, "high");
         // No signed indicator matched: a review point, not a detection.
         assert_eq!(f[0].confidence, "low");
@@ -1208,7 +1208,7 @@ mod tests {
         ]);
         let findings = parse_alerts_with_rules(
             &serde_json::to_vec(&alert).unwrap(),
-            "2026.11.23",
+            "2026.12.17",
             rules.version(),
             Some(&rules),
             None,
@@ -1268,7 +1268,7 @@ mod tests {
         ]);
         let findings = parse_alerts_with_rules(
             &serde_json::to_vec(&alert).unwrap(),
-            "2026.11.23",
+            "2026.12.17",
             rules.version(),
             Some(&rules),
             None,
@@ -1314,7 +1314,7 @@ mod tests {
         ]);
         let findings = parse_alerts_with_rules(
             &serde_json::to_vec(&alert).unwrap(),
-            "2026.11.23",
+            "2026.12.17",
             rules.version(),
             Some(&rules),
             None,
@@ -1346,7 +1346,7 @@ mod tests {
             "matched_indicator":{"type":"domains","value":rule.value}}]);
         let findings = parse_alerts_with_rules(
             &serde_json::to_vec(&alert).unwrap(),
-            "2026.11.23",
+            "2026.12.17",
             rules.version(),
             Some(&rules),
             None,
@@ -1358,7 +1358,7 @@ mod tests {
         unrelated[0]["matched_indicator"]["value"] = serde_json::json!("untrusted.invalid");
         let findings = parse_alerts_with_rules(
             &serde_json::to_vec(&unrelated).unwrap(),
-            "2026.11.23",
+            "2026.12.17",
             rules.version(),
             Some(&rules),
             None,
@@ -1369,7 +1369,7 @@ mod tests {
     }
     #[test]
     fn unknown_mvt_schema_fails_closed() {
-        assert!(parse_alerts(br#"[{"detected":true}]"#, "2026.11.23", 1).is_err())
+        assert!(parse_alerts(br#"[{"detected":true}]"#, "2026.12.17", 1).is_err())
     }
     #[test]
     fn missing_or_failed_modules_never_appear_completed() {

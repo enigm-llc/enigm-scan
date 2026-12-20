@@ -450,9 +450,9 @@ mdurl==0.1.2 \
     --hash=sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8 \
     --hash=sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba
     # via markdown-it-py
-mvt==2026.11.23 \
-    --hash=sha256:d1faf64f390f61267e565679ac39f1d75788768e4252126c8ce8e22a62adfde5 \
-    --hash=sha256:d30e8af1747b88b1cca69d19b7d284a826df3b6100c08aadd0909912fa49c064
+mvt==2026.12.17 \
+    --hash=sha256:787c78a70c1e8e4ee37fb1cafec0bb8349e6cc4d0ce34aeb9f77ad1511a08758 \
+    --hash=sha256:dd10b15fa56ada40e7a8e8cdc52654e07cfe7ce1335b09d80c4618f8caa752e0
     # via -r scripts/engines/engines.in
 nskeyedunarchiver==1.5.2 \
     --hash=sha256:0e52044d137e01e15ab2b18a8f76ed14b2c3555da61190f4679e52892a37cfa0 \
