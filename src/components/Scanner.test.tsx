@@ -651,3 +651,42 @@ it("takes its errors away when the person leaves the screen", async () => {
   scanner.unmount();
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+it("says which Apple USB service is missing, or that iPhone USB is not ready", async () => {
+  const f = flowCopy.en;
+  const implementation = vi.mocked(native).getMockImplementation()!;
+  const note = (
+    missing: "apple-devices" | "usbmuxd" | null,
+    iosUsb = false,
+  ) => {
+    vi.mocked(native).mockImplementation(async (command, args) =>
+      command === "capabilities"
+        ? { ...caps, iosUsb, appleUsbMissing: missing }
+        : implementation(command, args),
+    );
+    return mount();
+  };
+  const [before, after] = f.appleDevicesNote.split("{link}");
+
+  const { container, unmount } = note("apple-devices");
+  const link = await screen.findByRole("link", { name: "Apple Devices" });
+  expect(link.getAttribute("href")).toBe(
+    "https://apps.microsoft.com/detail/9np83lwlpz9k",
+  );
+  expect(container.querySelector(".capability-note")?.textContent).toBe(
+    `${before}Apple Devices${after}`,
+  );
+  unmount();
+
+  note("usbmuxd");
+  expect(await screen.findByText(f.usbmuxdNote)).toBeTruthy();
+  cleanup();
+
+  note(null);
+  expect(await screen.findByText(productCopy.en.usbPending)).toBeTruthy();
+  cleanup();
+
+  const ready = note(null, true);
+  await waitFor(() => expect(native).toHaveBeenCalledWith("capabilities"));
+  expect(ready.container.querySelector(".capability-note")).toBeNull();
+});

@@ -563,12 +563,26 @@ export function Scanner({
   // An iPhone cannot be seen without Apple's USB service on this computer:
   // worth checking when nothing was found or the phone is an iPhone.
   const appleMissing = caps?.appleUsbMissing ?? null;
+  const appleService =
+    appleMissing === "usbmuxd" ? f.chkUsbmuxd : f.chkAppleDevices;
   const appleCheck =
-    appleMissing && (missing || device === "ios")
-      ? appleMissing === "usbmuxd"
-        ? f.chkUsbmuxd
-        : f.chkAppleDevices
-      : null;
+    appleMissing && (missing || device === "ios") ? appleService : null;
+  // The same missing service, explained under the phone choice.
+  let capabilityNote = null;
+  if (appleMissing === "apple-devices") {
+    const [before, after] = f.appleDevicesNote.split("{link}");
+    capabilityNote = (
+      <p className="capability-note">
+        {before}
+        <a href={APPLE_DEVICES}>Apple Devices</a>
+        {after}
+      </p>
+    );
+  } else if (appleMissing === "usbmuxd") {
+    capabilityNote = <p className="capability-note">{f.usbmuxdNote}</p>;
+  } else if (caps && !caps.iosUsb) {
+    capabilityNote = <p className="capability-note">{c.usbPending}</p>;
+  }
   // Android cannot tell the computer that "Cancel" was pressed: the phone
   // stays unauthorized, as if nobody answered. When the wait ends it is
   // shown as the iPhone's refused "Trust": the same phone, checks and note.
@@ -1021,20 +1035,7 @@ export function Scanner({
                     {f.notFoundTitle}. {f.notFoundHelp}
                   </output>
                 )}
-                {appleMissing === "apple-devices" ? (
-                  <p className="capability-note">
-                    {f.appleDevicesNote.split("{link}")[0]}
-                    <a href={APPLE_DEVICES}>Apple Devices</a>
-                    {f.appleDevicesNote.split("{link}")[1]}
-                  </p>
-                ) : appleMissing === "usbmuxd" ? (
-                  <p className="capability-note">{f.usbmuxdNote}</p>
-                ) : (
-                  caps &&
-                  !caps.iosUsb && (
-                    <p className="capability-note">{c.usbPending}</p>
-                  )
-                )}
+                {capabilityNote}
               </>
             ) : (
               <div className="evidence-setup">
