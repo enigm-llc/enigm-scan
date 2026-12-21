@@ -651,3 +651,52 @@ it("takes its errors away when the person leaves the screen", async () => {
   scanner.unmount();
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+it("says which Apple USB service is missing, or that iPhone USB is not ready", async () => {
+  const f = flowCopy.en;
+  const implementation = vi.mocked(native).getMockImplementation()!;
+  const note = (
+    missing: "apple-devices" | "usbmuxd" | null,
+    iosUsb = false,
+  ) => {
+    vi.mocked(native).mockImplementation(async (command, args) =>
+      command === "capabilities"
+        ? { ...caps, iosUsb, appleUsbMissing: missing }
+        : implementation(command, args),
+    );
+    return mount();
+  };
+  const [before, after] = f.appleDevicesNote.split("{link}");
+
+  const { container, unmount } = note("apple-devices");
+  const link = await screen.findByRole("link", { name: "Apple Devices" });
+  expect(link.getAttribute("href")).toBe(
+    "https://apps.microsoft.com/detail/9np83lwlpz9k",
+  );
+  expect(container.querySelector(".capability-note")?.textContent).toBe(
+    `${before}Apple Devices${after}`,
+  );
+  unmount();
+
+  note("usbmuxd");
+  expect(await screen.findByText(f.usbmuxdNote)).toBeTruthy();
+  cleanup();
+
+  note(null);
+  expect(await screen.findByText(productCopy.en.usbPending)).toBeTruthy();
+  cleanup();
+
+  // Wait until both capability reads (before and after the rules refresh)
+  // have been applied, so the absence of a note is checked on the answer.
+  vi.mocked(native).mockClear();
+  const ready = note(null, true);
+  await waitFor(() => {
+    const reads = vi
+      .mocked(native)
+      .mock.calls.filter(([command]) => command === "capabilities");
+    expect(reads).toHaveLength(2);
+    expect(screen.queryByText(productCopy.en.loading)).toBeNull();
+    expect(screen.getByRole("button", { name: "Find my phone" })).toBeTruthy();
+  });
+  expect(ready.container.querySelector(".capability-note")).toBeNull();
+});
