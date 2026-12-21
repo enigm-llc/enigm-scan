@@ -686,7 +686,17 @@ it("says which Apple USB service is missing, or that iPhone USB is not ready", a
   expect(await screen.findByText(productCopy.en.usbPending)).toBeTruthy();
   cleanup();
 
+  // Wait until both capability reads (before and after the rules refresh)
+  // have been applied, so the absence of a note is checked on the answer.
+  vi.mocked(native).mockClear();
   const ready = note(null, true);
-  await waitFor(() => expect(native).toHaveBeenCalledWith("capabilities"));
+  await waitFor(() => {
+    const reads = vi
+      .mocked(native)
+      .mock.calls.filter(([command]) => command === "capabilities");
+    expect(reads).toHaveLength(2);
+    expect(screen.queryByText(productCopy.en.loading)).toBeNull();
+    expect(screen.getByRole("button", { name: "Find my phone" })).toBeTruthy();
+  });
   expect(ready.container.querySelector(".capability-note")).toBeNull();
 });
