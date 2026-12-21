@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.1
+## 1.3.1 — 21 December 2026
 
 A security update: the forensic engine no longer starts another program to
 read a damaged iPhone database, the app keeps its working folders to itself,
