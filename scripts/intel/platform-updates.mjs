@@ -40,6 +40,10 @@ async function get(url) {
   const response = await fetch(url, {
     headers: { "user-agent": "enigm-scan-platform-updates" },
     redirect: "follow",
+    signal: AbortSignal.timeout(60_000),
+  }).catch((error) => {
+    const late = error.name === "TimeoutError";
+    throw new Error(`${url}: ${late ? "no answer in time" : "no connection"}`);
   });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   const text = await response.text();

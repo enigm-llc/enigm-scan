@@ -158,9 +158,11 @@ try {
   );
   changes.push(...JSON.parse(news));
 } catch (error) {
-  const why = String(error.stderr || error.message).match(/Error: (.+)/)?.[1];
+  // What the script said, or how it ended.
+  const said = /Error: (.+)/.exec(String(error.stderr))?.[1];
+  const ended = error.status ? `it ended with ${error.status}` : error.message;
   changes.push(
-    `Phone releases: could not be checked (${why ?? "no answer in time"})`,
+    `Phone releases: could not be checked (${said ?? error.code ?? ended})`,
   );
 }
 
