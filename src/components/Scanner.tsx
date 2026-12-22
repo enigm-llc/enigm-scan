@@ -22,6 +22,19 @@ import { ScanProgress } from "./ScanProgress";
 import { useGlide } from "./glide";
 import { deviceErrorCopy, deviceErrorCode } from "../shared/i18n/device-errors";
 
+/** Nothing running, and nothing to tell. */
+const READY: AgentStatus = {
+  phase: "ready",
+  artifacts: 0,
+  error: null,
+  report: null,
+};
+/** The connection opened by the last search is no longer there. */
+const USB_SESSION_OVER = new Set([
+  "adb_session_required",
+  "adb_session_expired",
+  "device_not_authorized",
+]);
 const APPLE_DEVICES = "https://apps.microsoft.com/detail/9np83lwlpz9k";
 
 /** Ends the scan on the app, retrying briefly while it is still busy. */
@@ -397,7 +410,7 @@ export function Scanner({
     setSelected(null);
     setError(false);
     setDiscoveryError(null);
-    setStatus({ phase: "ready", artifacts: 0, error: null, report: null });
+    setStatus(READY);
     // Apple's USB service may have been installed since the app opened.
     void showCapabilities();
     try {
@@ -422,6 +435,19 @@ export function Scanner({
       lock.current = false;
     }
   }
+  /** Why a scan could not start, and the way on. */
+  function startRefused(error: unknown) {
+    const code = error instanceof Error ? error.message : error;
+    if (USB_SESSION_OVER.has(String(code))) {
+      // Each search opens one session with the phone, and a scan uses it
+      // up: the way on is to search again.
+      setSelected(null);
+      setDevices([]);
+      setSearched(false);
+      setDiscoveryError("adb_session_expired");
+    }
+    setError(true);
+  }
   async function run() {
     setDiscoveryError(null);
     if (lock.current) return;
@@ -429,6 +455,9 @@ export function Scanner({
     dismissErrors();
     setStarting(true);
     setError(false);
+    // The last failure has been read; if this start fails too, it says so.
+    if (status.phase === "failed" && !(iphoneUsb && !encrypted))
+      setStatus(READY);
     const secret = device === "ios" && encrypted ? password : null;
     setPassword("");
     try {
@@ -458,8 +487,8 @@ export function Scanner({
         report: null,
       });
       setBusy(true);
-    } catch {
-      setError(true);
+    } catch (error_) {
+      startRefused(error_);
     } finally {
       setStarting(false);
       lock.current = false;
@@ -738,12 +767,10 @@ export function Scanner({
                   dismissErrors();
                   if (iphoneUsb && !encrypted)
                     // Paired again, then the ready step.
-                    setStatus({
-                      phase: "ready",
-                      artifacts: 0,
-                      error: null,
-                      report: null,
-                    });
+                    setStatus(READY);
+                  else if (selected.platform === "android")
+                    // The scan used up the session with the phone.
+                    void find("android");
                   else void run();
                 }}
               >
@@ -1140,7 +1167,7 @@ export function Scanner({
             )}
             <div className="flow-action">
               {/* Asked once, before the search; not again for the same phone. */}
-              {(!ready || method === "files") && consentControl}
+              {(!ready || !consent || method === "files") && consentControl}
               {ready ? (
                 <button
                   className="primary"
@@ -1201,6 +1228,7 @@ export function Scanner({
                   className="quiet-action"
                   onClick={() => {
                     dismissErrors();
+                    setCapError(false);
                     void refresh();
                   }}
                 >

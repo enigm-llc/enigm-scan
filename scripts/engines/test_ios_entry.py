@@ -68,8 +68,8 @@ class FakeAfc:
             yield "/" + path
     async def listdir(self, path):
         self.listings += 1
-        prefix = path.rstrip("/") + "/"
-        return [p[len(prefix):] for p in self.files if p.startswith(prefix) and "/" not in p[len(prefix):]]
+        prefix = path.strip("/") + "/" if path.strip("/") else ""
+        return sorted({p[len(prefix):].split("/")[0] for p in self.files if p.startswith(prefix)})
     async def stat(self, path):
         from datetime import datetime
         data, mtime = self.files[path]
@@ -162,8 +162,18 @@ class CopyTests(unittest.IsolatedAsyncioTestCase):
 
 
 class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
-    async def collect(self, files, wait=0):
+    async def collect(self, files, wait=0, listing=None, **session):
+        """The diagnostics of a phone with `files`. `listing` is the error of
+        its folder of sysdiagnoses, and `session` what was seen before."""
         manager = FakeCrashReports(files)
+        if listing is not None:
+            look = manager.afc.listdir
+            async def listdir(path):
+                if path == adapter.SYSDIAGNOSE_DIR: raise listing
+                return await look(path)
+            manager.afc.listdir = listdir
+        adapter.SESSION.update({"sysdiagnose": None, "earlier": None, "deep_missed": False, **session})
+        self.addCleanup(adapter.SESSION.update, sysdiagnose=None, earlier=None, deep_missed=False)
         with tempfile.TemporaryDirectory() as work, patch.object(adapter, "diagnostics_api", return_value=manager):
             status = await adapter.collect_diagnostics(object(), Path(work), wait_seconds=wait)
             root = Path(work) / adapter.DIAGNOSTICS
@@ -300,6 +310,28 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         status, _, _ = await self.collect({"DiagnosticLogs/sysdiagnose/IN_PROGRESS_sysdiagnose_x.tar.gz": (b"", 1)})
         self.assertEqual(status["sysdiagnose"], {"status": "timeout"})
 
+    async def test_an_earlier_sysdiagnose_does_not_stand_in_for_one_in_the_making(self):
+        status, _, shutdown = await self.collect({
+            "DiagnosticLogs/sysdiagnose/sysdiagnose_2025.01.01_old.tar.gz": (sysdiagnose_archive(b"old"), 100),
+            "DiagnosticLogs/sysdiagnose/IN_PROGRESS_sysdiagnose_x.tar.gz": (b"", 200)})
+        # Read all the same, but not as the check that was asked for.
+        self.assertEqual(status["sysdiagnose"]["status"], "timeout")
+        self.assertEqual(status["sysdiagnose"]["archive"], "sysdiagnose_2025.01.01_old.tar.gz")
+        self.assertEqual(shutdown, b"old\n")
+
+    async def test_a_report_the_phone_deletes_meanwhile_does_not_lose_the_others(self):
+        from pymobiledevice3.exceptions import AfcFileNotFoundError
+        files = {f"{name}.ips": (b"{}", 1) for name in "abcde"}
+        original = FakeAfc.stat
+        async def stat(afc, path):
+            if path == "c.ips":
+                raise AfcFileNotFoundError("gone", 8)
+            return await original(afc, path)
+        with patch.object(FakeAfc, "stat", stat):
+            status, kept, _ = await self.collect(files)
+        self.assertEqual(status["crashReports"], {"status": "completed", "files": 4, "bytes": 8, "skipped": 1})
+        self.assertEqual(len([name for name in kept if name.startswith("crash/")]), 4)
+
     async def test_a_failing_service_never_fails_the_scan(self):
         class Broken(FakeCrashReports):
             async def flush(self): raise ConnectionError()
@@ -313,7 +345,68 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as work, patch.object(adapter, "diagnostics_api", return_value=manager):
             status = await adapter.collect_diagnostics(object(), Path(work), wait_seconds=0)
         self.assertEqual(status["crashReports"]["status"], "failed")
-        self.assertEqual(status["sysdiagnose"]["status"], "absent")
+        self.assertEqual(status["sysdiagnose"]["status"], "failed")
+
+    async def test_a_folder_that_could_not_be_read_is_not_an_empty_one(self):
+        from pymobiledevice3.exceptions import AfcException, AfcFileNotFoundError
+        crash = {"a.ips": (b"{}", 1)}
+        other = {**crash, "DiagnosticLogs/other/x.log": (b"x", 1)}
+        archives = {**crash, f"{adapter.SYSDIAGNOSE_DIR}/sysdiagnose_x.tar.gz": (sysdiagnose_archive(b"log"), 1)}
+        # The folder appears with the phone's first sysdiagnose. Without it,
+        # iOS may answer that it is not there or that it cannot be read.
+        for files in (crash, other):
+            for error in (AfcFileNotFoundError("no folder", 8), AfcException("read", 4)):
+                status, _, _ = await self.collect(files, listing=error)
+                self.assertEqual(status["sysdiagnose"], {"status": "absent"})
+        for files, error in ((archives, AfcException("read", 4)), (archives, AfcException("denied", 10)),
+                             (archives, ConnectionError()), (crash, ConnectionError())):
+            status, _, _ = await self.collect(files, listing=error)
+            self.assertEqual(status["crashReports"]["status"], "completed")
+            self.assertEqual(status["sysdiagnose"], {"status": "failed", "error": type(error).__name__})
+
+    async def test_a_sysdiagnose_made_for_the_scan_and_not_found_is_missing(self):
+        from pymobiledevice3.exceptions import AfcFileNotFoundError
+        crash = {"a.ips": (b"{}", 1)}
+        old = "sysdiagnose_2025.01.01_old.tar.gz"
+        archives = {f"{adapter.SYSDIAGNOSE_DIR}/{old}": (sysdiagnose_archive(b"old"), 100)}
+        for seen in ({"sysdiagnose": "generating"}, {"sysdiagnose": "ready"}, {"deep_missed": True}):
+            with self.subTest(seen=seen):
+                status, _, _ = await self.collect(crash, **seen)
+                self.assertEqual(status["sysdiagnose"], {"status": "missing"})
+                status, _, _ = await self.collect(crash, listing=AfcFileNotFoundError("no folder", 8), **seen)
+                self.assertEqual(status["sysdiagnose"], {"status": "missing"})
+                # One from before is read, and does not stand in for it.
+                status, _, shutdown = await self.collect(archives, earlier={old}, **seen)
+                self.assertEqual(status["sysdiagnose"]["status"], "missing")
+                self.assertEqual(status["sysdiagnose"]["archive"], old)
+                self.assertEqual(shutdown, b"old\n")
+        # The one that was seen being made, and an old one nobody asked about.
+        status, _, _ = await self.collect(archives, sysdiagnose="ready", earlier=set())
+        self.assertEqual(status["sysdiagnose"]["status"], "completed")
+        status, _, _ = await self.collect(archives, earlier={old})
+        self.assertEqual(status["sysdiagnose"]["status"], "completed")
+
+    async def test_an_old_sysdiagnose_is_not_taken_for_the_new_one_after_a_failed_look(self):
+        name = f"{adapter.SYSDIAGNOSE_DIR}/sysdiagnose_old.tar.gz"
+        manager = FakeCrashReports({name: (b"x", 1)})
+        look, failures = manager.afc.listdir, [ConnectionError(), ConnectionError()]
+        async def listdir(path):
+            if failures: raise failures.pop()
+            return await look(path)
+        manager.afc.listdir = listdir
+        adapter.SESSION.update(sysdiagnose=None, earlier=None, deep_missed=False, phase="acquiring", capturing=False,
+                               percent=None, kept=0, discarded=0, receivedBytes=0, storedBytes=0)
+        self.addCleanup(adapter.SESSION.update, sysdiagnose=None, earlier=None, deep_missed=False)
+        with tempfile.TemporaryDirectory() as work, patch.object(adapter, "diagnostics_api", return_value=manager), \
+                patch.object(adapter, "DEEP_POLL_SECONDS", 0.01), patch.object(adapter, "WATCH_SECONDS", 0.01):
+            self.assertFalse(await adapter.wait_for_deep_check(object(), Path(work), limit=0.1))
+            self.assertEqual(adapter.SESSION["earlier"], {"sysdiagnose_old.tar.gz"})
+            failures.extend([ConnectionError(), ConnectionError()])
+            watcher = asyncio.create_task(adapter.watch_sysdiagnose(manager.afc))
+            await asyncio.sleep(0.1)
+            watcher.cancel()
+        self.assertEqual(failures, [])
+        self.assertIsNone(adapter.SESSION["sysdiagnose"])
 
     async def test_the_copy_reports_when_the_owner_starts_and_finishes_a_sysdiagnose(self):
         afc = FakeAfc({"DiagnosticLogs/sysdiagnose/sysdiagnose_old.tar.gz": (b"x", 1)})
@@ -426,10 +519,13 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
             (Path(work) / adapter.DEEP_SKIP).write_text("skip")
             self.assertFalse(await asyncio.wait_for(waiting, 1))
+            self.assertFalse(adapter.SESSION["deep_missed"])  # given up, not lost
         with tempfile.TemporaryDirectory() as work, patch.object(adapter, "diagnostics_api", return_value=manager), \
                 patch.object(adapter, "DEEP_POLL_SECONDS", 0.01):
             # Nobody presses the buttons: the copy goes on after the limit.
             self.assertFalse(await adapter.wait_for_deep_check(object(), Path(work), limit=0.05))
+            self.assertTrue(adapter.SESSION["deep_missed"])
+        adapter.SESSION["deep_missed"] = False
 
     async def test_a_deep_check_prepared_in_advance_waits_without_a_limit(self):
         manager = FakeCrashReports({})
@@ -808,6 +904,36 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("passcode_retry", phases)
         self.assertLess(phases.index("passcode_retry"), len(phases) - 1)
 
+    async def test_a_restarted_copy_observes_the_network_again(self):
+        from pymobiledevice3.services import mobilebackup2 as backup
+        attempts = []
+        class TimesOutOnce(Backup):
+            async def backup(self, full, backup_directory, **kwargs):
+                attempts.append(1)
+                await asyncio.sleep(0.05)
+                if len(attempts) == 1:
+                    adapter.observe_backup_notification(self, {"Name": backup.NP_LOCAL_AUTH_PRESENTED})
+                    raise RuntimeError("The device reported an error: {'ErrorCode': 208}")
+                await super().backup(full, backup_directory)
+        class Pcapd:
+            def __init__(self, client): pass
+            async def __aenter__(self): return self
+            async def __aexit__(self, *args): pass
+            async def watch(self, packets_count):
+                await asyncio.sleep(60)
+                yield
+        async def connect(**kwargs): return FakeClient()
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(adapter, "api", return_value=(None, connect, TimesOutOnce)), \
+                patch("pymobiledevice3.services.pcapd.PcapdService", Pcapd), \
+                patch.object(adapter, "NETWORK_SECONDS", 0.2), \
+                patch.object(adapter, "PASSCODE_RETRY_PAUSE", 0):
+            work = Path(folder)
+            target = await adapter.acquire("device-1", work, False, capture=True)
+            self.assertTrue((target / "Manifest.db").is_file())
+            self.assertEqual(json.loads((work / "network-status.json").read_text())["status"], "completed")
+        self.assertEqual(len(attempts), 2)
+
     async def test_passcode_retries_are_bounded_and_a_locked_phone_is_not_retried(self):
         from pymobiledevice3.services import mobilebackup2 as backup
         for prompts, code, expected_attempts in ((True, "device_passcode_timeout", 3), (False, "device_locked", 1)):
@@ -1090,6 +1216,33 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(work.exists())
         self.assertIn("unpair", client.events)  # temporary pairing still revoked
         self.assertEqual(adapter.failure_diagnostic(RuntimeError("parent_exited")), "parent_exited")
+
+    async def test_a_cancelled_copy_revokes_its_pairing_before_it_ends(self):
+        class EndlessBackup(Backup):
+            async def backup(self, full, backup_directory, **kwargs):
+                await asyncio.sleep(60)
+        client = FakeClient(paired=False)
+        async def connect(**kwargs): return client
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(adapter, "api", return_value=(None, connect, EndlessBackup)):
+            work = Path(folder)
+            running = asyncio.create_task(adapter.unless_parent_exits(adapter.acquire("device-1", work, False), work))
+            await asyncio.sleep(0.2)
+            self.assertNotIn("unpair", client.events)
+            (work / adapter.STOP).write_text("")
+            with self.assertRaisesRegex(RuntimeError, "^stopped$"):
+                await asyncio.wait_for(running, 5)
+        self.assertEqual(client.events[-2:], ["unpair", "close"])
+
+    async def test_progress_the_app_is_reading_is_written_the_next_time(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            adapter.SESSION.update(phase="acquiring")
+            with patch.object(Path, "replace", side_effect=PermissionError("in use")):
+                adapter.publish(work)
+            self.assertFalse((work / "acquisition-status.json").exists())
+            adapter.publish(work)
+            self.assertTrue((work / "acquisition-status.json").exists())
 
     async def test_without_a_parent_pid_the_acquisition_runs_unchanged(self):
         async def operation(): return "done"

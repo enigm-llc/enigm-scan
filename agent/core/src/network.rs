@@ -568,7 +568,6 @@ fn dns_name(b: &[u8], start: usize) -> Option<(String, usize)> {
     }
     None
 }
-/// An address on the internet: not private, local, link-local or multicast.
 /// Apple's own address block (17.0.0.0/8, and 2620:149::/32 and
 /// 2403:300::/32 for IPv6): an iPhone keeps reaching its services there,
 /// often by an address it looked up before the capture began. Nobody else
@@ -638,6 +637,7 @@ fn named_by_design(address: &IpAddr) -> bool {
     .iter()
     .any(|net| within(net))
 }
+/// An address on the internet: not private, local, link-local or multicast.
 fn public(address: &IpAddr) -> bool {
     match address {
         IpAddr::V4(a) => {
@@ -701,7 +701,9 @@ fn wireguard_message(udp: &[u8]) -> bool {
         _ => false,
     }
 }
-/// A host name as written in a TLS Client Hello or an HTTP Host header.
+/// A host name as written in a TLS Client Hello or an HTTP Host header. An
+/// address there names nothing: a server used without a name says `Host:
+/// 203.0.113.9`, and must still count as one that was never named.
 fn host_name(bytes: &[u8]) -> Option<String> {
     let name = std::str::from_utf8(bytes)
         .ok()?
@@ -710,6 +712,7 @@ fn host_name(bytes: &[u8]) -> Option<String> {
     (!name.is_empty()
         && name.len() <= 253
         && name.contains('.')
+        && name.parse::<IpAddr>().is_err()
         && name
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'.'))
@@ -1115,6 +1118,28 @@ mod tests {
             .checks
             .iter()
             .any(|c| c.id == "network_periodic_connections"));
+        // A request that gives the address as its host does not name it.
+        let mut unnamed = vec![(
+            999,
+            ip4(
+                PHONE,
+                SERVER,
+                Some(0x18),
+                50000,
+                8443,
+                b"POST /in HTTP/1.1\r\nHost: 198.51.100.7:8443\r\n\r\n",
+            ),
+        )];
+        unnamed.extend([
+            syn(1000, 50001),
+            syn(1060, 50002),
+            syn(1120, 50003),
+            syn(1180, 50004),
+        ]);
+        assert!(analyzed(&unnamed)
+            .findings
+            .iter()
+            .any(|f| f.rule == "enigm.heuristic.network_beacon"));
         // A named destination checking in at a steady pace is ordinary.
         let mut named = vec![(
             999,

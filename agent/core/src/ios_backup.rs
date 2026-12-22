@@ -371,12 +371,46 @@ pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Repor
         .collect();
     signs += cleared_messages(&emptied, &crash_times(diagnostics), &unknown, report);
     signs += packed_attachments(&attachments, &messages, backup, report);
-    if !usage.is_empty() || !manifest.is_empty() {
+    // A file that is there and could not be read is a gap, not an absence.
+    let unread: Vec<&str> = [
+        (
+            "datausage.json",
+            usage.is_empty(),
+            "the network use of programs",
+        ),
+        (
+            "manifest.json",
+            manifest.is_empty(),
+            "the backup's list of files",
+        ),
+        (
+            "sms_attachments.json",
+            attachments.is_empty(),
+            "the attachments of messages",
+        ),
+    ]
+    .into_iter()
+    .filter(|(file, empty, _)| {
+        // MVT writes an empty list as `[]`.
+        *empty && std::fs::metadata(mvt.join(file)).is_ok_and(|m| m.len() > 16)
+    })
+    .map(|(_, _, what)| what)
+    .collect();
+    let gap = if unread.is_empty() {
+        String::new()
+    } else {
+        format!(" Could not be read: {}.", unread.join(", "))
+    };
+    if !usage.is_empty() || !manifest.is_empty() || !unread.is_empty() {
         report.check(
             "ios_backup_traces",
-            "completed",
+            if unread.is_empty() {
+                "completed"
+            } else {
+                "failed"
+            },
             &format!(
-                "{} programs that used the network checked for names imitating iOS programs; {} attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; {} attachments checked for documents disguised as images and Wallet passes holding WebP images. {signs} sign(s) of how spyware has worked.",
+                "{} programs that used the network checked for names imitating iOS programs; {} attachment folders of Messages checked for being emptied next to a crash of the messages service or the network use of an unknown program; {} attachments checked for documents disguised as images and Wallet passes holding WebP images. {signs} sign(s) of how spyware has worked.{gap}",
                 unattributed.len(),
                 emptied.len(),
                 attachments.len()

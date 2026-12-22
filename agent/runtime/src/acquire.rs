@@ -397,6 +397,8 @@ pub fn acquire(
                         guard.check().map(|_| ())
                     },
                 );
+                // Also when the scan was cancelled: the phone keeps no report
+                // of itself that this scan asked for.
                 let _ = session.run(
                     catalog,
                     &[
@@ -408,8 +410,8 @@ pub fn acquire(
                         remote,
                     ],
                     work,
-                    cancel,
-                    Duration::from_secs(30),
+                    &AtomicBool::new(false),
+                    Duration::from_secs(10),
                 );
                 match pulled {
                     Ok(output) => output,
@@ -977,16 +979,26 @@ fn behavior_inventory(
         }
         _ => inventory.permissions_status = "unsupported".into(),
     }
-    let mut answered = false;
+    // Some operations do not exist on every version of Android. Without the
+    // microphone, the camera or the location the check did not see them.
+    let mut answered = std::collections::HashSet::new();
     for op in behavior::WATCHED_OPS {
         if let Some(text) = shell(&BehaviorCommand::AppOps(op).text(), 60)
             .filter(|text| text.contains("Package ") || text.contains("AppOps"))
         {
-            answered = true;
+            answered.insert(*op);
             inventory.app_ops.extend(behavior::parse_app_ops(&text));
         }
     }
-    inventory.app_ops_status = if answered { "completed" } else { "unsupported" }.into();
+    inventory.app_ops_status = if ["RECORD_AUDIO", "CAMERA", "FINE_LOCATION"]
+        .iter()
+        .all(|op| answered.contains(op))
+    {
+        "completed"
+    } else {
+        "unsupported"
+    }
+    .into();
     match shell(&BehaviorCommand::Integrity.text(), 60) {
         Some(text) if text.contains("#selinux") => {
             let (props, rest) = text.split_once("#selinux").unwrap_or((&text, ""));

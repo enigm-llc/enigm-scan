@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { buildPdf, pdfText } from "./pdf";
+import { drawn } from "./pdf.fixture";
 import { dictionaries } from "../shared/i18n/i18n";
+import { integrity, iphoneChecks, sysdiagnose } from "./coverage.fixture";
 import type { ScanReport } from "./report";
 
 it("paginates long reports and preserves coverage, provenance and the final finding", async () => {
@@ -38,7 +40,7 @@ it("paginates long reports and preserves coverage, provenance and the final find
     })),
   };
   const pdf = await buildPdf(report, dictionaries.en, "SYNTHETIC ORIGIN");
-  const output = pdf.output();
+  const output = drawn(pdf);
   const font = pdf.getFont().metadata as unknown as {
     cmap: { unicode: { codeMap: Record<number, number> } };
   };
@@ -48,7 +50,7 @@ it("paginates long reports and preserves coverage, provenance and the final find
         .toString(16)
         .padStart(4, "0"),
     ).join("");
-  expect(output.startsWith("%PDF-")).toBe(true);
+  expect(pdf.output().startsWith("%PDF-")).toBe(true);
   expect(pdf.getNumberOfPages()).toBeGreaterThan(10);
   for (const text of [
     "SYNTHETIC ORIGIN",
@@ -71,54 +73,63 @@ it("preserves European, Greek and Cyrillic text and exposes unsupported or hidde
   );
 });
 
-it("names the verdict by the source of the detections and wraps long ones", async () => {
-  const detection = (rule: string) => ({
-    id: rule,
-    category: "stalkerware_app",
-    source: "https://example.invalid/source",
-    evidence: "com.example.app",
-    severity: "high" as const,
-    confidence: "medium" as const,
-    timestamp: null,
-    rule,
-    ruleVersion: "1",
-    limitations: [],
-    recommendation: "Review it",
-  });
-  const report = (rule: string): ScanReport => ({
-    schemaVersion: 1,
-    device: "android",
-    startedAt: "2026-12-10T10:00:00Z",
-    finishedAt: "2026-12-10T10:20:00Z",
-    artifactsAnalyzed: 10,
-    networkConnections: 0,
-    ruleBundleVersion: "synthetic",
-    cleanup: "completed",
-    engines: [],
-    limitations: [],
-    checks: [{ id: "m", name: "m", status: "completed", detail: "" }],
-    findings: [detection(rule)],
-  });
-  const text = async (rule: string, language: "en" | "fr") => {
-    const pdf = await buildPdf(
-      report(rule),
-      dictionaries[language],
-      "",
-      language,
-    );
-    const font = pdf.getFont().metadata as unknown as {
-      cmap: { unicode: { codeMap: Record<number, number> } };
-    };
-    const output = pdf.output();
-    return (value: string) =>
-      output.includes(
-        Array.from(value, (c) =>
-          font.cmap.unicode.codeMap[c.codePointAt(0)!]
-            .toString(16)
-            .padStart(4, "0"),
-        ).join(""),
-      );
+const detection = (rule: string) => ({
+  id: rule,
+  category: "stalkerware_app",
+  source: "https://example.invalid/source",
+  evidence: "com.example.app",
+  severity: "high" as const,
+  confidence: "medium" as const,
+  timestamp: null,
+  rule,
+  ruleVersion: "1",
+  limitations: [],
+  recommendation: "Review it",
+});
+const report = (
+  rule: string | undefined,
+  checks: ScanReport["checks"],
+): ScanReport => ({
+  schemaVersion: 1,
+  device: "android",
+  startedAt: "2026-12-10T10:00:00Z",
+  finishedAt: "2026-12-10T10:20:00Z",
+  artifactsAnalyzed: 10,
+  networkConnections: 0,
+  ruleBundleVersion: "synthetic",
+  cleanup: "completed",
+  engines: [],
+  limitations: [],
+  checks,
+  findings: rule ? [detection(rule)] : [],
+});
+/** Tells whether the PDF of a report draws a text. */
+const text = async (
+  rule: string | undefined,
+  language: "en" | "fr",
+  checks = iphoneChecks("completed"),
+) => {
+  const pdf = await buildPdf(
+    report(rule, checks),
+    dictionaries[language],
+    "",
+    language,
+  );
+  const font = pdf.getFont().metadata as unknown as {
+    cmap: { unicode: { codeMap: Record<number, number> } };
   };
+  const output = drawn(pdf);
+  return (value: string) =>
+    output.includes(
+      Array.from(value, (c) =>
+        font.cmap.unicode.codeMap[c.codePointAt(0)!]
+          .toString(16)
+          .padStart(4, "0"),
+      ).join(""),
+    );
+};
+
+it("names the verdict by the source of the detections and wraps long ones", async () => {
   const signed = "mvt.9a1b2c3d-0000-4000-a000-000000000000";
   expect((await text(signed, "en"))("We found traces of known spyware")).toBe(
     true,
@@ -133,4 +144,30 @@ it("names the verdict by the source of the detections and wraps long ones", asyn
   expect(
     french("Nous avons trouvé des traces d’un logiciel espion connu"),
   ).toBe(false);
+});
+
+it("says that nothing was found only with forensic results", async () => {
+  const PARTIAL = "Some checks couldn’t be run.";
+  const whole = await text(undefined, "en");
+  expect(whole("No known spyware")).toBe(true);
+  expect(whole(PARTIAL)).toBe(false);
+  for (const state of ["failed", "skipped", "empty"] as const) {
+    const without = await text(undefined, "en", iphoneChecks(state));
+    expect(without("No known spyware"), state).toBe(false);
+    expect(without("Not enough data to conclude"), state).toBe(true);
+    expect(without(PARTIAL), state).toBe(true);
+  }
+  for (const [gap, told] of [
+    [[integrity(true)], true],
+    [sysdiagnose("failed"), true],
+    [sysdiagnose("missing"), true],
+    [sysdiagnose("absent"), false],
+  ] as const) {
+    const cut = await text(undefined, "en", [
+      ...iphoneChecks("completed"),
+      ...gap,
+    ]);
+    expect(cut("No known spyware")).toBe(true);
+    expect(cut(PARTIAL)).toBe(told);
+  }
 });

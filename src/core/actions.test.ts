@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { actionsFor } from "./actions";
 import { buildPdf } from "./pdf";
+import { drawn } from "./pdf.fixture";
 import { dictionaries } from "../shared/i18n/i18n";
 import { actionCopy, actionsTitle } from "../shared/i18n/actions";
 import type { ScanReport } from "./report";
@@ -93,7 +94,7 @@ it("adds the steps to the PDF only when something was found", async () => {
     ).join("");
   };
   const clean = await buildPdf(report([]), dictionaries.es, "x", "es");
-  expect(clean.output()).not.toContain(encoded(clean, actionsTitle.es));
+  expect(drawn(clean)).not.toContain(encoded(clean, actionsTitle.es));
   const found = await buildPdf(
     report([
       finding("mvt.a1", "known_domain_indicator", "SMS: x.example — Pegasus"),
@@ -102,8 +103,8 @@ it("adds the steps to the PDF only when something was found", async () => {
     "x",
     "es",
   );
-  expect(found.output()).toContain(encoded(found, actionsTitle.es));
-  expect(found.output()).toContain(encoded(found, "accessnow.org/help"));
+  expect(drawn(found)).toContain(encoded(found, actionsTitle.es));
+  expect(drawn(found)).toContain(encoded(found, "accessnow.org/help"));
   // Every step exists in every language.
   for (const copy of Object.values(actionCopy))
     for (const text of Object.values(copy))

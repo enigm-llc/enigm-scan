@@ -192,7 +192,7 @@ const es: AgentCopy = {
   deviceTrustDenied: "Se rechazó «Confiar» en el iPhone.",
   devicePasscodeTimeout:
     "El iPhone no recibió el código a tiempo: pulsa «Reintentar» y escríbelo cuando lo pida.",
-  androidAllow: "Acepta «Permitir depuración USB» en el teléfono.",
+  androidAllow: "Acepta «Permitir depuración USB» en el móvil.",
   androidAllowTimeout: "No se permitió la depuración USB en el móvil.",
   enginesMissing:
     "Faltan partes de Enigm Scan (quizá por un antivirus): descárgalo de nuevo en scan.enigm.io.",

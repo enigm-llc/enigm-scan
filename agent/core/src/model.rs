@@ -106,6 +106,12 @@ impl Report {
             rule_bundle_version:bundle_version.to_string(),cleanup:"not_started".into(),places:Default::default()}
     }
     pub fn check(&mut self, id: &str, status: &str, detail: &str) {
+        // The app refuses a whole report over a status it does not know. One
+        // that is not in the format is told as a check that did not work.
+        let status = match status {
+            "completed" | "skipped" | "unsupported" => status,
+            _ => "failed",
+        };
         self.checks.push(Check {
             id: id.into(),
             name: id.into(),
@@ -113,7 +119,102 @@ impl Report {
             detail: bounded(detail, 1800),
         });
     }
+    /// Findings with the same identifier say the same words about the same
+    /// thing (two copies of one attachment, two processes of one program):
+    /// they become one, which says how many times it was seen.
+    pub fn join_repeats(&mut self) {
+        let mut seen: std::collections::HashMap<String, usize> = Default::default();
+        for finding in &self.findings {
+            *seen.entry(finding.id.clone()).or_default() += 1;
+        }
+        self.findings.retain_mut(|finding| {
+            let Some(times) = seen.remove(&finding.id) else {
+                return false;
+            };
+            if times > 1 {
+                let more = format!("; seen {} more time(s)", times - 1);
+                finding.evidence = bounded(&finding.evidence, 1800 - more.len()) + &more;
+            }
+            true
+        });
+        // A check told twice counts once, by the time it went worst.
+        let rank = |status: &str| match status {
+            "completed" => 0,
+            "skipped" => 1,
+            "unsupported" => 2,
+            _ => 3,
+        };
+        let mut checks: Vec<Check> = Vec::new();
+        for check in self.checks.drain(..) {
+            match checks.iter_mut().find(|c| c.id == check.id) {
+                Some(kept) if rank(&check.status) > rank(&kept.status) => *kept = check,
+                Some(_) => {}
+                None => checks.push(check),
+            }
+        }
+        self.checks = checks;
+    }
     pub fn finish(&mut self) {
+        self.join_repeats();
         self.finished_at = timestamp();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn every_check_has_a_status_of_the_format() {
+        let mut report = Report::new("android", 1);
+        for status in [
+            "completed",
+            "skipped",
+            "unsupported",
+            "failed",
+            "partial",
+            "",
+        ] {
+            report.check("x", status, "x");
+        }
+        let written: Vec<&str> = report.checks.iter().map(|c| c.status.as_str()).collect();
+        assert_eq!(
+            written,
+            [
+                "completed",
+                "skipped",
+                "unsupported",
+                "failed",
+                "failed",
+                "failed"
+            ]
+        );
+    }
+    #[test]
+    fn the_same_finding_twice_is_one() {
+        let mut report = Report::new("ios", 1);
+        for id in ["a", "b", "a", "a"] {
+            report
+                .findings
+                .push(test_finding(id, "r", "pass.pkpass", None));
+        }
+        for status in ["completed", "skipped", "failed", "completed"] {
+            report.check("twice", status, "");
+        }
+        report.finish();
+        report.finish();
+        assert_eq!(report.checks.len(), 1);
+        assert_eq!(report.checks[0].status, "failed");
+        let seen: Vec<(&str, &str)> = report
+            .findings
+            .iter()
+            .map(|f| (f.id.as_str(), f.evidence.as_str()))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                ("a", "pass.pkpass; seen 2 more time(s)"),
+                ("b", "pass.pkpass")
+            ]
+        );
     }
 }

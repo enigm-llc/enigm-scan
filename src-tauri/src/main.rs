@@ -890,7 +890,7 @@ fn start_scan(
                 &if acquired {
                     format!("{} acquired files checked in place inside the private temporary workspace; {} links or special entries removed before parsing. No additional copy was made.", copied.files, copied.skipped)
                 } else {
-                    format!("{} authorized files copied to a private parser workspace; {} entries omitted{}. Original files were not passed to external parsers. Streaming copy checks available disk space and preserves a free-space reserve; safety limits: 1000000 entries, depth 40, 2 hours.", copied.files, copied.skipped, if copied.truncated { "; copy stopped at a safety limit" } else { "" })
+                    format!("{} authorized files copied to a private parser workspace; {} entries omitted{}. Original files were not passed to external parsers. Streaming copy checks available disk space and preserves a free-space reserve; safety limits: 10000000 entries, depth 40, 24 hours.", copied.files, copied.skipped, if copied.truncated { "; copy stopped at a safety limit" } else { "" })
                 });
             if copied.truncated {
                 report.limitations.push("The evidence copy stopped at a safety limit. Only the copied subset was analyzed; remaining files were not examined.".into());
@@ -933,12 +933,11 @@ fn start_scan(
                 );
                 publish(report.checks.len());
             }
-            // An Android bugreport is one zip holding the phone's dumps: count
-            // the files inside it as the files reviewed.
-            if request.device == "android" {
-                if let Some(entries) = enigm_scan_core::evidence::zip_entries(&parser_target) {
-                    report.artifacts_analyzed = report.artifacts_analyzed.max(entries);
-                }
+            // An Android bugreport is one zip holding the phone's dumps: the
+            // files inside it are the files reviewed.
+            if request.device == "android" && parser_target.is_file() {
+                enigm_scan_core::bugreport::analyze(&parser_target, &rules, &mut report, &cancel);
+                publish(report.checks.len());
             }
             // MVT writes how many of its modules it has run; read while it
             // works, so the app can say how long the analysis has left.
@@ -1081,11 +1080,11 @@ fn start_scan(
                 match result {
                     Ok(candidate) => report = candidate,
                     Err(e) if e == "cancelled" => return Err(e),
-                    // Nothing to or from the phone was captured: nothing to
-                    // compare, which is not a failure of the analysis.
+                    // The network was observed and nothing of the phone was
+                    // seen: the check that was asked for has no result.
                     Err(e) if e == "pcap_device_not_observed" => report.check(
                         "network_pcap",
-                        "skipped",
+                        "failed",
                         "No traffic to or from the phone was captured, so there was nothing to compare with known spyware servers.",
                     ),
                     Err(e) => report.check("network_pcap", "failed", &e),
@@ -1115,6 +1114,8 @@ fn start_scan(
             }
             .into();
             report.limitations.push("Cleanup refers only to the temporary workspace. User-selected source evidence and downloaded reports are retained; deletion is not guaranteed secure erasure.".into());
+            // One finding for each thing seen, before any refers to another.
+            report.join_repeats();
             // Correlation pairs forensic events with captured traffic: only
             // meaningful when the phone's network was observed.
             if report.checks.iter().any(|c| c.id == "network_observation") {
@@ -1252,9 +1253,8 @@ async fn save_export(
         Pick::Save(export_name(name.as_deref(), &format), format.clone()),
     )
     .await;
-    if let Some(mut path) = picked {
-        path.set_extension(format);
-        tauri::async_runtime::spawn_blocking(move || std::fs::write(path, bytes))
+    if let Some(picked) = picked {
+        tauri::async_runtime::spawn_blocking(move || write_export(&picked, &format, &bytes))
             .await
             .map_err(|_| "export_failed")?
             .map_err(|_| "export_failed")?;
@@ -1262,6 +1262,46 @@ async fn save_export(
     } else {
         Ok(false)
     }
+}
+/// Saves a report under the chosen name. The dialog asked about replacing the
+/// file of that exact name. A name completed here with the extension was never
+/// shown, so its file is only ever created: one that exists, or appears
+/// meanwhile, is left as it is and the next name is tried.
+fn write_export(picked: &Path, format: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    if picked
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case(format))
+    {
+        std::fs::write(picked, bytes)?;
+        return Ok(picked.to_path_buf());
+    }
+    let named = |suffix: &str| {
+        let mut name = picked.file_name().unwrap_or_default().to_os_string();
+        name.push(format!("{suffix}.{format}"));
+        picked.with_file_name(name)
+    };
+    for path in std::iter::once(named("")).chain((2..1000).map(|n| named(&format!("-{n}")))) {
+        match create_file(&path, bytes) {
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error),
+            Ok(()) => return Ok(path),
+        }
+    }
+    Err(std::io::ErrorKind::AlreadyExists.into())
+}
+/// Writes a file that did not exist, or nothing.
+fn create_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    let written = std::io::Write::write_all(&mut file, bytes);
+    drop(file);
+    if written.is_err() {
+        // Half a report, in a file made here: the disk was full.
+        let _ = std::fs::remove_file(path);
+    }
+    written
 }
 /// The proposed file name: the page's dated name when it has the expected
 /// shape (enigm-scan-report-YYYYMMDDHHMM.pdf), the plain one otherwise.
@@ -1340,12 +1380,19 @@ fn close_application(window: WebviewWindow, state: State<'_, Agent>) -> Result<(
     // From the closing screen: a running scan stops and deletes its copy of
     // the phone before the app quits; everything else is cleared on the exit
     // event. The wait runs off the main thread, so the window stays drawn.
+    // Deleting the copy of a very full phone takes minutes: the app then
+    // goes out of sight and ends when nothing of the phone is left.
     QUITTING.store(true, Ordering::SeqCst);
     state.cancel.store(true, Ordering::SeqCst);
     let running = state.running.clone();
     let app = window.app_handle().clone();
     std::thread::spawn(move || {
-        wait_for_scan(&running, SCAN_STOP_LIMIT);
+        if !wait_for_scan(&running, SCAN_STOP_LIMIT) {
+            for (_, window) in app.webview_windows() {
+                let _ = window.hide();
+            }
+            wait_for_scan(&running, DELETION_LIMIT);
+        }
         app.exit(0);
     });
     Ok(())
@@ -1391,6 +1438,9 @@ fn fit_to_screen(window: &WebviewWindow) {
 /// folder. Engines are stopped with their whole process tree on cancel, so
 /// this is normally a moment; past it, the next start deletes what is left.
 const SCAN_STOP_LIMIT: std::time::Duration = std::time::Duration::from_secs(30);
+/// How long the closed app may take to delete the copy of a very full phone
+/// (millions of files) before it ends anyway.
+const DELETION_LIMIT: std::time::Duration = std::time::Duration::from_secs(45 * 60);
 /// Waits until a cancelled scan has stopped (its thread deletes the temporary
 /// folder on the way out), at most `limit`. Returns whether it stopped.
 fn wait_for_scan(running: &AtomicBool, limit: std::time::Duration) -> bool {
@@ -1770,9 +1820,79 @@ fn main() {
 }
 #[cfg(test)]
 mod tests {
-    /// A start after a killed run removes that run's folders, in the
-    /// temporary folder and in the alternative ADB folder, and leaves alone
-    /// the folders a running copy of the app still holds.
+    /// The names of the files in `dir`, with what each holds.
+    fn saved_files(dir: &std::path::Path) -> std::collections::BTreeMap<String, String> {
+        std::fs::read_dir(dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .map(|path| {
+                (
+                    path.file_name().unwrap().to_string_lossy().into_owned(),
+                    std::fs::read_to_string(path).unwrap(),
+                )
+            })
+            .collect()
+    }
+    #[test]
+    fn a_saved_report_keeps_its_name_and_replaces_no_other_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let save = |name: &str, text: &str| {
+            super::write_export(&dir.path().join(name), "pdf", text.as_bytes())
+                .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+        };
+        assert_eq!(save("report.pdf", "a").unwrap(), "report.pdf");
+        assert_eq!(save("report.PDF", "a").unwrap(), "report.PDF");
+        assert_eq!(save("Dr. Smith", "a").unwrap(), "Dr. Smith.pdf");
+        // Chosen and confirmed in the dialog.
+        assert_eq!(save("report.pdf", "b").unwrap(), "report.pdf");
+        // Completed here: nobody was asked.
+        assert_eq!(save("report", "c").unwrap(), "report-2.pdf");
+        let files = saved_files(dir.path());
+        assert_eq!(files["report.pdf"], "b");
+        assert_eq!(files["report-2.pdf"], "c");
+    }
+    #[test]
+    fn a_report_without_a_free_name_is_not_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("report.pdf"), "earlier").unwrap();
+        for n in 2..1000 {
+            std::fs::write(dir.path().join(format!("report-{n}.pdf")), "earlier").unwrap();
+        }
+        let error = super::write_export(&dir.path().join("report"), "pdf", b"new").unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        let files = saved_files(dir.path());
+        assert_eq!(files.len(), 999);
+        assert!(files.values().all(|text| text == "earlier"));
+    }
+    #[test]
+    fn reports_saved_at_once_never_share_a_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let picked = dir.path().join("report");
+        let start = std::sync::Barrier::new(16);
+        std::thread::scope(|scope| {
+            for n in 0..16 {
+                let (picked, start) = (&picked, &start);
+                scope.spawn(move || {
+                    start.wait();
+                    super::write_export(picked, "pdf", format!("report {n}").as_bytes()).unwrap();
+                });
+            }
+        });
+        let texts: std::collections::BTreeSet<String> =
+            saved_files(dir.path()).into_values().collect();
+        assert_eq!(texts.len(), 16);
+    }
+    #[cfg(unix)]
+    #[test]
+    fn a_link_with_the_completed_name_is_not_followed() {
+        let dir = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let target = elsewhere.path().join("target");
+        std::os::unix::fs::symlink(&target, dir.path().join("report.pdf")).unwrap();
+        let saved = super::write_export(&dir.path().join("report"), "pdf", b"new").unwrap();
+        assert!(saved.ends_with("report-2.pdf"));
+        assert!(!target.exists());
+    }
     #[test]
     fn the_next_start_removes_interrupted_sessions_and_keeps_active_ones() {
         use enigm_scan_runtime::session::{hold, private_dir};

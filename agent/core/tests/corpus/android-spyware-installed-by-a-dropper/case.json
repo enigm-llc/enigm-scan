@@ -1,0 +1,13 @@
+{
+  "device": "android",
+  "about": "No indicator: a video player from an APK file installs a hidden app with accessibility and access to the microphone, camera and location, which names the player as its installer.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_spyware_profile | com.player.update"
+  ],
+  "allow": [
+    "enigm.heuristic.sideloaded"
+  ]
+}

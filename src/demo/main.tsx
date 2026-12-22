@@ -128,12 +128,17 @@ const report = {
     ],
     ["mvt_alert_import", "completed", "16 alert output files parsed."],
     [
-      "mvt_tombstones",
+      "mvt_Tombstones",
       "skipped",
       "Extraction: skipped; indicator matching: skipped.",
     ],
+    [
+      "mvt_artifact_analysis",
+      "completed",
+      "MVT modules that read data of this phone and compared it with known indicators: 16; with nothing to read or compare: 9; failed: 0.",
+    ],
   ]
-    .filter(([id]) => onAndroid || !/android|tombstones/.test(id))
+    .filter(([id]) => onAndroid || !/android|Tombstones/.test(id))
     .map(([id, status, detail]) => ({ id, name: id, status, detail })),
   findings: sample.map(([severity, category, evidence, rule, source], i) => {
     const review = rule.includes("heuristic");

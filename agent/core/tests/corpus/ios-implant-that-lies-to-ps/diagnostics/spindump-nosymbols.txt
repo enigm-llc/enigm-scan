@@ -1,0 +1,8 @@
+Date/Time:        2026-11-18 12:06:40.167 +0100
+OS Version:       iPhone OS 27.0 (Build 24A437)
+
+Process:          launchd [1]
+Path:             /sbin/launchd
+
+Process:          helper [990]
+Path:             /private/var/db/com.apple.xpc.roleaccountd.staging/helper

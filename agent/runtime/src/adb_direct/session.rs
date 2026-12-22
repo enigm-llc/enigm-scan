@@ -94,6 +94,14 @@ pub fn phone_id(interface: &Interface) -> String {
     format!("usb-{hex}")
 }
 
+/// A session let go while a phone still waits for approval ends that wait:
+/// otherwise its interface stayed held, and a new search found no phone.
+impl<U: Usb> Drop for Direct<U> {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
 impl<U: Usb> Direct<U> {
     pub fn new(usb: U) -> Self {
         Self {
@@ -584,6 +592,30 @@ mod tests {
         assert!(settle(&direct).ends_with(" unauthorized\n"));
         settle(&direct);
         assert_eq!(usb.opened.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_session_let_go_while_a_phone_waits_for_approval_frees_it() {
+        let usb = Arc::new(FakeUsb::new(&[("A", "L1")]));
+        let mut waiting = Fake::default();
+        waiting.push(AUTH, AUTH_TOKEN, 0, &[7u8; 20]);
+        usb.script
+            .lock()
+            .unwrap()
+            .insert("\\\\?\\A".into(), waiting);
+        let direct = Direct::new(usb.clone());
+        direct
+            .run(
+                &["devices".into()],
+                &std::env::temp_dir(),
+                &AtomicBool::new(false),
+                Duration::from_secs(5),
+                None,
+            )
+            .unwrap();
+        drop(direct);
+        // Nothing of the session, nor the thread that asked, holds it.
+        assert_eq!(Arc::strong_count(&usb), 1);
     }
 
     #[test]

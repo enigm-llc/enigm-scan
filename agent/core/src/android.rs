@@ -60,6 +60,12 @@ impl Package {
             .is_some_and(|i| STORES.contains(&i))
             && self.initiator.as_deref() == Some("com.android.shell")
     }
+    /// Installed from a computer over USB, whatever installer its records
+    /// name: `adb install -i <any app>` chooses that name.
+    pub fn over_usb(&self) -> bool {
+        self.installer.as_deref() == Some("com.android.shell")
+            || self.initiator.as_deref() == Some("com.android.shell")
+    }
     /// Installed from a known app store, and not merely claiming it.
     pub fn from_store(&self) -> bool {
         self.installer
@@ -319,7 +325,7 @@ fn sideloaded(package: &Package) -> bool {
             .installer
             .as_deref()
             .is_none_or(|i| SIDELOAD_INSTALLERS.contains(&i))
-            || package.store_claimed_over_usb())
+            || package.over_usb())
 }
 /// Paths that are safe to pass to `sha256sum` inside single quotes.
 pub fn hashable(path: &str) -> bool {
@@ -719,11 +725,26 @@ fn certificates_check(inventory: &Inventory, report: &mut Report) {
         .iter()
         .filter(|p| !p.cert_sha256.is_empty())
         .count();
+    let wanted = inventory
+        .packages
+        .iter()
+        .filter(|p| needs_certificate(p))
+        .count();
+    let (status, gap) = if inventory.certificates_status == "partial" {
+        // Some were too large to copy, or gone.
+        let lost = wanted.saturating_sub(read).max(1);
+        (
+            "skipped",
+            format!(" {lost} more could not be copied or read."),
+        )
+    } else {
+        (inventory.certificates_status.as_str(), String::new())
+    };
     report.check(
         "android_app_certificates",
-        &inventory.certificates_status,
+        status,
         &format!(
-            "Signing certificates of {read} apps from outside the stores read from their APK and compared with known spyware and stalkerware certificates and with the certificates developers publish. Store and pre-installed apps were not read."
+            "Signing certificates of {read} apps from outside the stores read from their APK and compared with known spyware and stalkerware certificates and with the certificates developers publish. Store and pre-installed apps were not read.{gap}"
         ),
     );
 }
@@ -800,6 +821,27 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
             inventory.packages.len(), third_party.len(), hashed
         ),
     );
+    let hashable = inventory
+        .packages
+        .iter()
+        .take(MAX_PACKAGES)
+        .filter(|p| hashable(&p.path))
+        .count();
+    if hashed < hashable && !inventory.hashes_status.is_empty() {
+        report.check(
+            "android_app_hashes",
+            // A few apps the phone does not let read are ordinary.
+            if (hashable - hashed) * 10 > hashable {
+                "failed"
+            } else {
+                "skipped"
+            },
+            &format!(
+                "{} of {hashable} APK files could not be read, so they were not compared with known malware and stalkerware hashes.",
+                hashable - hashed
+            ),
+        );
+    }
     certificates_check(inventory, report);
     report.check(
         "android_network_snapshot",
@@ -937,6 +979,35 @@ mod tests {
         assert!(check
             .detail
             .starts_with("No app was installed from outside"));
+    }
+    #[test]
+    fn a_certificate_that_could_not_be_read_is_told() {
+        let (b, key) = crate::rules::tests::fixture(1000);
+        let rules = VerifiedRules::verify(&b, &key, 1000, 1).unwrap();
+        let app = |id: &str, read: bool| Package {
+            id: id.into(),
+            path: format!("/data/app/{id}/base.apk"),
+            cert_sha256: if read { vec!["ab".repeat(32)] } else { vec![] },
+            ..Default::default()
+        };
+        let inventory = Inventory {
+            packages_status: "completed".into(),
+            packages: vec![app("com.a", true), app("com.b", false), app("com.c", true)],
+            certificates_status: "partial".into(),
+            ..Default::default()
+        };
+        let mut report = Report::new("android", 1);
+        analyze(&inventory, &rules, &mut report);
+        let check = report
+            .checks
+            .iter()
+            .find(|c| c.id == "android_app_certificates")
+            .unwrap();
+        assert_eq!(check.status, "skipped");
+        assert!(check.detail.starts_with("Signing certificates of 2 apps"));
+        assert!(check
+            .detail
+            .ends_with(" 1 more could not be copied or read."));
     }
     #[test]
     fn a_proxy_on_dynamic_dns_is_high_and_a_self_hosted_private_dns_is_not_flagged() {

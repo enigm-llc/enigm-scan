@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "Ordinary: a messenger from its maker's website installed only in the work profile. Its icon shows there, not in the main user's launcher, so it does not hide.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [],
+  "allow": [
+    "enigm.heuristic.android_surveillance_capabilities | com.example.messenger"
+  ]
+}

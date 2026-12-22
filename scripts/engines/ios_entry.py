@@ -377,8 +377,13 @@ def publish(work):
     for key in ("kept", "discarded", "receivedBytes", "storedBytes"):
         status[key] = SESSION[key]
     temporary = work / "acquisition-status.tmp"
-    temporary.write_text(json.dumps(status))
-    temporary.replace(work / "acquisition-status.json")
+    try:
+        temporary.write_text(json.dumps(status))
+        temporary.replace(work / "acquisition-status.json")
+    except PermissionError:
+        # Windows refuses to replace a file while the app has it open. The
+        # next update, a second later, writes it again.
+        pass
 
 
 def phase(work, value):
@@ -1027,15 +1032,44 @@ def is_sysdiagnose(name):
     return name.startswith("sysdiagnose_") and name.endswith(".tar.gz")
 
 
+async def missing_folder(afc, path):
+    """Whether a folder is not on the phone: one of the folders above it was
+    read and does not hold it."""
+    above = "/"
+    for part in path.split("/"):
+        if part not in await afc.listdir(above):
+            return True
+        above = f"{above.rstrip('/')}/{part}"
+    return False
+
+
+async def sysdiagnose_names(afc):
+    """What the phone's folder of sysdiagnoses holds. It appears with the
+    first one, so a missing folder is an empty one. Any other error says
+    nothing about what is there, and is raised."""
+    from pymobiledevice3.exceptions import AfcException, AfcFileNotFoundError
+    try:
+        names = set(await afc.listdir(SYSDIAGNOSE_DIR))
+    except AfcFileNotFoundError:
+        names = set()
+    except AfcException:
+        # iOS answers with a reading error for some paths that do not exist:
+        # the folders above tell which it was.
+        if not await missing_folder(afc, SYSDIAGNOSE_DIR):
+            raise
+        names = set()
+    if SESSION.get("earlier") is None:
+        # The archives that cannot be the one this scan asks for.
+        SESSION["earlier"] = {name for name in names if is_sysdiagnose(name)}
+    return names
+
+
 async def newest_sysdiagnose(afc, deadline):
     """The newest finished sysdiagnose archive, waiting for one the owner is
     generating (an `IN_PROGRESS_` entry) until `deadline`."""
     loop = asyncio.get_running_loop()
     while True:
-        try:
-            names = await afc.listdir(SYSDIAGNOSE_DIR)
-        except Exception:
-            return None, False
+        names = await sysdiagnose_names(afc)
         generating = any(name.startswith("IN_PROGRESS_") for name in names)
         if generating and SESSION.get("work") is not None:
             # The copy is done; the web keeps showing that the phone is
@@ -1060,27 +1094,28 @@ async def watch_sysdiagnose(afc):
     phone ("generating") and when it is finished ("ready"), so the web can
     confirm the buttons were pressed correctly. One still being prepared when
     the copy starts counts as started; finished archives count only when they
-    appear after that. A failure just stops the watch."""
-    try:
-        baseline = set(await afc.listdir(SYSDIAGNOSE_DIR))
-    except Exception:
-        baseline = set()  # the folder appears with the first sysdiagnose
-    # The owner is asked to start it before the scan, so it is usually being
-    # prepared already when the copy starts: say so at once. Its finished
-    # archive is still new to the baseline and confirms it below.
-    if any(name.startswith("IN_PROGRESS_") for name in baseline):
-        SESSION["sysdiagnose"] = "generating"
+    appear after the first look at the folder. A look that fails is repeated."""
+    baseline = None
     while True:
-        await asyncio.sleep(WATCH_SECONDS)
         try:
-            new = set(await afc.listdir(SYSDIAGNOSE_DIR)) - baseline
+            names = await sysdiagnose_names(afc)
         except Exception:
+            await asyncio.sleep(WATCH_SECONDS)
             continue
+        if baseline is None:
+            # The app asks for it before the scan, so it is usually
+            # being prepared already when the copy starts: say so at once. Its
+            # finished archive is still new and confirms it below.
+            new = {name for name in names if name.startswith("IN_PROGRESS_")}
+            baseline = names
+        else:
+            new = names - baseline
         if any(is_sysdiagnose(name) for name in new):
             SESSION["sysdiagnose"] = "ready"
             return
         if any(name.startswith("IN_PROGRESS_") for name in new):
             SESSION["sysdiagnose"] = "generating"
+        await asyncio.sleep(WATCH_SECONDS)
 
 
 async def start_sysdiagnose_watch(client):
@@ -1146,29 +1181,31 @@ async def wait_for_deep_check(client, work, limit=DEEP_WAIT_SECONDS, until=None)
     Trust and before the passcode prompt, which the side button would close.
     Ends when the phone confirms it, when the owner continues without it, or
     after `limit` (None: no limit, while the owner prepares it in advance),
-    or once `until()` is true; it never fails the scan."""
+    or once `until()` is true; it never fails the scan. One that was asked for
+    and never seen is a gap of the scan, unless the person gave it up."""
     phase(work, "deep_wait")
     loop = asyncio.get_running_loop()
     deadline = None if limit is None else loop.time() + limit
     manager = None
+    def given_up():
+        return (work / DEEP_SKIP).exists() or (until is not None and until())
     def stop():
-        return ((deadline is not None and loop.time() >= deadline) or (work / DEEP_SKIP).exists()
-                or (until is not None and until()))
+        return (deadline is not None and loop.time() >= deadline) or given_up()
     try:
         manager = await connect_unlocked(client, work, stop)
         if manager is None:
             return False
-        try:
-            baseline = set(await manager.afc.listdir(SYSDIAGNOSE_DIR))
-        except Exception:
-            baseline = set()  # the folder appears with the first sysdiagnose
+        baseline = None
         # The phone's folder and the app's choice file have no event to wait on.
-        while ((deadline is None or loop.time() < deadline) and not (work / DEEP_SKIP).exists()  # NOSONAR
-               and not (until is not None and until())):
+        while not stop():  # NOSONAR
             try:
-                names = set(await manager.afc.listdir(SYSDIAGNOSE_DIR))
+                names = await sysdiagnose_names(manager.afc)
             except Exception:
-                names = set()
+                # Nothing is known of the folder: it is asked again.
+                await asyncio.sleep(DEEP_POLL_SECONDS)
+                continue
+            # The first look says which archives were there before.
+            baseline = names if baseline is None else baseline
             # One being prepared counts even if it was started before Start.
             if any(name.startswith("IN_PROGRESS_") for name in names):
                 SESSION["sysdiagnose"] = "generating"
@@ -1183,6 +1220,7 @@ async def wait_for_deep_check(client, work, limit=DEEP_WAIT_SECONDS, until=None)
     except Exception:
         return False
     finally:
+        SESSION["deep_missed"] = not SESSION.get("sysdiagnose") and not given_up()
         if manager is not None:
             try:
                 await asyncio.wait_for(manager.aclose(), 5)
@@ -1221,6 +1259,14 @@ async def wait_for_start(client, work):
     return start_choice(work) == "network"
 
 
+def sysdiagnose_outcome(generating, missing, otherwise):
+    """What to say of the sysdiagnose, by whether the one of this scan is
+    still being made, or was expected and is not there."""
+    if generating:
+        return "timeout"
+    return "missing" if missing else otherwise
+
+
 async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECONDS):
     """Crash reports and the shutdown log of the newest sysdiagnose, read over
     the authorized USB connection after the backup. Best effort: a refusal or
@@ -1239,6 +1285,7 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
             await asyncio.wait_for(manager.flush(), 20)
         except Exception:
             pass
+        from pymobiledevice3.exceptions import AfcException
         counts = {"files": 0, "total": 0, "skipped": 0}
         async def pull_crash_reports():
             crash_root = root / "crash"
@@ -1252,13 +1299,20 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
                         or counts["total"] >= CRASH_LIMITS["total_bytes"]:
                     counts["skipped"] += 1
                     continue
-                info = await manager.afc.stat(path)
-                if info.get("st_ifmt") != "S_IFREG" or info["st_size"] > CRASH_LIMITS["file_bytes"]:
+                target = crash_root / relative
+                try:
+                    info = await manager.afc.stat(path)
+                    if info.get("st_ifmt") != "S_IFREG" or info["st_size"] > CRASH_LIMITS["file_bytes"]:
+                        counts["skipped"] += 1
+                        continue
+                    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    counts["total"] += await read_file(manager.afc, path, target, CRASH_LIMITS["file_bytes"])
+                except AfcException:
+                    # The phone moves and deletes reports while they are
+                    # read: one it no longer has does not lose the others.
+                    target.unlink(missing_ok=True)
                     counts["skipped"] += 1
                     continue
-                target = crash_root / relative
-                target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                counts["total"] += await read_file(manager.afc, path, target, CRASH_LIMITS["file_bytes"])
                 counts["files"] += 1
         try:
             await asyncio.wait_for(pull_crash_reports(), CRASH_STEP_SECONDS)
@@ -1272,8 +1326,10 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
             loop = asyncio.get_running_loop()
             newest, generating = await asyncio.wait_for(
                 newest_sysdiagnose(manager.afc, loop.time() + wait_seconds), wait_seconds + 60)
+            # The phone was seen making one for this scan, or was asked to.
+            expected = SESSION.get("sysdiagnose") or SESSION.get("deep_missed")
             if newest is None:
-                status["sysdiagnose"] = {"status": "timeout" if generating else "absent"}
+                status["sysdiagnose"] = {"status": sysdiagnose_outcome(generating, expected, "absent")}
             else:
                 modified, name, size = newest
                 seconds = modified.timestamp() if hasattr(modified, "timestamp") else float(modified)
@@ -1292,7 +1348,12 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
                         # The rest of the archive is never kept; the system
                         # log is deleted as soon as it has been analysed.
                         archive.unlink(missing_ok=True)
-                    status["sysdiagnose"] = {"status": "completed" if found else "no_shutdown_log", **entry}
+                    made = "completed" if found else "no_shutdown_log"
+                    # An earlier one, read while the phone still prepares the
+                    # one asked for, or when it never came, does not stand in
+                    # for it.
+                    missing = expected and name in (SESSION.get("earlier") or ())
+                    status["sysdiagnose"] = {"status": sysdiagnose_outcome(generating, missing, made), **entry}
                     status["unifiedLog"] = unified
         except Exception as error:
             status["sysdiagnose"] = {"status": "timeout" if isinstance(error, TimeoutError) else "failed",
@@ -1410,7 +1471,7 @@ async def acquire(serial, work, password_supplied, capture=False, deep=False, ho
         await asyncio.sleep(0)
     SESSION.update(work=work, cancelled_on_device=False, phase="acquiring", percent=None,
                    kept=0, discarded=0, receivedBytes=0, storedBytes=0, sysdiagnose=None,
-                   step=None)
+                   earlier=None, deep_missed=False, step=None)
     try:
         if temporary_pair:
             client.save_pair_record = memory_only
@@ -1449,6 +1510,8 @@ async def acquire(serial, work, password_supplied, capture=False, deep=False, ho
                     raise ValueError("device_passcode_timeout") from error
                 attempt += 1
                 remove_tree(output)
+                for left in ("device-network.pcap", "network-status.json"):
+                    (work / left).unlink(missing_ok=True)
                 SESSION.update(percent=None, kept=0, discarded=0, receivedBytes=0, storedBytes=0,
                                before_prompt=None, step=None)
                 phase(work, "passcode_retry")
@@ -1509,26 +1572,48 @@ async def watch_parent(pid):
         await asyncio.sleep(PARENT_POLL_SECONDS)
 
 
+# Written by the runtime when the scan is cancelled: the adapter then ends by
+# itself, which revokes the pairing it made with the phone.
+STOP = "stop-copy"
+STOP_POLL_SECONDS = 0.25
+
+
+async def watch_stop(work):
+    """Return when the app asks the adapter to stop."""
+    while True:
+        if (work / STOP).exists():
+            return
+        await asyncio.sleep(STOP_POLL_SECONDS)
+
+
 async def unless_parent_exits(operation, work):
-    """Run the acquisition, but stop it and remove everything it wrote if the
-    app exits first (closed, crashed or killed). Nobody else would clean
-    this workspace, and the copy must not continue unattended."""
+    """Run the acquisition, but stop it when the app asks, or, if the app
+    exits first (closed, crashed or killed), stop it and remove everything it
+    wrote. Nobody else would clean this workspace, and the copy must not
+    continue unattended."""
     pid = parent_pid()
     task = asyncio.create_task(operation)
-    if pid is None:
-        return await task
-    watcher = asyncio.create_task(watch_parent(pid))
+    stop = asyncio.create_task(watch_stop(work))
+    parent = asyncio.create_task(watch_parent(pid)) if pid is not None else None
+    watchers = [watcher for watcher in (stop, parent) if watcher is not None]
     try:
-        done, _ = await asyncio.wait([task, watcher], return_when=asyncio.FIRST_COMPLETED)
+        done, _ = await asyncio.wait([task, *watchers], return_when=asyncio.FIRST_COMPLETED)
         if task in done:
             return task.result()
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
+        if stop in done:
+            raise RuntimeError("stopped")
         shutil.rmtree(work, ignore_errors=True)
         raise RuntimeError("parent_exited")
     finally:
-        watcher.cancel()
-        await asyncio.gather(watcher, return_exceptions=True)
+        if not task.done():
+            # The time limit of the whole copy: it ends and cleans up too.
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        for watcher in watchers:
+            watcher.cancel()
+        await asyncio.gather(*watchers, return_exceptions=True)
 
 
 def extraction_worker(work):
@@ -1581,7 +1666,7 @@ async def main(args):
 KNOWN_FAILURES = {"backup_password_required", "insufficient_disk_space", "device_not_authorized", "invalid_operation",
                   "ios_transport_unavailable", "ios_discovery_timeout", "device_locked", "device_disconnected",
                   "device_not_trusted", "device_cancelled", "device_trust_denied", "device_passcode_timeout", "acquisition_incomplete", "invalid_device",
-                  "parent_exited", "deep_check_failed"}
+                  "parent_exited", "stopped", "deep_check_failed"}
 EXIT_CODES = {"backup_password_required": 78, "insufficient_disk_space": 79, "ios_discovery_timeout": 80, "device_locked": 81,
               "device_disconnected": 82, "device_not_trusted": 83, "device_cancelled": 84,
               "device_trust_denied": 85, "device_passcode_timeout": 86, "deep_check_failed": 87}

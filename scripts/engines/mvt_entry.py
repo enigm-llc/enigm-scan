@@ -16,8 +16,13 @@ def write_progress(done, total):
     if os.environ.get("ENIGM_MVT_COVERAGE") != "1":
         return
     partial = Path(PROGRESS + ".partial")
-    partial.write_text(json.dumps({"done": done, "total": total}), encoding="utf-8")
-    os.replace(partial, PROGRESS)
+    try:
+        partial.write_text(json.dumps({"done": done, "total": total}), encoding="utf-8")
+        os.replace(partial, PROGRESS)
+    except PermissionError:
+        # Windows refuses to replace a file while the app has it open; the
+        # next module writes it again.
+        pass
 
 
 def observe_modules():
@@ -25,12 +30,21 @@ def observe_modules():
     from mvt.common import module as api
     original = api.run_module
     coverage = []
+    # Modules a command is about to run count as failed until they do: MVT
+    # leaves the rest unrun, without an error, when it cannot open the list of
+    # files of a copy.
+    planned = {}
     # A command may run sub-commands, each with its own modules: the total
     # grows with each list, and every module run counts once.
     counts = {"done": 0, "total": 0}
 
     def observed(module):
-        entry = {"module": type(module).__name__, "extraction": "skipped", "indicators": "skipped"}
+        entry = planned.pop(type(module), None)
+        if entry is None:
+            entry = {"module": type(module).__name__}
+            if len(coverage) < 250:
+                coverage.append(entry)
+        entry.update(extraction="skipped", indicators="skipped")
         saved = {}
         for method, key in [("run", "extraction"), ("check_indicators", "indicators")]:
             call = getattr(module, method)
@@ -51,8 +65,12 @@ def observe_modules():
                     entry[key] = "failed"
                     raise
                 else:
-                    # Ran without error but the phone had no data of this kind.
-                    entry[key] = "empty" if key == "extraction" and not module.results else "completed"
+                    if key == "extraction":
+                        # Ran without error but the phone had no data of this kind.
+                        entry[key] = "completed" if module.results else "empty"
+                    else:
+                        # Without indicators MVT returns at once: it compared nothing.
+                        entry[key] = "completed" if module.indicators else "failed"
                     return result
             setattr(module, method, tracked)
         try:
@@ -60,8 +78,6 @@ def observe_modules():
         finally:
             for method, call in saved.items():
                 setattr(module, method, call)
-            if len(coverage) < 250:
-                coverage.append(entry)
             counts["done"] += 1
             write_progress(counts["done"], max(counts["done"], counts["total"]))
 
@@ -74,6 +90,10 @@ def observe_modules():
     def counted(self, *args, **kwargs):
         modules = ordered(self, *args, **kwargs)
         if modules:
+            for module in modules:
+                if len(coverage) < 250:
+                    planned[module] = {"module": module.__name__, "extraction": "failed", "indicators": "skipped"}
+                    coverage.append(planned[module])
             counts["total"] += len(modules)
             write_progress(counts["done"], counts["total"])
         return modules

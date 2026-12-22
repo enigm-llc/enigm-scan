@@ -1,4 +1,6 @@
 import type { Language } from "./i18n";
+import { GAP_PATTERNS } from "./native-gaps";
+import { MVT_PATTERNS } from "./native-mvt";
 
 /**
  * Texts written by the behaviour, link, profile and iPhone diagnostics
@@ -34,9 +36,20 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
       "Esta comprobación lee el sysdiagnose, que crea el análisis profundo; este análisis no lo incluyó.",
       "This check reads the sysdiagnose, which the deep check creates; this scan did not include it.",
       "Cette vérification lit le sysdiagnose, que crée l’analyse approfondie ; cette analyse ne l’a pas inclus.",
-      "Diese Prüfung liest die Sysdiagnose, die die gründliche Analyse erstellt; diese Analyse hat sie nicht einbezogen.",
+      "Diese Prüfung liest die Sysdiagnose, die die Tiefenprüfung erstellt; diese Analyse hat sie nicht einbezogen.",
       "Questo controllo legge il sysdiagnose, creato dall’analisi approfondita; questa analisi non lo ha incluso.",
-      "Esta verificação lê o sysdiagnose, que a análise aprofundada cria; esta análise não o incluiu.",
+      "Esta verificação lê o sysdiagnose, que a análise profunda cria; esta análise não o incluiu.",
+    ),
+  ],
+  [
+    /^The sysdiagnose this check reads could not be read\.$/,
+    t(
+      "No se pudo leer el sysdiagnose que necesita esta comprobación.",
+      "The sysdiagnose this check reads could not be read.",
+      "Le sysdiagnose dont cette vérification a besoin n’a pas pu être lu.",
+      "Die Sysdiagnose, die diese Prüfung braucht, konnte nicht gelesen werden.",
+      "Non è stato possibile leggere il sysdiagnose di cui questo controllo ha bisogno.",
+      "Não foi possível ler o sysdiagnose de que esta verificação precisa.",
     ),
   ],
   [
@@ -2169,7 +2182,7 @@ export const FRAGMENTS: Array<[string, T]> = [
   [
     "runs in the background but has never been on screen in the phone's usage records",
     t(
-      "funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del teléfono",
+      "funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del móvil",
       "runs in the background but has never been on screen in the phone's usage records",
       "fonctionne en arrière-plan mais n’a jamais été à l’écran selon les statistiques d’utilisation du téléphone",
       "läuft im Hintergrund, war laut Nutzungsstatistik des Telefons aber nie auf dem Bildschirm",
@@ -3284,7 +3297,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /wakes the phone about (\d+) times a day but has never been on screen in the phone's usage records/g,
     t(
-      "despierta el móvil unas $1 veces al día pero nunca ha estado en pantalla según el registro de uso del teléfono",
+      "despierta el móvil unas $1 veces al día pero nunca ha estado en pantalla según el registro de uso del móvil",
       "wakes the phone about $1 times a day but has never been on screen in the phone’s usage records",
       "réveille le téléphone environ $1 fois par jour mais n’a jamais été à l’écran selon les statistiques d’utilisation du téléphone",
       "weckt das Telefon etwa $1-mal am Tag, war laut Nutzungsstatistik des Telefons aber nie auf dem Bildschirm",
@@ -3370,7 +3383,7 @@ export function plural(template: string, values: readonly unknown[]) {
 export function translateFragments(value: string, language: Language) {
   let out = value;
   // `$1`… in a pattern's template; `{1?one|many}` counts by the same group.
-  for (const [pattern, tr] of PATTERNS)
+  for (const [pattern, tr] of [...MVT_PATTERNS, ...GAP_PATTERNS, ...PATTERNS])
     out = out.replace(pattern, (...m) => {
       const groups = m.slice(0, -2) as string[];
       return plural(tr[language], groups).replace(
@@ -3854,12 +3867,23 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^The phone has no sysdiagnose/,
       t(
-        "El iPhone no tiene un sysdiagnose, que guarda el registro de apagado. Para incluirlo, haz el análisis profundo durante la copia.",
-        "The iPhone has no sysdiagnose, which holds the shutdown log. To include it, do the deep check during the copy.",
-        "L’iPhone n’a pas de sysdiagnose, qui contient le journal d’arrêt. Pour l’inclure, faites l’analyse approfondie pendant la copie.",
-        "Das iPhone hat keine Sysdiagnose, die das Ausschaltprotokoll enthält. Um sie einzubeziehen, führen Sie während der Kopie die Tiefenprüfung durch.",
-        "L’iPhone non ha un sysdiagnose, che contiene il registro di spegnimento. Per includerlo, esegui l’analisi approfondita durante la copia.",
-        "O iPhone não tem um sysdiagnose, que guarda o registo de encerramento. Para o incluir, faça a análise profunda durante a cópia.",
+        "El iPhone no tiene un sysdiagnose, que guarda el registro de apagado. Para incluirlo, elige el análisis profundo antes de empezar.",
+        "The iPhone has no sysdiagnose, which holds the shutdown log. To include it, choose the deep check before you start.",
+        "L’iPhone n’a pas de sysdiagnose, qui contient le journal d’arrêt. Pour l’inclure, choisissez l’analyse approfondie avant de commencer.",
+        "Das iPhone hat keine Sysdiagnose, die das Ausschaltprotokoll enthält. Um sie einzubeziehen, wählen Sie vor dem Start die Tiefenprüfung.",
+        "L’iPhone non ha un sysdiagnose, che contiene il registro di spegnimento. Per includerlo, scegli l’analisi approfondita prima di iniziare.",
+        "O iPhone não tem um sysdiagnose, que guarda o registo de encerramento. Para o incluir, escolha a análise profunda antes de começar.",
+      ),
+    ],
+    [
+      /^The sysdiagnose asked for in this scan was not found on the phone/,
+      t(
+        "El sysdiagnose pedido en este análisis no estaba en el iPhone al terminar. Vuelve a analizar con el análisis profundo para incluirlo.",
+        "The sysdiagnose asked for in this scan was not on the iPhone at the end. Scan again with the deep check to include it.",
+        "Le sysdiagnose demandé pendant cette analyse n’était pas sur l’iPhone à la fin. Relancez l’analyse avec l’analyse approfondie pour l’inclure.",
+        "Die in dieser Analyse angeforderte Sysdiagnose war am Ende nicht auf dem iPhone. Analysieren Sie erneut mit der Tiefenprüfung, um sie einzubeziehen.",
+        "Il sysdiagnose richiesto in questa analisi non era sull’iPhone alla fine. Ripeti l’analisi con l’analisi approfondita per includerlo.",
+        "O sysdiagnose pedido nesta análise não estava no iPhone no fim. Repita a análise com a análise profunda para o incluir.",
       ),
     ],
     [

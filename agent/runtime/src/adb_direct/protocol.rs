@@ -44,6 +44,21 @@ pub trait Transport {
     fn receive(&mut self, buffer: &mut [u8], timeout: Duration) -> io::Result<usize>;
 }
 
+/// How much to ask of a USB pipe for `needed` bytes: whole packets, at most
+/// `most`. A transfer ends when it is full or with a short packet, and adbd
+/// sends no empty one after data that fills its last packet: asking for more
+/// than is coming would wait for the phone's next message, while the phone
+/// waits for the answer to this one.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn transfer_size(needed: usize, packet: usize, most: usize) -> usize {
+    let packet = packet.max(1);
+    needed
+        .max(1)
+        .div_ceil(packet)
+        .saturating_mul(packet)
+        .min(most)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
     /// The person declined, did not answer in time, or the phone asked again.
@@ -717,6 +732,18 @@ pub(crate) mod tests {
         .unwrap()
     }
 
+    #[test]
+    fn a_transfer_never_asks_for_more_packets_than_are_coming() {
+        const MOST: usize = 1024 * 1024;
+        // A message's header, then payloads around the packet size.
+        assert_eq!(transfer_size(24, 512, MOST), 512);
+        assert_eq!(transfer_size(511, 512, MOST), 512);
+        assert_eq!(transfer_size(512, 512, MOST), 512);
+        assert_eq!(transfer_size(513, 512, MOST), 1024);
+        assert_eq!(transfer_size(4096, 1024, MOST), 4096);
+        assert_eq!(transfer_size(MOST, 512, MOST), MOST);
+        assert_eq!(transfer_size(2 * MOST, 512, MOST), MOST);
+    }
     #[test]
     fn connects_only_through_token_key_and_cnxn() {
         let connection = connected(Fake::default());

@@ -9,7 +9,9 @@
   ],
   "expect": [
     "enigm.behavior.ios_process_started_by_app | /private/var/tmp/bh",
-    "enigm.behavior.ios_code_signing_bypassed | /private/var/tmp/bh"
+    "enigm.behavior.ios_code_signing_bypassed | /private/var/tmp/bh",
+    "enigm.behavior.ios_process_unusual_location | /private/var/tmp/bh",
+    "mvt. | bh"
   ],
   "allow": []
 }

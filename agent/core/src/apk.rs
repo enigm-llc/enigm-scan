@@ -74,10 +74,12 @@ pub fn signing_certificates(path: &Path) -> Result<Vec<Certificate>, String> {
     if size > MAX_APK_BYTES {
         return Err("apk_too_large".into());
     }
-    let (cd_offset, cd_size) = central_directory(&mut file, size)?;
-    let mut certificates = signing_block(&mut file, cd_offset).unwrap_or_default();
+    let directory = central_directory(&mut file, size)?;
+    let mut certificates = signing_block(&mut file, directory.offset).unwrap_or_default();
     if !certificates.is_full() {
-        if let Some(with_jar) = jar_signature(&mut file, cd_offset, cd_size, &certificates) {
+        if let Some(with_jar) =
+            jar_signature(&mut file, directory.offset, directory.size, &certificates)
+        {
             certificates = with_jar;
         }
     }
@@ -87,26 +89,33 @@ pub fn signing_certificates(path: &Path) -> Result<Vec<Certificate>, String> {
     Ok(certificates.certificates)
 }
 
-fn read_at(file: &mut File, offset: u64, len: u64) -> Result<Vec<u8>, String> {
+pub(crate) fn read_at(file: &mut File, offset: u64, len: u64) -> Result<Vec<u8>, String> {
     file.seek(SeekFrom::Start(offset))
         .map_err(|_| "apk_invalid")?;
     let mut buf = vec![0; usize::try_from(len).map_err(|_| "apk_invalid")?];
     file.read_exact(&mut buf).map_err(|_| "apk_invalid")?;
     Ok(buf)
 }
-fn u16_at(b: &[u8], at: usize) -> Option<u16> {
+pub(crate) fn u16_at(b: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_le_bytes(b.get(at..at + 2)?.try_into().ok()?))
 }
-fn u32_at(b: &[u8], at: usize) -> Option<u32> {
+pub(crate) fn u32_at(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
 }
 fn u64_at(b: &[u8], at: usize) -> Option<u64> {
     Some(u64::from_le_bytes(b.get(at..at + 8)?.try_into().ok()?))
 }
 
-/// Offset and size of the ZIP central directory, from the end of central
-/// directory record (searched in the last 64 KiB, its maximum comment).
-fn central_directory(file: &mut File, size: u64) -> Result<(u64, u64), String> {
+/// Where the list of files of a ZIP is, and how many files it is said to hold
+/// (`u16::MAX` stands for that many or more).
+pub(crate) struct CentralDirectory {
+    pub offset: u64,
+    pub size: u64,
+    pub entries: u16,
+}
+/// The ZIP central directory, from the end of central directory record
+/// (searched in the last 64 KiB, its maximum comment).
+pub(crate) fn central_directory(file: &mut File, size: u64) -> Result<CentralDirectory, String> {
     let tail = size.min(65_535 + 22);
     let buf = read_at(file, size - tail, tail)?;
     let at = (0..buf.len().saturating_sub(21))
@@ -118,7 +127,11 @@ fn central_directory(file: &mut File, size: u64) -> Result<(u64, u64), String> {
     if cd_offset + cd_size > size || cd_size > MAX_CENTRAL_DIRECTORY {
         return Err("apk_invalid".into());
     }
-    Ok((cd_offset, cd_size))
+    Ok(CentralDirectory {
+        offset: cd_offset,
+        size: cd_size,
+        entries: u16_at(&buf, at + 10).ok_or("apk_invalid")?,
+    })
 }
 
 /// Length-prefixed (u32 LE) items of `data`.
@@ -139,6 +152,22 @@ fn items(data: &[u8]) -> Option<Vec<&[u8]>> {
 fn prefixed(data: &[u8]) -> Option<&[u8]> {
     let len = usize::try_from(u32_at(data, 0)?).ok()?;
     data.get(4..4usize.checked_add(len)?)
+}
+
+/// Certificates in one v2, v3 or v3.1 block: signers → signer: signed data →
+/// digests, certificates, ...
+fn scheme_certificates(pair: &[u8], certificates: &mut CertificateCollector) -> Option<()> {
+    for signer in items(prefixed(pair.get(4..)?)?)? {
+        let signed = prefixed(signer)?;
+        let digests_len = usize::try_from(u32_at(signed, 0)?).ok()?;
+        let rest = signed.get(4usize.checked_add(digests_len)?..)?;
+        for cert in items(prefixed(rest)?)? {
+            if cert.len() <= MAX_CERTIFICATE_BYTES {
+                certificates.add(cert);
+            }
+        }
+    }
+    Some(())
 }
 
 /// Certificates of the v2, v3 and v3.1 signers.
@@ -170,19 +199,11 @@ fn signing_block(file: &mut File, cd_offset: u64) -> Option<CertificateCollector
         if !SCHEMES.contains(&id) {
             continue;
         }
-        // value: signers → signer: signed data → digests, certificates, ...
-        for signer in items(prefixed(pair.get(4..)?)?)? {
-            let signed = prefixed(signer)?;
-            let digests_len = usize::try_from(u32_at(signed, 0)?).ok()?;
-            let rest = signed.get(4 + digests_len..)?;
-            for cert in items(prefixed(rest)?)? {
-                if cert.len() <= MAX_CERTIFICATE_BYTES {
-                    certificates.add(cert);
-                    if certificates.is_full() {
-                        return Some(certificates);
-                    }
-                }
-            }
+        // A block Android's version ignores may be damaged on purpose: it
+        // never hides the certificates of the others.
+        scheme_certificates(pair, &mut certificates);
+        if certificates.is_full() {
+            break;
         }
     }
     Some(certificates)
@@ -333,10 +354,10 @@ pub fn entry_heads(path: &Path, max_entries: usize, head: usize) -> Vec<(String,
     let Ok(size) = file.metadata().map(|m| m.len()) else {
         return out;
     };
-    let Ok((cd_offset, cd_size)) = central_directory(&mut file, size) else {
+    let Ok(directory) = central_directory(&mut file, size) else {
         return out;
     };
-    let Ok(cd) = read_at(&mut file, cd_offset, cd_size) else {
+    let Ok(cd) = read_at(&mut file, directory.offset, directory.size) else {
         return out;
     };
     let mut at = 0;
@@ -505,7 +526,15 @@ mod tests {
             let signer = [lp(&signed), lp(&[]), lp(&[])].concat();
             let value = lp(&lp(&signer));
             let pair = [&0x7109_871au32.to_le_bytes()[..], &value].concat();
-            let pairs = [&(pair.len() as u64).to_le_bytes()[..], &pair].concat();
+            // Followed by a damaged v3.1 block, which Android 12 ignores.
+            let damaged = [&0x1b93_ad61u32.to_le_bytes()[..], &[0xff; 4]].concat();
+            let pairs = [
+                &(pair.len() as u64).to_le_bytes()[..],
+                &pair,
+                &(damaged.len() as u64).to_le_bytes(),
+                &damaged,
+            ]
+            .concat();
             let size = (pairs.len() + 24) as u64;
             out.extend_from_slice(&size.to_le_bytes());
             out.extend_from_slice(&pairs);

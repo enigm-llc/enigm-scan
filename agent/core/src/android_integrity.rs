@@ -32,6 +32,7 @@ pub const COMMAND: &str = concat!(
     "for k in package_verifier_enable package_verifier_user_consent upload_apk_enable verifier_verify_adb_installs; ",
     "do echo \"$k=$(settings get global $k)\"; done; ",
     "echo '#disabled'; pm list packages -d 2>/dev/null; ",
+    "echo '#root'; find /data/local/tmp -user 0 2>/dev/null | head -n 200; ",
     "echo '#tmp'; ls -lanR /data/local/tmp 2>/dev/null | head -n 400; ",
     "echo '#framework'; ls /system/framework/arm /system/framework/arm64 2>/dev/null | head -n 400; ",
     "echo '#setuid'; find /system /system_ext /vendor /product /odm -xdev -type f ",
@@ -68,6 +69,7 @@ pub fn parse_hardening(text: &str) -> Hardening {
         if let Some(name) = line.strip_prefix('#') {
             section = match name {
                 "disabled" => "disabled",
+                "root" => "root",
                 "tmp" => "tmp",
                 "framework" => "framework",
                 "setuid" => "setuid",
@@ -78,6 +80,7 @@ pub fn parse_hardening(text: &str) -> Hardening {
         match section {
             "" => out.verifier_line(line),
             "disabled" => out.disabled_line(line),
+            "root" => out.root_line(line),
             "tmp" => out.temp_line(line, &mut folder),
             "framework" => out.framework_line(line),
             "setuid" => out.setuid_line(line),
@@ -110,6 +113,20 @@ impl Hardening {
             self.disabled.push(id.to_string());
         }
     }
+    /// A path of root's in the temporary folder. They are listed first, on
+    /// their own: the full listing is cut after 400 lines, which anyone who
+    /// can write there could fill.
+    fn root_line(&mut self, line: &str) {
+        let path = line.trim_end();
+        if path.starts_with("/data/local/tmp/") && self.temp.len() < 200 {
+            self.temp.push(TempEntry {
+                path: bounded(path, 500),
+                uid: 0,
+                // Whatever is under it is in it: only a folder has any.
+                directory: true,
+            });
+        }
+    }
     /// `ls -lanR`: a `/folder:` line before each folder's entries.
     fn temp_line(&mut self, line: &str, folder: &mut String) {
         if let Some(dir) = line
@@ -128,9 +145,15 @@ impl Hardening {
         let Ok(uid) = fields[2].parse::<u32>() else {
             return;
         };
-        if name != "." && name != ".." && !name.is_empty() && self.temp.len() < 400 {
+        let path = bounded(&format!("{folder}/{name}"), 500);
+        if name != "."
+            && name != ".."
+            && !name.is_empty()
+            && self.temp.len() < 600
+            && !(uid == 0 && self.temp.iter().any(|e| e.uid == 0 && e.path == path))
+        {
             self.temp.push(TempEntry {
-                path: bounded(&format!("{folder}/{name}"), 500),
+                path,
                 uid,
                 directory: fields[0].starts_with('d'),
             });
@@ -279,13 +302,14 @@ pub fn rooted(inventory: &Inventory) -> bool {
         || inventory.selinux.as_deref() == Some("Permissive")
 }
 
-/// Whether Google Play Protect, or its check of apps installed over USB, is
-/// turned off: what NoviSpy's installers did before installing it.
-pub fn protection_off(inventory: &Inventory) -> bool {
+/// Whether Google Play Protect was turned off, as NoviSpy's installers did
+/// before installing it; for an app installed over USB, also its check of
+/// those installs, a setting developers turn off for their own work.
+pub fn protection_off(inventory: &Inventory, over_usb: bool) -> bool {
     let setting = |key: &str| inventory.hardening.verifier.get(key).map(String::as_str);
     setting("package_verifier_enable") == Some("0")
         || setting("package_verifier_user_consent") == Some("-1")
-        || setting("verifier_verify_adb_installs") == Some("0")
+        || (over_usb && setting("verifier_verify_adb_installs") == Some("0"))
 }
 
 /// Facts for the system-integrity finding.
@@ -346,7 +370,8 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) {
         return;
     }
     let mut signs = 0usize;
-    if inventory.packages_status == "completed" {
+    let compared = inventory.packages_status == "completed" && !inventory.recorded.is_empty();
+    if compared {
         signs += hidden_apps(inventory, report);
     }
     if !rooted(inventory) {
@@ -354,12 +379,19 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) {
     }
     signs += protection(inventory, report);
     let h = &inventory.hardening;
+    if !compared {
+        report.check(
+            "android_hidden_apps",
+            "skipped",
+            "The list of installed apps or the system's own records could not be read, so hidden apps were not looked for.",
+        );
+    }
     report.check(
         "android_system_tampering",
         "completed",
         &format!(
             "{} apps in the system's records compared with the list of installed apps; the temporary folder of USB debugging ({} entries), the framework folders and the system partitions checked for programs that should not be there; Play Protect's settings and {} disabled apps checked. {signs} sign(s) of tampering.",
-            inventory.recorded.len(),
+            if compared { inventory.recorded.len() } else { 0 },
             h.temp.len(),
             h.disabled.len()
         ),

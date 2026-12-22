@@ -101,6 +101,8 @@ pub fn confined_self_check(catalog: &Catalog) -> Result<Vec<String>, String> {
     Ok(started)
 }
 
+/// Room left on the disk while an encrypted copy is opened.
+const MIN_FREE_ROOM: u64 = 512 * 1024 * 1024;
 pub fn decrypt_ios_backup(
     catalog: &Catalog,
     source: &Path,
@@ -111,6 +113,20 @@ pub fn decrypt_ios_backup(
 ) -> Result<(), String> {
     if password.is_empty() || password.len() > 4096 || !source.is_dir() {
         return Err("backup_password_invalid".into());
+    }
+    // The opened copy takes about as much room as the encrypted one.
+    let size: u64 = walkdir::WalkDir::new(source)
+        .follow_links(false)
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter_map(|entry| entry.metadata().ok())
+        .filter(|meta| meta.is_file())
+        .map(|meta| meta.len())
+        .sum();
+    let short_of_room =
+        |needed: u64| fs2::available_space(work).is_ok_and(|free| free < needed + MIN_FREE_ROOM);
+    if short_of_room(size) {
+        return Err("insufficient_disk_space".into());
     }
     let (program, _) = catalog.resolve("mvt-ios")?;
     let result = process::run_with_input(
@@ -128,6 +144,10 @@ pub fn decrypt_ios_backup(
         process::Policy::Parser,
     )?;
     if result.code != Some(0) || !destination.join("Manifest.db").is_file() {
+        // Not the password: something else filled the disk meanwhile.
+        if short_of_room(0) {
+            return Err("insufficient_disk_space".into());
+        }
         return Err("backup_decryption_failed".into());
     }
     Ok(())
@@ -490,6 +510,11 @@ pub fn write_stix(rules: &VerifiedRules, path: &Path) -> Result<(), String> {
     )
     .map_err(|_| "stix_failed".into())
 }
+/// Largest file of one MVT module's alerts that is read, and the most alerts
+/// taken from it: a phone whose whole history visited one published address
+/// repeats it in every record.
+const MAX_ALERT_FILE: u64 = 256 * 1024 * 1024;
+const MAX_ALERTS: usize = 1_000_000;
 pub fn analyze_mvt(
     catalog: &Catalog,
     device: &str,
@@ -537,7 +562,7 @@ pub fn analyze_mvt(
             }
         },
     )?;
-    apply_coverage(&coverage, report)?;
+    let coverage = apply_coverage(&coverage, report)?;
     let inventory = control_file::read_bounded(
         workspace,
         crate::acquire::ANDROID_INVENTORY,
@@ -548,6 +573,8 @@ pub fn analyze_mvt(
     let mut routine = Routine::default();
     let mut parsed = 0;
     let mut alerts = 0;
+    let mut dropped = 0;
+    let mut unread: Vec<String> = Vec::new();
     for entry in walkdir::WalkDir::new(&output)
         .follow_links(false)
         .max_depth(4)
@@ -562,30 +589,57 @@ pub fn analyze_mvt(
         if !name.ends_with("_detected.json") {
             continue;
         }
-        let meta = entry.metadata().map_err(|_| "mvt_output_invalid")?;
-        if meta.len() > 5 * 1024 * 1024 {
-            return Err("mvt_output_limit".into());
-        }
-        let data = std::fs::read(entry.path()).map_err(|_| "mvt_output_invalid")?;
-        let items = parse_alerts_with_rules(
+        // One module's alerts that cannot be read are a gap of that module:
+        // the others, and Enigm's own analysis below, still run.
+        let module = name.trim_end_matches("_detected.json").to_string();
+        let data = entry
+            .metadata()
+            .ok()
+            .filter(|meta| meta.len() <= MAX_ALERT_FILE)
+            .and_then(|_| std::fs::read(entry.path()).ok());
+        let Some(data) = data else {
+            unread.push(module);
+            continue;
+        };
+        let parsed_alerts = parse_alerts_with_rules(
             &data,
             &version,
             rules.version(),
             Some(rules),
             inventory.as_ref(),
             &mut routine,
-        )?;
+            device == "ios",
+        );
+        let Ok(items) = parsed_alerts else {
+            unread.push(module);
+            continue;
+        };
         parsed += 1;
         alerts += items.len();
         for f in items {
-            if report.findings.len() < 500
-                && !report.findings.iter().any(|existing| existing.id == f.id)
-            {
+            if report.findings.iter().any(|existing| existing.id == f.id) {
+                continue;
+            }
+            if report.findings.len() < 500 {
                 report.findings.push(f)
+            } else {
+                dropped += 1;
             }
         }
     }
     report.check("mvt_alert_import","completed",&format!("{parsed} alert output files parsed; {alerts} alerts returned. See each module check for actual extraction and indicator coverage."));
+    if !unread.is_empty() {
+        unread.sort();
+        report.check(
+            "mvt_alerts_unread",
+            "failed",
+            &format!(
+                "The results of {} MVT module(s) could not be read: {}.",
+                unread.len(),
+                bounded(&unread.join(", "), 600)
+            ),
+        );
+    }
     // Enigm's own analysis of MVT's extracted records: impersonating links in
     // messages and browsers, and configuration profiles able to intercept.
     enigm_scan_core::extractions::analyze(&output, report);
@@ -624,13 +678,14 @@ pub fn analyze_mvt(
     }) {
         report.check("android_security_patch", "completed", &format!("{patch} Install the latest system update; an outdated phone is easier to attack, but this is not a sign of spyware."));
     }
-    if alerts >= 500 {
+    if dropped > 0 {
         report.check(
             "mvt_alert_limit",
             "skipped",
             "Report findings are capped at 500.",
         )
     }
+    coverage.summary(unread.len(), report);
     report.limitations.push("MVT exit success does not prove all artifact modules completed. Encrypted, absent or unsupported artifacts may be skipped by the engine.".into());
     Ok(())
 }
@@ -641,7 +696,42 @@ struct ModuleCoverage {
     extraction: String,
     indicators: String,
 }
-fn apply_coverage(bytes: &[u8], report: &mut Report) -> Result<(), String> {
+/// How many modules read the phone and compared what they found, out of all
+/// that were to run, and how many failed.
+#[derive(Debug, Default)]
+struct Coverage {
+    modules: usize,
+    read: usize,
+    /// The list of an iPhone copy's files was read. It names them, and says
+    /// nothing of what they hold.
+    list: bool,
+    failed: usize,
+}
+impl Coverage {
+    /// The check the verdict rests on. MVT ends without an error also when its
+    /// modules read nothing, so it is completed only when some of them read
+    /// data and compared it, and no more were lost than worked. `unread` are
+    /// the modules whose alerts could not be read: their result is not known.
+    fn summary(&self, unread: usize, report: &mut Report) {
+        let read = self.read.saturating_sub(unread);
+        let failed = (self.failed + unread).min(self.modules);
+        let enough = read > usize::from(self.list) && failed <= read;
+        report.check(
+            "mvt_artifact_analysis",
+            if enough { "completed" } else { "failed" },
+            &format!(
+                "MVT modules that read data of this phone and compared it with known indicators: {read}; with nothing to read or compare: {}; failed: {failed}.{}",
+                self.modules.saturating_sub(read + failed),
+                if enough {
+                    ""
+                } else {
+                    " Too little was read to say that nothing was found."
+                }
+            ),
+        );
+    }
+}
+fn apply_coverage(bytes: &[u8], report: &mut Report) -> Result<Coverage, String> {
     if bytes.len() > 128 * 1024 {
         return Err("mvt_coverage_invalid".into());
     }
@@ -665,8 +755,17 @@ fn apply_coverage(bytes: &[u8], report: &mut Report) -> Result<(), String> {
             return Err("mvt_coverage_invalid".into());
         }
     }
+    let mut coverage = Coverage {
+        modules: modules.len(),
+        ..Coverage::default()
+    };
     for module in modules {
+        if module.extraction == "completed" && module.indicators == "completed" {
+            coverage.read += 1;
+            coverage.list |= module.module == "Manifest";
+        }
         let status = if module.extraction == "failed" || module.indicators == "failed" {
+            coverage.failed += 1;
             "failed"
         } else if module.extraction == "skipped" || module.indicators == "skipped" {
             "skipped"
@@ -676,7 +775,7 @@ fn apply_coverage(bytes: &[u8], report: &mut Report) -> Result<(), String> {
         report.check(&format!("mvt_{}", module.module), status,
             &format!("Extraction: {}; indicator matching: {}. Completion means the module returned; it does not imply every device artifact was accessible.", module.extraction, module.indicators));
     }
-    Ok(())
+    Ok(coverage)
 }
 #[derive(Deserialize)]
 struct Alert {
@@ -755,7 +854,15 @@ impl Routine {
     }
 }
 pub fn parse_alerts(bytes: &[u8], version: &str, bundle: u64) -> Result<Vec<Finding>, String> {
-    parse_alerts_with_rules(bytes, version, bundle, None, None, &mut Routine::default())
+    parse_alerts_with_rules(
+        bytes,
+        version,
+        bundle,
+        None,
+        None,
+        &mut Routine::default(),
+        false,
+    )
 }
 fn parse_alerts_with_rules(
     bytes: &[u8],
@@ -764,12 +871,14 @@ fn parse_alerts_with_rules(
     rules: Option<&VerifiedRules>,
     inventory: Option<&Inventory>,
     routine: &mut Routine,
+    // Whether MVT's plain dates are UTC, as its iPhone modules write them.
+    utc: bool,
 ) -> Result<Vec<Finding>, String> {
-    if bytes.len() > 5 * 1024 * 1024 {
+    if bytes.len() as u64 > MAX_ALERT_FILE {
         return Err("mvt_output_limit".into());
     }
     let alerts: Vec<Alert> = serde_json::from_slice(bytes).map_err(|_| "mvt_schema_changed")?;
-    if alerts.len() > 10000 {
+    if alerts.len() > MAX_ALERTS {
         return Err("mvt_output_limit".into());
     }
     let mut findings: Vec<Finding> = Vec::new();
@@ -793,7 +902,12 @@ fn parse_alerts_with_rules(
             ),
             1800,
         );
-        let evidence = readable(&a.message, &a.matched_indicator);
+        let message = if utc {
+            utc_dates(&a.message)
+        } else {
+            a.message.clone()
+        };
+        let evidence = readable(&message, &a.matched_indicator);
         let hash = enigm_scan_core::hex(&Sha256::digest(
             format!(
                 "{}{}{}",
@@ -803,9 +917,7 @@ fn parse_alerts_with_rules(
             )
             .as_bytes(),
         ));
-        let timestamp = a.event_time.filter(|s| {
-            time::OffsetDateTime::parse(s, &time::format_description::well_known::Rfc3339).is_ok()
-        });
+        let timestamp = event_date(a.event_time.as_deref(), &a.event, utc);
         let matched_rule = rules.and_then(|rules| {
             let value = a.matched_indicator.get("value")?.as_str()?;
             let kind = match a.matched_indicator.get("type")?.as_str()? {
@@ -859,7 +971,7 @@ fn parse_alerts_with_rules(
                 category: "apple_threat_notification".into(),
                 source: "https://support.apple.com/102174".into(),
                 // The notice and its date; the message itself stays out.
-                evidence: bounded(&a.message, 300),
+                evidence: bounded(&message, 300),
                 severity: "critical".into(),
                 confidence: "high".into(),
                 timestamp,
@@ -917,6 +1029,48 @@ fn parse_alerts_with_rules(
         });
     }
     Ok(findings)
+}
+/// When the event of an alert happened. MVT's iPhone modules write their
+/// dates in UTC without saying so, and most leave them in the record they
+/// matched rather than in the alert. Android records use the phone's own
+/// clock, whose zone is not known: only a complete date counts there.
+fn event_date(time: Option<&str>, event: &serde_json::Value, utc: bool) -> Option<String> {
+    let complete = |s: &&str| {
+        time::OffsetDateTime::parse(s, &time::format_description::well_known::Rfc3339).is_ok()
+    };
+    if !utc {
+        return time.filter(complete).map(str::to_owned);
+    }
+    [
+        time,
+        event.get("isodate").and_then(|v| v.as_str()),
+        event.get("first_isodate").and_then(|v| v.as_str()),
+    ]
+    .into_iter()
+    .flatten()
+    .find_map(enigm_scan_core::extractions::utc_date)
+}
+/// MVT's plain UTC dates inside a message (`2026-04-15 06:20:02.000000`) as
+/// complete ones, which the report shows in the reader's own time.
+fn utc_dates(message: &str) -> String {
+    const LENGTH: usize = "2026-04-15 06:20:02.000000".len();
+    let mut out = String::with_capacity(message.len());
+    let mut rest = message;
+    while let Some(next) = rest.chars().next() {
+        let date = rest
+            .get(..LENGTH)
+            .filter(|d| d.is_ascii() && d.as_bytes()[19] == b'.')
+            .and_then(enigm_scan_core::extractions::utc_date);
+        let taken = if let Some(date) = date {
+            out.push_str(&date);
+            LENGTH
+        } else {
+            out.push(next);
+            next.len_utf8()
+        };
+        rest = &rest[taken..];
+    }
+    out
 }
 /// What the report shows of an alert: MVT's message, and the value that
 /// matched when the message does not already name it.
@@ -1137,6 +1291,7 @@ mod tests {
             None,
             Some(&inventory),
             &mut routine,
+            true,
         )
         .unwrap();
         // A sideloaded app with accessibility, a rooting app and an iPhone app
@@ -1176,6 +1331,7 @@ mod tests {
             None,
             None,
             &mut routine,
+            true,
         )
         .unwrap();
         assert_eq!(kept.len(), 6);
@@ -1220,6 +1376,7 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_eq!(findings.len(), 1);
@@ -1280,6 +1437,7 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_eq!(findings[0].category, "visited_stalkerware_site");
@@ -1326,6 +1484,7 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_eq!(findings[0].category, "historical_indicator");
@@ -1349,7 +1508,7 @@ mod tests {
             .find(|rule| rule.kind == Kind::Domain)
             .unwrap();
         let alert = serde_json::json!([{"level":"HIGH","module":"Safari","message":"synthetic fixture",
-            "event_time":"2026-10-26T11:00:00Z","event":{},
+            "event_time":"","event":{"isodate":"2026-10-26 11:00:00.000000"},
             "matched_indicator":{"type":"domains","value":rule.value}}]);
         let findings = parse_alerts_with_rules(
             &serde_json::to_vec(&alert).unwrap(),
@@ -1358,9 +1517,15 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_eq!(findings[0].rule, rule.id);
+        // MVT's own date, which most of its alerts leave in the record.
+        assert_eq!(
+            findings[0].timestamp.as_deref(),
+            Some("2026-10-26T11:00:00Z")
+        );
         let mut unrelated = alert;
         unrelated[0]["matched_indicator"]["value"] = serde_json::json!("untrusted.invalid");
         let findings = parse_alerts_with_rules(
@@ -1370,9 +1535,42 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_ne!(findings[0].rule, rule.id);
+    }
+    #[test]
+    fn dates_in_a_message_are_complete() {
+        assert_eq!(
+            utc_dates(
+                "Apple warning about state-sponsored attack received on 2026-04-15 06:20:02.000000"
+            ),
+            "Apple warning about state-sponsored attack received on 2026-04-15T06:20:02Z"
+        );
+        assert_eq!(utc_dates("móvil 2026-04-15 é"), "móvil 2026-04-15 é");
+        // An accent where the date's dot would be.
+        let accented = format!("{}é y seis letras", "1".repeat(18));
+        assert_eq!(utc_dates(&accented), accented);
+        let date = |time, event| event_date(time, &event, true);
+        assert_eq!(
+            date(
+                Some(""),
+                serde_json::json!({"isodate": "2026-04-15 06:20:02.000000"})
+            )
+            .as_deref(),
+            Some("2026-04-15T06:20:02Z")
+        );
+        assert_eq!(date(Some("2026-04-15"), serde_json::json!({})), None);
+        // An Android phone's own clock: its zone is not known.
+        assert_eq!(
+            event_date(
+                Some("2026-04-15 06:20:02.000000"),
+                &serde_json::json!({}),
+                false
+            ),
+            None
+        );
     }
     #[test]
     fn unknown_mvt_schema_fails_closed() {
@@ -1394,6 +1592,56 @@ mod tests {
             &mut report
         )
         .is_err());
+    }
+    #[test]
+    fn only_modules_that_read_the_phone_support_a_verdict() {
+        let summary = |modules: &[(&str, &str)], unread: usize| {
+            let coverage: Vec<_> = modules
+                .iter()
+                .enumerate()
+                .map(|(n, (extraction, indicators))| {
+                    serde_json::json!({"module": format!("M{n}"), "extraction": extraction, "indicators": indicators})
+                })
+                .collect();
+            let mut report = Report::new("ios", 1);
+            apply_coverage(&serde_json::to_vec(&coverage).unwrap(), &mut report)
+                .unwrap()
+                .summary(unread, &mut report);
+            let check = report.checks.pop().unwrap();
+            assert_eq!(check.id, "mvt_artifact_analysis");
+            (check.status, check.detail)
+        };
+        const READ: (&str, &str) = ("completed", "completed");
+        const EMPTY: (&str, &str) = ("empty", "completed");
+        const ABSENT: (&str, &str) = ("skipped", "skipped");
+        const FAILED: (&str, &str) = ("failed", "skipped");
+        const NOT_COMPARED: (&str, &str) = ("completed", "failed");
+        // Nothing read, whatever the reason.
+        for modules in [
+            &[FAILED, FAILED, FAILED][..],
+            &[ABSENT, ABSENT],
+            &[EMPTY, ABSENT, EMPTY],
+            &[NOT_COMPARED, NOT_COMPARED],
+            &[("completed", "none"), FAILED, FAILED],
+        ] {
+            let (status, detail) = summary(modules, 0);
+            assert_eq!(status, "failed", "{modules:?}");
+            assert!(detail.contains("compared it with known indicators: 0;"));
+            assert!(detail.ends_with("Too little was read to say that nothing was found."));
+        }
+        // The names of the files of a copy, and none of its files.
+        let mut report = Report::new("ios", 1);
+        apply_coverage(br#"[{"module":"Manifest","extraction":"completed","indicators":"completed"},{"module":"SMS","extraction":"skipped","indicators":"skipped"}]"#, &mut report)
+            .unwrap()
+            .summary(0, &mut report);
+        assert_eq!(report.checks[2].status, "failed");
+        // Most of it lost.
+        assert_eq!(summary(&[READ, FAILED, FAILED], 0).0, "failed");
+        assert_eq!(summary(&[READ, READ], 2).0, "failed");
+        // An ordinary phone: what it does not have is not a failure.
+        let (status, detail) = summary(&[READ, READ, EMPTY, ABSENT, FAILED], 0);
+        assert_eq!(status, "completed");
+        assert_eq!(detail, "MVT modules that read data of this phone and compared it with known indicators: 2; with nothing to read or compare: 2; failed: 1.");
     }
     #[test]
     fn detects_modified_runtime_libraries() {

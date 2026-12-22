@@ -1,3 +1,4 @@
+import { enoughToJudge, hasGaps } from "../core/coverage";
 import { cardTechniques, techniqueLabel } from "../core/attack";
 import { useEffect, useState } from "react";
 import {
@@ -76,14 +77,8 @@ export function Report({
 }>) {
   const c = productCopy[language];
   const r = reportCopy[language];
-  const enough =
-    report.checks.some((check) => check.status === "completed") &&
-    (report.artifactsAnalyzed > 0 || report.networkConnections > 0);
-  // Only a check that could not run is a gap; "skipped" means there was
-  // nothing to examine (a module without data on this phone).
-  const partial = report.checks.some((check) =>
-    ["failed", "unsupported"].includes(check.status),
-  );
+  const enough = enoughToJudge(report);
+  const partial = hasGaps(report);
   const [error, setError] = useState(false),
     [exporting, setExporting] = useState(false);
   useEffect(preloadPdf, []);
@@ -276,6 +271,9 @@ export function Report({
           </h2>
           <p>{total ? r.findingsLead : c.scopeHelp}</p>
           {partial && <p className="coverage-note">{c.partial}</p>}
+          {report.cleanup === "partial" && (
+            <p className="coverage-note">{c.leftover}</p>
+          )}
           <dl className="verdict-stats">
             <div>
               <dd>{total.toLocaleString(language)}</dd>

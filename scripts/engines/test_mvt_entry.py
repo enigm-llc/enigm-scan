@@ -6,6 +6,7 @@ import tempfile
 import os
 import io
 import json
+import plistlib
 from pathlib import Path
 from ios_fixture import encrypted_fixture, messages_fixture, MESSAGES, PASSWORD, PAYLOAD, FILE_ID
 work = tempfile.TemporaryDirectory(prefix="enigm-mvt-test-")
@@ -17,7 +18,21 @@ from mvt.common import module as api
 from mvt.common.command import Command
 
 
+def published(folder):
+    """A file with one published indicator, as the app hands it to MVT."""
+    path = Path(folder) / "indicators.stix2"
+    path.write_text(json.dumps({
+        "type": "bundle", "id": "bundle--45f4475b-d00a-4fa4-8e43-e5dac3284143", "objects": [{
+            "type": "indicator", "spec_version": "2.1", "id": "indicator--0f0f0f0f-0f0f-4f0f-a0f0-0f0f0f0f0f0f",
+            "created": "2026-10-25T00:00:00Z", "modified": "2026-10-25T00:00:00Z", "valid_from": "2026-10-25T00:00:00Z",
+            "pattern_type": "stix", "pattern": "[domain-name:value = 'indicator.invalid']", "name": "synthetic"}]}), encoding="utf-8")
+    return str(path)
+
+
 class Completed(MVTModule):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.indicators = object()
     def run(self):
         self.results = [{"synthetic": True}]
     def check_indicators(self):
@@ -42,6 +57,12 @@ class NoIndicators(Completed):
 class Broken(Completed):
     def check_indicators(self):
         raise ValueError("synthetic parser failure")
+
+
+class NotCompared(Completed):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.indicators = None
 
 
 class CoverageTest(unittest.TestCase):
@@ -83,7 +104,7 @@ class CoverageTest(unittest.TestCase):
         original = api.run_module
         try:
             coverage = observe_modules()
-            for module in [Completed(), Missing(), Empty(), NoIndicators(), Broken()]:
+            for module in [Completed(), Missing(), Empty(), NoIndicators(), Broken(), NotCompared()]:
                 api.run_module(module)
             self.assertEqual(coverage, [
                 {"module": "Completed", "extraction": "completed", "indicators": "completed"},
@@ -91,6 +112,7 @@ class CoverageTest(unittest.TestCase):
                 {"module": "Empty", "extraction": "empty", "indicators": "completed"},
                 {"module": "NoIndicators", "extraction": "completed", "indicators": "none"},
                 {"module": "Broken", "extraction": "completed", "indicators": "failed"},
+                {"module": "NotCompared", "extraction": "completed", "indicators": "failed"},
             ])
         finally:
             api.run_module = original
@@ -127,7 +149,7 @@ class CoverageTest(unittest.TestCase):
             entry = Path(__file__).with_name("mvt_entry.py")
             env = {**os.environ, "ENIGM_MVT_COVERAGE": "1"}
             result = subprocess.run([sys.executable, str(entry), "android", "--disable-update-check", "--disable-indicator-update-check",
-                                     "check-androidqf", "--non-interactive", "--output", str(Path(folder) / "output"), str(evidence)],
+                                     "check-androidqf", "--non-interactive", "--iocs", published(folder), "--output", str(Path(folder) / "output"), str(evidence)],
                                     cwd=folder, env=env, capture_output=True, timeout=120)
             self.assertEqual(result.returncode, 0)
             coverage = json.loads((Path(folder) / "mvt-coverage.json").read_text(encoding="utf-8"))
@@ -136,6 +158,28 @@ class CoverageTest(unittest.TestCase):
             self.assertEqual(progress["done"], progress["total"])
             self.assertGreater(progress["done"], 0)
 
+    def test_modules_mvt_leaves_unrun_are_failed(self):
+        # MVT takes a copy whose list of files it cannot open for an encrypted
+        # one: it stops there and ends as if all had gone well.
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / "copy"
+            copy.mkdir()
+            (copy / "Manifest.db").write_bytes(b"not a database" * 100)
+            with open(copy / "Info.plist", "wb") as info:
+                plistlib.dump({"Product Version": "26.1"}, info)
+            entry = Path(__file__).with_name("mvt_entry.py")
+            env = {**os.environ, "ENIGM_MVT_COVERAGE": "1"}
+            result = subprocess.run([sys.executable, str(entry), "ios", "--disable-update-check", "--disable-indicator-update-check",
+                                     "check-backup", "--iocs", published(folder), "--output", str(Path(folder) / "output"), str(copy)],
+                                    cwd=folder, env=env, capture_output=True, timeout=120)
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+            coverage = json.loads((Path(folder) / "mvt-coverage.json").read_text(encoding="utf-8"))
+            states = {item["module"]: item["extraction"] for item in coverage}
+            self.assertEqual(len(states), len(coverage))
+            for module in ["Manifest", "SMS", "SafariHistory", "Datausage"]:
+                self.assertEqual(states[module], "failed")
+            read = [item for item in coverage if item["extraction"] == item["indicators"] == "completed"]
+            self.assertEqual(read, [])
 
     @unittest.skipIf(sys.platform == "win32", "the stand-in sqlite3 program is a shell script")
     def test_messages_database_read_or_reported_failed_without_sqlite_program(self):
@@ -155,7 +199,7 @@ class CoverageTest(unittest.TestCase):
                 entry = Path(__file__).with_name("mvt_entry.py")
                 env = {**os.environ, "ENIGM_MVT_COVERAGE": "1", "PATH": f"{tools}{os.pathsep}{os.environ.get('PATH', '')}"}
                 result = subprocess.run([sys.executable, str(entry), "ios", "--disable-update-check", "--disable-indicator-update-check",
-                                         "check-fs", "--module", "SMS", "--output", str(root / "output"), str(root / "dump")],
+                                         "check-fs", "--module", "SMS", "--iocs", published(folder), "--output", str(root / "output"), str(root / "dump")],
                                         cwd=folder, env=env, capture_output=True, timeout=120)
                 self.assertEqual(result.returncode, 0, result.stderr[-2000:])
                 self.assertFalse(marker.exists())

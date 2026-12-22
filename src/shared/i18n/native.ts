@@ -5,6 +5,7 @@ import {
   plural,
   translateFragments,
 } from "./native-extra";
+import { GAP_DETAILS, GAP_NAMES, GAP_SENTENCES, splitGap } from "./native-gaps";
 
 /**
  * The analysis writes checks, recommendations and limitations in English, so
@@ -24,6 +25,7 @@ const t = (
 ): T => ({ es, en, fr, de, it, pt });
 
 const NAMES: Record<string, T> = {
+  ...GAP_NAMES,
   network_names: t(
     "Destinos de red",
     "Network destinations",
@@ -911,7 +913,10 @@ function bytes(value: string, language: Language) {
     maximumFractionDigits: 1,
   }).format(size);
 }
-function day(value: string, language: Language) {
+function day(value: string, language: Language): string {
+  // The family the source names follows the date: `2024-12-13, NoviSpy`.
+  const family = /^(\d{4}-\d{2}-\d{2}), (.+)$/.exec(value);
+  if (family) return `${day(family[1], language)} (${family[2]})`;
   const date = new Date(
     /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value,
   );
@@ -1513,7 +1518,13 @@ const CODES: Array<[RegExp, T]> = [
   ],
 ];
 
-export function checkDetail(id: string, detail: string, language: Language) {
+export function checkDetail(id: string, whole: string, language: Language) {
+  const { detail, gap } = splitGap(whole, language);
+  return detailText(id, detail, language) + gap;
+}
+const numbers = (match: RegExpExecArray, language: Language) =>
+  match.slice(1).map((v) => (/^\d+$/.test(v) ? num(v, language) : v));
+function detailText(id: string, detail: string, language: Language) {
   const code = CODES.find(([pattern]) => pattern.test(detail));
   if (code) return code[1][language];
   if (id === "android_network_settings") {
@@ -1523,6 +1534,13 @@ export function checkDetail(id: string, detail: string, language: Language) {
     }).filter(Boolean);
     return parts.length ? parts.join(" ") : detail;
   }
+  const sentences = (GAP_SENTENCES[id] ?? [])
+    .map(([pattern, tr]) => {
+      const match = pattern.exec(detail);
+      return match && fmt(tr[language], numbers(match, language));
+    })
+    .filter(Boolean);
+  if (sentences.length) return sentences.join(" ");
   if (id.startsWith("mvt_") && !NAMES[id]) {
     const coverage = mvtCoverage(id, detail, language);
     if (coverage) return coverage;
@@ -1531,13 +1549,12 @@ export function checkDetail(id: string, detail: string, language: Language) {
     const match = rule[0].exec(detail);
     if (match) return apply(rule, match, language);
   }
-  for (const [pattern, tr] of EXTRA_DETAILS[id] ?? []) {
+  for (const [pattern, tr] of [
+    ...(GAP_DETAILS[id] ?? []),
+    ...(EXTRA_DETAILS[id] ?? []),
+  ]) {
     const match = pattern.exec(detail);
-    if (match)
-      return fmt(
-        tr[language],
-        match.slice(1).map((v) => (/^\d+$/.test(v) ? num(v, language) : v)),
-      );
+    if (match) return fmt(tr[language], numbers(match, language));
   }
   // Sentences any check can give (a check skipped for want of data).
   return nativeText(detail, language);
