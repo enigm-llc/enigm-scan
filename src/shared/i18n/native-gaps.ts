@@ -235,7 +235,7 @@ export const GAP_SENTENCES: Record<string, Array<[RegExp, T]>> = {
       ),
     ],
     [
-      /(\d+) files could not be read to the end\./,
+      /(?:^| )(\d+) files could not be read to the end\./,
       t(
         "{0} {0?archivo|archivos} no se {0?pudo|pudieron} leer hasta el final.",
         "{0} {0?file|files} could not be read to the end.",
