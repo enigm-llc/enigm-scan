@@ -160,7 +160,9 @@ try {
 } catch (error) {
   // What the script said, or how it ended.
   const said = /Error: (.+)/.exec(String(error.stderr))?.[1];
-  const ended = error.status ? `it ended with ${error.status}` : error.message;
+  const ended = error.status
+    ? `it ended with ${error.status}`
+    : error.message.split("\n")[0];
   changes.push(
     `Phone releases: could not be checked (${said ?? error.code ?? ended})`,
   );
