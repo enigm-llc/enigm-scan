@@ -77,7 +77,10 @@ it("tells each new release, patch and exploited vulnerability", () => {
   expect(wentBack(known, found)).toEqual([]);
   // An old copy of the pages is an error, and never news.
   expect(news(found, known)).toEqual([]);
-  expect(wentBack(found, known)).toHaveLength(2);
+  expect(wentBack(found, known).map((old) => old.source)).toEqual([
+    "apple",
+    "android",
+  ]);
 });
 
 it("refuses pages it cannot read", () => {

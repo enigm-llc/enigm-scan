@@ -37,9 +37,10 @@ const MONTHS = {
 };
 
 /** A page, whole, within a minute. An error of the network names the page. */
-async function get(url) {
+async function get(url, again = 0) {
   const load = async () => {
-    const response = await fetch(url, {
+    // Asked again, with an address no cache has seen.
+    const response = await fetch(again ? `${url}?again=${Date.now()}` : url, {
       headers: { "user-agent": "enigm-scan-platform-updates" },
       redirect: "follow",
       signal: AbortSignal.timeout(60_000),
@@ -48,7 +49,9 @@ async function get(url) {
   };
   const [response, text] = await load().catch((error) => {
     const late = error.name === "TimeoutError";
-    throw new Error(`${url}: ${late ? "no answer in time" : "no connection"}`);
+    throw new Error(
+      `${url}: ${late ? "no answer in time" : "the connection failed"}`,
+    );
   });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   if (text.length > 16 * 1024 * 1024) throw new Error(`${url}: too large`);
@@ -152,15 +155,15 @@ const newest = (list) =>
     .at(-1) ?? "";
 export function wentBack(previous, found) {
   return [
-    ["iOS", newest(found.ios), newest(previous.ios ?? [])],
-    ["Android", found.android.latestPatch, previous.android?.latestPatch ?? ""],
-    ["KEV", found.kevVersion, previous.kevVersion ?? ""],
+    ["apple", newest(found.ios), newest(previous.ios ?? [])],
+    ["android", found.android.latestPatch, previous.android?.latestPatch ?? ""],
+    ["kev", found.kevVersion, previous.kevVersion ?? ""],
   ]
     .filter(([, now, before]) => now.localeCompare(before) < 0)
-    .map(
-      ([name, now, before]) =>
-        `${name}: ${now} is older than the ${before} already recorded`,
-    );
+    .map(([source, now, before]) => ({
+      source,
+      told: `${source}: an old copy of the page was served (${now}, and ${before} is already recorded)`,
+    }));
 }
 
 /** What is new since `previous`, one sentence each, for a person to read. */
@@ -201,16 +204,24 @@ async function main() {
       ]),
     ),
   );
-  const found = readPages(pages);
   const previous = JSON.parse(readFileSync(OUTPUT, "utf8"));
-  const backwards = wentBack(previous, found);
-  for (const line of backwards) console.error(line);
-  if (backwards.length)
-    throw new Error("A source went back in time; run again later");
+  let found = readPages(pages);
+  let old = wentBack(previous, found);
+  // Google serves an old copy of its list now and then.
+  for (let again = 1; old.length && again <= 3; again++) {
+    await new Promise((resolve) => setTimeout(resolve, again * 2000));
+    for (const { source } of old)
+      pages[source] = await get(SOURCES[source], again);
+    found = readPages(pages);
+    old = wentBack(previous, found);
+  }
   if (process.argv.includes("--check")) {
-    console.log(JSON.stringify(news(previous, found)));
+    // An old page has no news, and does not hide those of the others.
+    const told = [...news(previous, found), ...old.map((o) => o.told)];
+    console.log(JSON.stringify(told));
     return;
   }
+  if (old.length) throw new Error(old.map((o) => o.told).join("; "));
   const sha256 = (value) => createHash("sha256").update(value).digest("hex");
   const { kevVersion, ios, android, exploited } = found;
   const out = {
