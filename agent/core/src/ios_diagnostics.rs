@@ -871,8 +871,8 @@ fn sysdiagnose_check(status: &Status, has_shutdown: bool, detail: &str, report: 
     match (sysdiagnose.status.as_str(), has_shutdown) {
         ("completed", true) => report.check("ios_shutdown_log", "completed", &format!("{detail}{archive}")),
         ("absent", _) => report.check("ios_shutdown_log", "skipped", &format!("The phone has no sysdiagnose, which holds the shutdown log of past reboots. {how}")),
-        ("timeout", _) => report.check("ios_shutdown_log", "skipped", &format!("A sysdiagnose was still being generated when the scan ended. Scan again in a few minutes to include it.{archive}")),
-        ("too_large", _) => report.check("ios_shutdown_log", "skipped", &format!("The newest sysdiagnose is too large for the free disk space; its shutdown log was not read.{archive}")),
+        ("timeout", _) => report.check("ios_shutdown_log", "failed", &format!("A sysdiagnose was still being generated when the scan ended. Scan again in a few minutes to include it.{archive}")),
+        ("too_large", _) => report.check("ios_shutdown_log", "failed", &format!("The newest sysdiagnose is too large for the free disk space; its shutdown log was not read.{archive}")),
         ("no_shutdown_log", _) => report.check("ios_shutdown_log", "skipped", &format!("The newest sysdiagnose has no shutdown log.{archive} {how}")),
         _ => report.check("ios_shutdown_log", "failed", "The sysdiagnose could not be read over USB. The shutdown log was not analysed."),
     }

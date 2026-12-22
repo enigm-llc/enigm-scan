@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { buildPdf, pdfText } from "./pdf";
+import { drawn } from "./pdf.fixture";
 import { dictionaries } from "../shared/i18n/i18n";
 import type { ScanReport } from "./report";
 
@@ -38,7 +39,7 @@ it("paginates long reports and preserves coverage, provenance and the final find
     })),
   };
   const pdf = await buildPdf(report, dictionaries.en, "SYNTHETIC ORIGIN");
-  const output = pdf.output();
+  const output = drawn(pdf);
   const font = pdf.getFont().metadata as unknown as {
     cmap: { unicode: { codeMap: Record<number, number> } };
   };
@@ -48,7 +49,7 @@ it("paginates long reports and preserves coverage, provenance and the final find
         .toString(16)
         .padStart(4, "0"),
     ).join("");
-  expect(output.startsWith("%PDF-")).toBe(true);
+  expect(pdf.output().startsWith("%PDF-")).toBe(true);
   expect(pdf.getNumberOfPages()).toBeGreaterThan(10);
   for (const text of [
     "SYNTHETIC ORIGIN",
@@ -85,7 +86,7 @@ it("names the verdict by the source of the detections and wraps long ones", asyn
     limitations: [],
     recommendation: "Review it",
   });
-  const report = (rule: string): ScanReport => ({
+  const report = (rule?: string): ScanReport => ({
     schemaVersion: 1,
     device: "android",
     startedAt: "2026-12-10T10:00:00Z",
@@ -97,11 +98,16 @@ it("names the verdict by the source of the detections and wraps long ones", asyn
     engines: [],
     limitations: [],
     checks: [{ id: "m", name: "m", status: "completed", detail: "" }],
-    findings: [detection(rule)],
+    findings: rule ? [detection(rule)] : [],
   });
-  const text = async (rule: string, language: "en" | "fr") => {
+  const text = async (
+    rule: string | undefined,
+    language: "en" | "fr",
+    checks: ScanReport["checks"] = [],
+  ) => {
+    const base = report(rule);
     const pdf = await buildPdf(
-      report(rule),
+      { ...base, checks: [...base.checks, ...checks] },
       dictionaries[language],
       "",
       language,
@@ -109,7 +115,7 @@ it("names the verdict by the source of the detections and wraps long ones", asyn
     const font = pdf.getFont().metadata as unknown as {
       cmap: { unicode: { codeMap: Record<number, number> } };
     };
-    const output = pdf.output();
+    const output = drawn(pdf);
     return (value: string) =>
       output.includes(
         Array.from(value, (c) =>
@@ -133,4 +139,18 @@ it("names the verdict by the source of the detections and wraps long ones", asyn
   expect(
     french("Nous avons trouvé des traces d’un logiciel espion connu"),
   ).toBe(false);
+  // Without the forensic engine nothing is said to be clean, and a gap is
+  // told next to the verdict.
+  expect((await text(undefined, "en"))("No known spyware")).toBe(true);
+  const failed = await text(undefined, "en", [
+    {
+      id: "mvt_artifact_analysis",
+      name: "mvt_artifact_analysis",
+      status: "failed",
+      detail: "mvt_failed",
+    },
+  ]);
+  expect(failed("No known spyware")).toBe(false);
+  expect(failed("Not enough data to conclude")).toBe(true);
+  expect(failed("Some checks couldn’t be run.")).toBe(true);
 });

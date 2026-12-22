@@ -131,6 +131,16 @@ impl Report {
             }
             true
         });
+        // A check told twice counts once, by the time it did not complete.
+        let mut checks: Vec<Check> = Vec::new();
+        for check in self.checks.drain(..) {
+            match checks.iter_mut().find(|c| c.id == check.id) {
+                Some(kept) if kept.status == "completed" => *kept = check,
+                Some(_) => {}
+                None => checks.push(check),
+            }
+        }
+        self.checks = checks;
     }
     pub fn finish(&mut self) {
         self.join_repeats();
@@ -149,8 +159,13 @@ mod tests {
                 .findings
                 .push(test_finding(id, "r", "pass.pkpass", None));
         }
+        for status in ["completed", "failed", "completed"] {
+            report.check("twice", status, "");
+        }
         report.finish();
         report.finish();
+        assert_eq!(report.checks.len(), 1);
+        assert_eq!(report.checks[0].status, "failed");
         let seen: Vec<(&str, &str)> = report
             .findings
             .iter()

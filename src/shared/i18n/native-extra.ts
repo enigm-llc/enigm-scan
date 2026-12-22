@@ -1,4 +1,6 @@
 import type { Language } from "./i18n";
+import { GAP_PATTERNS } from "./native-gaps";
+import { MVT_PATTERNS } from "./native-mvt";
 
 /**
  * Texts written by the behaviour, link, profile and iPhone diagnostics
@@ -3370,7 +3372,7 @@ export function plural(template: string, values: readonly unknown[]) {
 export function translateFragments(value: string, language: Language) {
   let out = value;
   // `$1`… in a pattern's template; `{1?one|many}` counts by the same group.
-  for (const [pattern, tr] of PATTERNS)
+  for (const [pattern, tr] of [...MVT_PATTERNS, ...GAP_PATTERNS, ...PATTERNS])
     out = out.replace(pattern, (...m) => {
       const groups = m.slice(0, -2) as string[];
       return plural(tr[language], groups).replace(

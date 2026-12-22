@@ -39,6 +39,7 @@ type ProductCopy = {
   scanComplete: string;
   insufficient: string;
   partial: string;
+  leftover: string;
   coverage: string;
   close: string;
   rules: string;
@@ -102,6 +103,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     scanComplete: "Análisis completo",
     insufficient: "Faltan datos para concluir",
     partial: "Algunas comprobaciones no se pudieron hacer",
+    leftover:
+      "No se pudo borrar toda la copia temporal del móvil. La app la borra la próxima vez que se abra",
     coverage: "Qué hemos revisado",
     close: "Cerrar aplicación",
     rules: "Reglas verificadas",
@@ -173,6 +176,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     scanComplete: "Scan complete",
     insufficient: "Not enough data to conclude",
     partial: "Some checks couldn’t be run",
+    leftover:
+      "Part of the temporary copy of the phone couldn’t be deleted. The app deletes it the next time it opens",
     coverage: "What we checked",
     close: "Close application",
     rules: "Verified rules",
@@ -245,6 +250,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     scanComplete: "Analyse terminée",
     insufficient: "Pas assez de données pour conclure",
     partial: "Certaines vérifications n’ont pas pu être faites",
+    leftover:
+      "Une partie de la copie temporaire du téléphone n’a pas pu être supprimée. L’app la supprime à sa prochaine ouverture",
     coverage: "Ce que nous avons vérifié",
     close: "Fermer l’application",
     rules: "Règles vérifiées",
@@ -317,6 +324,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     scanComplete: "Analyse abgeschlossen",
     insufficient: "Zu wenige Daten für ein Ergebnis",
     partial: "Einige Prüfungen waren nicht möglich",
+    leftover:
+      "Ein Teil der temporären Kopie des Telefons konnte nicht gelöscht werden. Die App löscht ihn beim nächsten Öffnen",
     coverage: "Was wir geprüft haben",
     close: "Anwendung schließen",
     rules: "Verifizierte Regeln",
@@ -389,6 +398,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     scanComplete: "Analisi completata",
     insufficient: "Dati insufficienti per concludere",
     partial: "Alcuni controlli non sono stati possibili",
+    leftover:
+      "Non è stato possibile eliminare tutta la copia temporanea del telefono. L’app la elimina alla prossima apertura",
     coverage: "Cosa abbiamo controllato",
     close: "Chiudi applicazione",
     rules: "Regole verificate",
@@ -459,6 +470,8 @@ export const productCopy: Record<Language, ProductCopy> = {
     scanComplete: "Análise concluída",
     insufficient: "Dados insuficientes para concluir",
     partial: "Algumas verificações não foram possíveis",
+    leftover:
+      "Não foi possível apagar toda a cópia temporária do telemóvel. A app apaga-a da próxima vez que abrir",
     coverage: "O que verificámos",
     close: "Fechar aplicação",
     rules: "Regras verificadas",

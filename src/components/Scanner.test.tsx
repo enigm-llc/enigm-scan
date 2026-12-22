@@ -700,3 +700,92 @@ it("says which Apple USB service is missing, or that iPhone USB is not ready", a
   });
   expect(ready.container.querySelector(".capability-note")).toBeNull();
 });
+
+/** Ticks the consent, searches and waits for the ready step. */
+const reachReady = async () => {
+  fireEvent.click(await screen.findByRole("checkbox", { name: a.consent }));
+  const detect = screen.getByRole("button", { name: "Find my phone" });
+  await waitFor(() =>
+    expect((detect as HTMLButtonElement).disabled).toBe(false),
+  );
+  fireEvent.click(detect);
+  return screen.findByRole("button", { name: "Start scan" });
+};
+
+it("after an Android is unplugged, trying again searches for it again", async () => {
+  const implementation = vi.mocked(native).getMockImplementation()!;
+  let failed = false;
+  let sessions = 0;
+  vi.mocked(native).mockImplementation(async (command, args) => {
+    if (command === "list_devices") sessions += 1;
+    if (command === "start_scan") {
+      // A scan uses up the session opened by the search.
+      if (sessions === 0) throw new Error("adb_session_required");
+      sessions = 0;
+      failed = true;
+      return null;
+    }
+    if (command === "scan_status" && failed)
+      return {
+        phase: "failed",
+        artifacts: 0,
+        report: null,
+        error: "device_disconnected",
+      };
+    return implementation(command, args);
+  });
+  mount();
+  fireEvent.click(await reachReady());
+  fireEvent.click(
+    await screen.findByRole("button", { name: flowCopy.en.tryAgain }),
+  );
+  await waitFor(() => expect(sessions).toBe(1));
+  // The phone is ready again, and starting works.
+  failed = false;
+  fireEvent.click(await screen.findByRole("button", { name: "Start scan" }));
+  await waitFor(() => expect(sessions).toBe(0));
+});
+
+it("goes back to the search when the connection with the phone has ended", async () => {
+  const implementation = vi.mocked(native).getMockImplementation()!;
+  vi.mocked(native).mockImplementation(async (command, args) => {
+    if (command === "start_scan") throw new Error("adb_session_required");
+    return implementation(command, args);
+  });
+  mount();
+  fireEvent.click(await reachReady());
+  expect(await screen.findByText(a.failAdbExpired)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Start scan" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Find my phone" })).toBeTruthy();
+});
+
+it("keeps the consent box in sight while the ready step waits for it", async () => {
+  const implementation = vi.mocked(native).getMockImplementation()!;
+  const phones = ["a", "b"].map((id) => ({
+    id,
+    name: `Phone ${id}`,
+    platform: "android",
+    authorized: true,
+  }));
+  vi.mocked(native).mockImplementation(async (command, args) =>
+    command === "list_devices" ? phones : implementation(command, args),
+  );
+  mount();
+  const box = () => screen.getByRole("checkbox", { name: a.consent });
+  fireEvent.click(await screen.findByRole("checkbox", { name: a.consent }));
+  const detect = screen.getByRole("button", { name: "Find my phone" });
+  await waitFor(() =>
+    expect((detect as HTMLButtonElement).disabled).toBe(false),
+  );
+  fireEvent.click(detect);
+  const phone = await screen.findByRole("button", { name: /Phone a/ });
+  fireEvent.click(box());
+  fireEvent.click(phone);
+  fireEvent.click(box());
+  await waitFor(() =>
+    expect(
+      (screen.getByRole("button", { name: "Start scan" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false),
+  );
+});

@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { Report } from "./Report";
 import { dictionaries } from "../shared/i18n/i18n";
+import { productCopy } from "../shared/i18n/product";
 import { reportCopy } from "../shared/i18n/report";
 import { isReviewPoint } from "../core/findings";
 import type { ScanReport } from "../core/report";
@@ -233,4 +234,48 @@ it("tells traces of known spyware from signs found by Scan's own analysis", () =
       name: "We found traces of known spyware",
     }),
   ).toBeTruthy();
+});
+
+it("says when the scan could not look at everything", () => {
+  const c = productCopy.en;
+  const show = (
+    checks: [string, ScanReport["checks"][number]["status"]][],
+    cleaned: ScanReport["cleanup"] = "completed",
+  ) => {
+    cleanup();
+    const base = report([]);
+    render(
+      <Report
+        report={{
+          ...base,
+          cleanup: cleaned,
+          checks: [
+            ...base.checks,
+            ...checks.map(([id, status]) => ({
+              id,
+              name: id,
+              status,
+              detail: "",
+            })),
+          ],
+        }}
+        t={dictionaries.en}
+        language="en"
+      />,
+    );
+  };
+  // Nothing to examine is not a gap.
+  show([["mvt_Tombstones", "skipped"]]);
+  expect(screen.getByText(c.noSignals)).toBeTruthy();
+  expect(screen.queryByText(c.partial)).toBeNull();
+  expect(screen.queryByText(c.leftover)).toBeNull();
+  // Files that were there and were not read are one.
+  show([["artifact_coverage", "skipped"]]);
+  expect(screen.getByText(c.partial)).toBeTruthy();
+  // Without the forensic engine the phone is not said to be clean.
+  show([["mvt_artifact_analysis", "failed"]]);
+  expect(screen.queryByText(c.noSignals)).toBeNull();
+  expect(screen.getAllByText(c.insufficient).length).toBeGreaterThan(0);
+  show([], "partial");
+  expect(screen.getByText(c.leftover)).toBeTruthy();
 });

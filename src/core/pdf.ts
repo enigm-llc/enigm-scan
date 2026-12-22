@@ -1,3 +1,4 @@
+import { enoughToJudge, hasGaps } from "./coverage";
 import { cardTechniques, techniqueLabel } from "./attack";
 import { native } from "./agent";
 import { reportFileName, type ScanReport } from "./report";
@@ -96,7 +97,7 @@ export async function buildPdf(
   const { jsPDF } = await loadJsPdf();
   const r = reportCopy[language] ?? reportCopy.en;
   const p = productCopy[language] ?? productCopy.en;
-  const pdf = new jsPDF({ unit: "pt", format: "a4" });
+  const pdf = new jsPDF({ unit: "pt", format: "a4", compress: true });
   pdf.addFileToVFS("Roboto.ttf", reportFont);
   pdf.addFont("Roboto.ttf", "Roboto", "normal");
   pdf.setFont("Roboto", "normal");
@@ -197,9 +198,7 @@ export async function buildPdf(
   const reviews = groups.reviews.map((g) => g.lead);
   const total = detections.length;
   const completed = report.checks.filter((c) => c.status === "completed");
-  const enough =
-    completed.length > 0 &&
-    (report.artifactsAnalyzed > 0 || report.networkConnections > 0);
+  const enough = enoughToJudge(report);
   const device = report.device === "ios" ? "iPhone" : "Android";
   pdf.addImage(reportLogo, "PNG", M, 40, 96, 28.6);
   text(r.reportTitle, M + CW, 52, 9, TONE, { align: "right" });
@@ -222,6 +221,7 @@ export async function buildPdf(
   y += 22 + extra;
   if (originLabel) paragraph(originLabel, 9.5, TONE);
   if (total) paragraph(t.warning, 9.5, TONE);
+  if (hasGaps(report)) paragraph(`${p.partial}.`, 9.5, TONE);
   y += 10;
 
   // Key figures.
