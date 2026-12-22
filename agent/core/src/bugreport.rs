@@ -40,28 +40,46 @@ struct Entry {
     local: u64,
 }
 
-fn entries(file: &mut File, size: u64) -> Option<Vec<Entry>> {
-    let (offset, length) = central_directory(file, size).ok()?;
-    let directory = read_at(file, offset, length).ok()?;
-    let mut out = Vec::new();
-    let mut at = 0;
-    while u32_at(&directory, at) == Some(CENTRAL) {
-        let name_len = usize::from(u16_at(&directory, at + 28)?);
-        let extra_len = usize::from(u16_at(&directory, at + 30)?);
-        let comment_len = usize::from(u16_at(&directory, at + 32)?);
-        let name = String::from_utf8_lossy(directory.get(at + 46..at + 46 + name_len)?);
-        if !name.ends_with('/') {
-            out.push(Entry {
-                name: bounded(&name, 400),
-                method: u16_at(&directory, at + 10)?,
-                compressed: u64::from(u32_at(&directory, at + 20)?),
-                size: u64::from(u32_at(&directory, at + 24)?),
-                local: u64::from(u32_at(&directory, at + 42)?),
-            });
-        }
-        at += 46 + name_len + extra_len + comment_len;
+/// The entry of the archive's list of files at `at`, and where the next one
+/// starts; `None` when it is not an entry or does not fit in the list.
+fn entry_at(directory: &[u8], at: usize) -> Option<(Entry, usize)> {
+    if u32_at(directory, at)? != CENTRAL {
+        return None;
     }
-    (!out.is_empty()).then_some(out)
+    let name_end = at + 46 + usize::from(u16_at(directory, at + 28)?);
+    let next = name_end
+        + usize::from(u16_at(directory, at + 30)?)
+        + usize::from(u16_at(directory, at + 32)?);
+    let name = directory.get(at + 46..name_end)?;
+    let entry = Entry {
+        name: String::from_utf8_lossy(name).into_owned(),
+        method: u16_at(directory, at + 10)?,
+        compressed: u64::from(u32_at(directory, at + 20)?),
+        size: u64::from(u32_at(directory, at + 24)?),
+        local: u64::from(u32_at(directory, at + 42)?),
+    };
+    (next <= directory.len()).then_some((entry, next))
+}
+struct Listing {
+    files: Vec<Entry>,
+    /// Whether the list was read to its end and holds as many entries as the
+    /// archive says. What comes after a damaged entry cannot be found.
+    complete: bool,
+}
+fn listing(file: &mut File, size: u64) -> Option<Listing> {
+    let directory = central_directory(file, size).ok()?;
+    let bytes = read_at(file, directory.offset, directory.size).ok()?;
+    let (mut files, mut listed, mut at) = (Vec::new(), 0usize, 0);
+    while let Some((entry, next)) = entry_at(&bytes, at) {
+        listed += 1;
+        at = next;
+        if !entry.name.ends_with('/') {
+            files.push(entry);
+        }
+    }
+    let said = usize::from(directory.entries);
+    let complete = at == bytes.len() && listed.min(usize::from(u16::MAX)) == said;
+    (!files.is_empty()).then_some(Listing { files, complete })
 }
 
 /// What is left of the work allowed for one report.
@@ -75,6 +93,21 @@ impl Budget<'_> {
         self.inflated = self.inflated.checked_sub(bytes as u64)?;
         (!self.cancel.load(Ordering::Relaxed) && Instant::now() < self.deadline).then_some(())
     }
+}
+
+/// Whether a file's first block is text. Logs hold the odd raw byte some
+/// program printed; binary files are full of them.
+fn mostly_text(block: &[u8]) -> bool {
+    let mut odd = 0;
+    for chunk in block.utf8_chunks() {
+        odd += chunk.invalid().len();
+        odd += chunk
+            .valid()
+            .bytes()
+            .filter(|b| b.is_ascii_control() && !b"\t\n\r\x1b".contains(b))
+            .count();
+    }
+    is_text(block) || odd * 20 <= block.len()
 }
 
 /// Text of one entry handed on in blocks. `Ok(false)` for a file that is not
@@ -95,7 +128,7 @@ fn read_text(
     let mut source = file.take(entry.compressed);
     let mut first = true;
     let mut text = |block: &[u8]| -> bool {
-        if std::mem::take(&mut first) && !is_text(block) {
+        if std::mem::take(&mut first) && !mostly_text(block) {
             return false;
         }
         addresses.feed(block);
@@ -170,10 +203,10 @@ fn reported(rules: &VerifiedRules, report: &Report, kind: &Kind, value: &str) ->
 pub fn analyze(path: &Path, rules: &VerifiedRules, report: &mut Report, cancel: &AtomicBool) {
     let archive = File::open(path).ok().and_then(|mut file| {
         let size = file.metadata().ok()?.len();
-        let entries = entries(&mut file, size)?;
-        Some((file, entries))
+        let listing = listing(&mut file, size)?;
+        Some((file, listing))
     });
-    let Some((mut file, entries)) = archive else {
+    let Some((mut file, listing)) = archive else {
         report.check(
             "android_bugreport_addresses",
             "failed",
@@ -187,8 +220,8 @@ pub fn analyze(path: &Path, rules: &VerifiedRules, report: &mut Report, cancel: 
         cancel,
     };
     let mut matches = Matches::new(rules);
-    let (mut texts, mut unread) = (0usize, 0usize);
-    for entry in &entries {
+    let (mut texts, mut others, mut unread) = (0usize, 0usize, 0usize);
+    for entry in &listing.files {
         if cancel.load(Ordering::Relaxed) {
             unread += 1;
             break;
@@ -196,7 +229,10 @@ pub fn analyze(path: &Path, rules: &VerifiedRules, report: &mut Report, cancel: 
         let mut addresses = Addresses::new(rules);
         let outcome = read_text(&mut file, entry, &mut budget, &mut addresses);
         match outcome {
-            Some(false) => continue,
+            Some(false) => {
+                others += 1;
+                continue;
+            }
             Some(true) => texts += 1,
             None => unread += 1,
         }
@@ -207,24 +243,38 @@ pub fn analyze(path: &Path, rules: &VerifiedRules, report: &mut Report, cancel: 
             .hits
             .retain(|(kind, value)| !reported(rules, report, kind, value));
         record_hits(
-            &format!("{PLACE}{}", entry.name),
+            &format!("{PLACE}{}", bounded(&entry.name, 400)),
             found,
             report,
             &mut matches,
         );
     }
-    let detail = format!(
+    // The report counts the files looked at, not the ones the archive claims.
+    report.artifacts_analyzed = report.artifacts_analyzed.max((texts + others) as u64);
+    let mut detail = format!(
         "{texts} text files of the bug report compared with known spyware domains and addresses."
     );
-    if unread > 0 || matches.truncated {
-        report.check(
-            "android_bugreport_addresses",
-            "skipped",
-            &format!("{detail} {unread} files could not be read to the end."),
-        );
-    } else {
-        report.check("android_bugreport_addresses", "completed", &detail);
+    let without_gaps = detail.len();
+    if unread > 0 {
+        detail.push_str(&format!(" {unread} files could not be read to the end."));
     }
+    if !listing.complete {
+        detail.push_str(
+            " The report's list of files is damaged or cut short: any file after that point was not read.",
+        );
+    }
+    if matches.truncated {
+        detail.push_str(" There were too many matches: only part of them is included.");
+    }
+    report.check(
+        "android_bugreport_addresses",
+        if detail.len() == without_gaps {
+            "completed"
+        } else {
+            "skipped"
+        },
+        &detail,
+    );
 }
 
 #[cfg(test)]
@@ -311,6 +361,77 @@ mod tests {
             .starts_with("bug report: dumpstate.txt: api.indicator.invalid"));
         assert_eq!(report.checks[0].status, "completed");
         assert!(report.checks[0].detail.starts_with("2 text files"));
+    }
+    #[test]
+    fn a_damaged_list_of_files_is_never_a_complete_check() {
+        let archive = zip(&[
+            ("first.txt", b"ordinary line\n".repeat(20), false),
+            (
+                "second.txt",
+                b"https://indicator.invalid/x\n".to_vec(),
+                false,
+            ),
+            ("third.txt", b"ordinary line\n".to_vec(), true),
+        ]);
+        let report = analyzed(&archive);
+        assert_eq!(report.checks[0].status, "completed");
+        assert_eq!(report.artifacts_analyzed, 3);
+        assert_eq!(report.findings.len(), 1);
+        let entries: Vec<usize> = (0..archive.len() - 4)
+            .filter(|&at| u32_at(&archive, at) == Some(CENTRAL))
+            .collect();
+        let end = archive.len() - 22;
+        // Files before the damage still count, and only those.
+        let partial = |archive: &[u8], files: u64, what: &str| {
+            let report = analyzed(archive);
+            let check = &report.checks[0];
+            assert_eq!(check.status, "skipped", "{what}");
+            assert!(
+                check
+                    .detail
+                    .contains("list of files is damaged or cut short"),
+                "{what}: {}",
+                check.detail
+            );
+            assert_eq!(report.artifacts_analyzed, files, "{what}");
+            assert_eq!(report.findings.len(), 1, "{what}");
+        };
+        // The third entry is not an entry.
+        let mut other = archive.clone();
+        other[entries[2]] = b'X';
+        partial(&other, 2, "unexpected header");
+        // Its name, or its comment, goes past the end of the list.
+        for field in [28, 32] {
+            let mut long = archive.clone();
+            long[entries[2] + field..entries[2] + field + 2].copy_from_slice(&900u16.to_le_bytes());
+            partial(&long, 2, "entry longer than the list");
+        }
+        // The list ends in the middle of the third entry.
+        let mut cut = archive.clone();
+        let size = (end - entries[0] - 20) as u32;
+        cut[end + 12..end + 16].copy_from_slice(&size.to_le_bytes());
+        partial(&cut, 2, "list cut in an entry");
+        // It ends between two entries: only the number of files tells.
+        let size = (entries[2] - entries[0]) as u32;
+        cut[end + 12..end + 16].copy_from_slice(&size.to_le_bytes());
+        partial(&cut, 2, "list cut between entries");
+        // The archive says it holds more files than it lists.
+        let mut more = archive.clone();
+        more[end + 10..end + 12].copy_from_slice(&5000u16.to_le_bytes());
+        partial(&more, 3, "more files than listed");
+    }
+    #[test]
+    fn a_log_with_raw_bytes_is_text() {
+        let mut log = b"12-22 03:14:15.926  1000  2000 I adbd: ordinary line\n".repeat(20);
+        log.extend(b"key \0\x01\xff\xfe\n https://indicator.invalid/x\n");
+        assert!(!is_text(&log) && mostly_text(&log));
+        let picture: Vec<u8> = (0..4000u32).map(|n| (n * 37 % 256) as u8).collect();
+        assert!(!mostly_text(&picture));
+        let report = analyzed(&zip(&[("log.txt", log, false), ("a.png", picture, true)]));
+        assert_eq!(report.findings.len(), 1);
+        assert_eq!(report.checks[0].status, "completed");
+        assert!(report.checks[0].detail.starts_with("1 text files"));
+        assert_eq!(report.artifacts_analyzed, 2);
     }
     #[test]
     fn an_address_already_reported_is_not_repeated() {

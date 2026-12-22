@@ -5,7 +5,7 @@ import {
   plural,
   translateFragments,
 } from "./native-extra";
-import { GAP_DETAILS, GAP_NAMES, splitGap } from "./native-gaps";
+import { GAP_DETAILS, GAP_NAMES, GAP_SENTENCES, splitGap } from "./native-gaps";
 
 /**
  * The analysis writes checks, recommendations and limitations in English, so
@@ -1522,6 +1522,8 @@ export function checkDetail(id: string, whole: string, language: Language) {
   const { detail, gap } = splitGap(whole, language);
   return detailText(id, detail, language) + gap;
 }
+const numbers = (match: RegExpExecArray, language: Language) =>
+  match.slice(1).map((v) => (/^\d+$/.test(v) ? num(v, language) : v));
 function detailText(id: string, detail: string, language: Language) {
   const code = CODES.find(([pattern]) => pattern.test(detail));
   if (code) return code[1][language];
@@ -1532,6 +1534,13 @@ function detailText(id: string, detail: string, language: Language) {
     }).filter(Boolean);
     return parts.length ? parts.join(" ") : detail;
   }
+  const sentences = (GAP_SENTENCES[id] ?? [])
+    .map(([pattern, tr]) => {
+      const match = pattern.exec(detail);
+      return match && fmt(tr[language], numbers(match, language));
+    })
+    .filter(Boolean);
+  if (sentences.length) return sentences.join(" ");
   if (id.startsWith("mvt_") && !NAMES[id]) {
     const coverage = mvtCoverage(id, detail, language);
     if (coverage) return coverage;
@@ -1545,11 +1554,7 @@ function detailText(id: string, detail: string, language: Language) {
     ...(EXTRA_DETAILS[id] ?? []),
   ]) {
     const match = pattern.exec(detail);
-    if (match)
-      return fmt(
-        tr[language],
-        match.slice(1).map((v) => (/^\d+$/.test(v) ? num(v, language) : v)),
-      );
+    if (match) return fmt(tr[language], numbers(match, language));
   }
   // Sentences any check can give (a check skipped for want of data).
   return nativeText(detail, language);

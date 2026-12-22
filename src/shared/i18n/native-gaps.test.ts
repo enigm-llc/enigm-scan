@@ -30,6 +30,57 @@ it("says in every language what a check could not read", () => {
   ).toMatch(/Este sysdiagnose no decía: el código que ejecutaban\.$/);
 });
 
+it("says in every language how many reports were lost", () => {
+  const crashes =
+    "12 crash report(s) read over USB (180 other diagnostic reports). Crashed process names and paths were checked against signed indicators and for unusual locations; 0 executable(s) ran from folders where code never runs. The phone keeps crash reports for a limited time.";
+  for (const language of ["en", ...OTHERS] as const) {
+    const plain = checkDetail("ios_crash_reports", crashes, language);
+    const lost = (n: number) =>
+      checkDetail(
+        "ios_crash_reports",
+        `${crashes} ${n} more could not be copied or read.`,
+        language,
+      );
+    expect(plain).toMatch(/^12 /);
+    expect(lost(34).startsWith(plain)).toBe(true);
+    expect(lost(34).slice(plain.length)).toMatch(/ 34 /);
+    expect(lost(1).slice(plain.length)).not.toMatch(/\d|\{/);
+    if (language !== "en") expect(lost(34)).not.toContain("more could");
+  }
+});
+
+it("translates each sentence of a check by itself", () => {
+  const read =
+    "812 text files of the bug report compared with known spyware domains and addresses.";
+  const gaps = [
+    " 1 files could not be read to the end.",
+    " The report's list of files is damaged or cut short: any file after that point was not read.",
+    " There were too many matches: only part of them is included.",
+  ];
+  const forensic =
+    "MVT modules that read data of this phone and compared it with known indicators: 0; with nothing to read or compare: 4; failed: 21.";
+  const little = " Too little was read to say that nothing was found.";
+  for (const language of OTHERS) {
+    const say = (detail: string) =>
+      checkDetail("android_bugreport_addresses", detail, language);
+    const parts = [read, ...gaps].map((sentence) => say(sentence.trim()));
+    expect(new Set(parts).size).toBe(4);
+    expect(say(read + gaps.join(""))).toBe(parts.join(" "));
+    expect(say(read + gaps[1])).toBe(`${parts[0]} ${parts[2]}`);
+    expect(parts.join(" ")).not.toMatch(/ files | read|matches/);
+    const whole = checkDetail(
+      "mvt_artifact_analysis",
+      forensic + little,
+      language,
+    );
+    expect(whole).toMatch(/: 0\. .*: 4\. .*: 21\. /);
+    expect(whole).not.toMatch(/modules that|Too little|nothing/);
+  }
+  expect(checkDetail("mvt_artifact_analysis", "mvt_failed", "es")).toBe(
+    "No se pudo completar.",
+  );
+});
+
 it("names the place of an indicator in the reader's language", () => {
   for (const language of OTHERS)
     for (const evidence of [

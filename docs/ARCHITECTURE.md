@@ -201,7 +201,8 @@ There is no interception, no certificate installed and no decryption.
 ## The website and the download server
 
 `site/` is the website: home and downloads, built by
-`scripts/build-site.mjs`. `worker/` serves it on Cloudflare Workers, together with the published packages, which
+`scripts/build-site.mjs`. `worker/` serves it on Cloudflare Workers, together
+with the published packages, which
 come from a private storage bucket and are listed with their size and SHA-256
 in `releases/manifest.json`. Only files listed there can be downloaded. The
 worker keeps anonymous counts described in [STATISTICS.md](STATISTICS.md).

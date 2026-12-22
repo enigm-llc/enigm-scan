@@ -232,62 +232,9 @@ fn sanitize_within(
     fs::remove_dir_all(root).map_err(|_| "evidence_sanitize_failed")?;
     Err("evidence_safety_limit".into())
 }
-/// Number of files inside a zip archive (an Android bugreport), read from its
-/// end-of-central-directory record without extracting anything. The scan
-/// counts these as the files reviewed, not the single archive.
-/// The count comes from the archive itself, which the phone produced: values
-/// beyond any real bug report are ignored rather than shown as files read.
-pub const MAX_ZIP_ENTRIES: u64 = 5_000_000;
-pub fn zip_entries(path: &Path) -> Option<u64> {
-    zip_entries_raw(path).filter(|n| *n <= MAX_ZIP_ENTRIES)
-}
-fn zip_entries_raw(path: &Path) -> Option<u64> {
-    use std::io::{Read, Seek, SeekFrom};
-    let mut file = fs::File::open(path).ok()?;
-    let len = file.metadata().ok()?.len();
-    let tail = len.min(66_000 + 22);
-    file.seek(SeekFrom::Start(len - tail)).ok()?;
-    let mut buf = vec![0u8; tail as usize];
-    file.read_exact(&mut buf).ok()?;
-    let at = (0..buf.len().saturating_sub(21))
-        .rev()
-        .find(|&i| buf[i..i + 4] == [0x50, 0x4b, 0x05, 0x06])?;
-    let entries = u16::from_le_bytes([buf[at + 10], buf[at + 11]]) as u64;
-    if entries != 0xffff {
-        return Some(entries);
-    }
-    // ZIP64: the locator just before the record points at the real count.
-    let locator = at.checked_sub(20)?;
-    if buf[locator..locator + 4] != [0x50, 0x4b, 0x06, 0x07] {
-        return None;
-    }
-    let offset = u64::from_le_bytes(buf[locator + 8..locator + 16].try_into().ok()?);
-    file.seek(SeekFrom::Start(offset)).ok()?;
-    let mut record = [0u8; 40];
-    file.read_exact(&mut record).ok()?;
-    (record[..4] == [0x50, 0x4b, 0x06, 0x06])
-        .then(|| u64::from_le_bytes(record[32..40].try_into().unwrap_or_default()))
-}
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn ignores_an_implausible_zip_entry_count() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("forged.zip");
-        // ZIP64 end record claiming u64::MAX entries, its locator, then the classic record.
-        let mut zip = vec![0x50, 0x4b, 0x06, 0x06];
-        zip.extend_from_slice(&[0u8; 28]);
-        zip.extend_from_slice(&u64::MAX.to_le_bytes());
-        zip.extend_from_slice(&[0x50, 0x4b, 0x06, 0x07, 0, 0, 0, 0]);
-        zip.extend_from_slice(&0u64.to_le_bytes());
-        zip.extend_from_slice(&[1, 0, 0, 0]);
-        zip.extend_from_slice(&[0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0xff, 0xff]);
-        zip.extend_from_slice(&[0u8; 10]);
-        fs::write(&path, &zip).unwrap();
-        assert_eq!(zip_entries_raw(&path), Some(u64::MAX));
-        assert_eq!(zip_entries(&path), None);
-    }
     #[test]
     fn creates_independent_snapshot_and_leaves_source_unchanged() {
         let input = tempfile::tempdir().unwrap();
@@ -371,19 +318,5 @@ mod tests {
             b"not authorized"
         );
         assert!(sanitize_in_place(acquired.path(), &AtomicBool::new(true)).is_err());
-    }
-    #[test]
-    fn counts_the_files_inside_a_zip() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("bugreport.zip");
-        // Minimal archive: an end-of-central-directory record for 3 entries.
-        let mut eocd = vec![0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 3, 0, 3, 0];
-        eocd.extend_from_slice(&[0; 10]);
-        let mut bytes = vec![0u8; 100];
-        bytes.extend_from_slice(&eocd);
-        fs::write(&path, bytes).unwrap();
-        assert_eq!(zip_entries(&path), Some(3));
-        fs::write(&path, b"not a zip").unwrap();
-        assert_eq!(zip_entries(&path), None);
     }
 }

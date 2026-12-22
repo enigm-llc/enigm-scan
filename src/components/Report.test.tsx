@@ -8,6 +8,7 @@ import { productCopy } from "../shared/i18n/product";
 import { reportCopy } from "../shared/i18n/report";
 import { isReviewPoint } from "../core/findings";
 import type { ScanReport } from "../core/report";
+import { integrity, iphoneChecks } from "../core/coverage.fixture";
 
 afterEach(cleanup);
 
@@ -39,7 +40,7 @@ const report = (findings: ReturnType<typeof finding>[]) =>
     ruleBundleVersion: "2026112501",
     cleanup: "completed",
     engines: [],
-    checks: [{ id: "mvt", name: "mvt", status: "completed", detail: "" }],
+    checks: iphoneChecks("completed"),
     findings,
     limitations: [],
   }) as unknown as ScanReport;
@@ -272,10 +273,36 @@ it("says when the scan could not look at everything", () => {
   // Files that were there and were not read are one.
   show([["artifact_coverage", "skipped"]]);
   expect(screen.getByText(c.partial)).toBeTruthy();
-  // Without the forensic engine the phone is not said to be clean.
-  show([["mvt_artifact_analysis", "failed"]]);
-  expect(screen.queryByText(c.noSignals)).toBeNull();
-  expect(screen.getAllByText(c.insufficient).length).toBeGreaterThan(0);
   show([], "partial");
   expect(screen.getByText(c.leftover)).toBeTruthy();
+});
+
+it("never gives a clean verdict without forensic results", () => {
+  for (const [language, t] of Object.entries(dictionaries)) {
+    const c = productCopy[language as keyof typeof productCopy];
+    const show = (checks: ScanReport["checks"]) => {
+      cleanup();
+      render(
+        <Report
+          report={{ ...report([]), device: "ios", checks }}
+          t={t}
+          language={language as keyof typeof productCopy}
+        />,
+      );
+    };
+    for (const state of ["failed", "skipped", "empty"] as const) {
+      show(iphoneChecks(state));
+      expect(screen.queryByText(c.noSignals)).toBeNull();
+      expect(screen.getAllByText(c.insufficient).length).toBeGreaterThan(0);
+      expect(screen.getByText(c.partial)).toBeTruthy();
+    }
+    // The rest of the scan worked: the verdict stands, and the gap is told.
+    show([...iphoneChecks("completed"), integrity(true)]);
+    expect(screen.getByText(c.noSignals)).toBeTruthy();
+    expect(screen.getByText(c.partial)).toBeTruthy();
+    // The deep check was not asked for.
+    show([...iphoneChecks("completed"), integrity(false)]);
+    expect(screen.getByText(c.noSignals)).toBeTruthy();
+    expect(screen.queryByText(c.partial)).toBeNull();
+  }
 });

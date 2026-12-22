@@ -125,9 +125,38 @@ const LEADS: Record<string, T> = {
   ),
 };
 
+const MORE = / (\d+) more could not be copied or read\.$/;
+const MORE_LOST = t(
+  " Otros {0} no se pudieron copiar o leer.",
+  " {0} more could not be copied or read.",
+  " {0} autres n’ont pas pu être copiés ou lus.",
+  " {0} weitere konnten nicht kopiert oder gelesen werden.",
+  " Altri {0} non sono stati copiati o letti.",
+  " Outros {0} não foram copiados ou lidos.",
+);
+const ONE_LOST = t(
+  " Otro no se pudo copiar o leer.",
+  " One more could not be copied or read.",
+  " Un autre n’a pas pu être copié ou lu.",
+  " Ein weiterer konnte nicht kopiert oder gelesen werden.",
+  " Un altro non è stato copiato o letto.",
+  " Outro não foi copiado ou lido.",
+);
+
 /** A detail without its last sentence on what could not be read, and that
  *  sentence in the reader's language. */
 export function splitGap(detail: string, language: Language) {
+  const more = MORE.exec(detail);
+  if (more) {
+    const lost = Number(more[1]);
+    return {
+      detail: detail.slice(0, more.index),
+      gap: (lost === 1 ? ONE_LOST : MORE_LOST)[language].replace(
+        "{0}",
+        lost.toLocaleString(language),
+      ),
+    };
+  }
   const match = GAP.exec(detail);
   if (!match) return { detail, gap: "" };
   const parts = match[2]
@@ -166,10 +195,36 @@ export const GAP_NAMES: Record<string, T> = {
   ),
 };
 
-export const GAP_DETAILS: Record<string, Array<[RegExp, T]>> = {
+/** Details made of independent sentences, each there or not: every one is
+ *  translated by itself, in this order. */
+export const GAP_SENTENCES: Record<string, Array<[RegExp, T]>> = {
+  mvt_artifact_analysis: [
+    [
+      /MVT modules that read data of this phone and compared it with known indicators: (\d+); with nothing to read or compare: (\d+); failed: (\d+)\./,
+      t(
+        "Módulos de MVT que leyeron datos de este móvil y los compararon con indicadores conocidos: {0}. Sin nada que leer o comparar: {1}. Fallidos: {2}.",
+        "MVT modules that read data of this phone and compared it with known indicators: {0}. With nothing to read or compare: {1}. Failed: {2}.",
+        "Modules de MVT ayant lu des données de ce téléphone et les ayant comparées à des indicateurs connus : {0}. Sans rien à lire ou à comparer : {1}. En échec : {2}.",
+        "MVT-Module, die Daten dieses Telefons gelesen und mit bekannten Indikatoren verglichen haben: {0}. Ohne etwas zum Lesen oder Vergleichen: {1}. Fehlgeschlagen: {2}.",
+        "Moduli di MVT che hanno letto dati di questo telefono e li hanno confrontati con indicatori noti: {0}. Senza nulla da leggere o confrontare: {1}. Falliti: {2}.",
+        "Módulos do MVT que leram dados deste telemóvel e os compararam com indicadores conhecidos: {0}. Sem nada para ler ou comparar: {1}. Falhados: {2}.",
+      ),
+    ],
+    [
+      /Too little was read to say that nothing was found\./,
+      t(
+        "Se leyó demasiado poco para poder decir que no se encontró nada.",
+        "Too little was read to say that nothing was found.",
+        "Trop peu de données ont été lues pour pouvoir dire que rien n’a été trouvé.",
+        "Es wurde zu wenig gelesen, um sagen zu können, dass nichts gefunden wurde.",
+        "È stato letto troppo poco per poter dire che non è stato trovato nulla.",
+        "Foi lido muito pouco para se poder dizer que nada foi encontrado.",
+      ),
+    ],
+  ],
   android_bugreport_addresses: [
     [
-      /^(\d+) text files of the bug report compared with known spyware domains and addresses\.$/,
+      /^(\d+) text files of the bug report compared with known spyware domains and addresses\./,
       t(
         "{0} {0?archivo de texto del informe del móvil comparado|archivos de texto del informe del móvil comparados} con los dominios y direcciones de spyware conocidos.",
         "{0} text {0?file|files} of the phone’s report compared with known spyware domains and addresses.",
@@ -180,14 +235,36 @@ export const GAP_DETAILS: Record<string, Array<[RegExp, T]>> = {
       ),
     ],
     [
-      /^(\d+) text files of the bug report compared with known spyware domains and addresses\. (\d+) files could not be read to the end\.$/,
+      /(\d+) files could not be read to the end\./,
       t(
-        "{0} {0?archivo de texto del informe del móvil comparado|archivos de texto del informe del móvil comparados} con los dominios y direcciones de spyware conocidos. {1} no se {1?pudo|pudieron} leer hasta el final.",
-        "{0} text {0?file|files} of the phone’s report compared with known spyware domains and addresses. {1} could not be read to the end.",
-        "{0} {0?fichier texte du rapport du téléphone comparé|fichiers texte du rapport du téléphone comparés} aux domaines et adresses de logiciels espions connus. {1} n’{1?a|ont} pas pu être {1?lu|lus} jusqu’au bout.",
-        "{0} {0?Textdatei|Textdateien} des Telefonberichts mit bekannten Spyware-Domains und -Adressen verglichen. {1} {1?konnte|konnten} nicht bis zum Ende gelesen werden.",
-        "{0} file di testo del rapporto del telefono {0?confrontato|confrontati} con i domini e gli indirizzi di spyware noti. Non è stato possibile leggerne {1} fino alla fine.",
-        "{0} {0?ficheiro de texto do relatório do telemóvel comparado|ficheiros de texto do relatório do telemóvel comparados} com os domínios e endereços de spyware conhecidos. Não foi possível ler {1} até ao fim.",
+        "{0} {0?archivo|archivos} no se {0?pudo|pudieron} leer hasta el final.",
+        "{0} {0?file|files} could not be read to the end.",
+        "{0} {0?fichier n’a|fichiers n’ont} pas pu être {0?lu|lus} jusqu’au bout.",
+        "{0} {0?Datei konnte|Dateien konnten} nicht bis zum Ende gelesen werden.",
+        "{0} file non {0?è stato letto|sono stati letti} fino alla fine.",
+        "{0} {0?ficheiro não foi lido|ficheiros não foram lidos} até ao fim.",
+      ),
+    ],
+    [
+      /The report's list of files is damaged or cut short: any file after that point was not read\./,
+      t(
+        "La lista de archivos del informe está dañada o cortada: los archivos a partir de ese punto no se leyeron.",
+        "The report’s list of files is damaged or cut short: any file after that point was not read.",
+        "La liste des fichiers du rapport est endommagée ou tronquée : les fichiers situés après ce point n’ont pas été lus.",
+        "Die Dateiliste des Berichts ist beschädigt oder abgeschnitten: Dateien nach dieser Stelle wurden nicht gelesen.",
+        "L’elenco dei file del rapporto è danneggiato o troncato: i file dopo quel punto non sono stati letti.",
+        "A lista de ficheiros do relatório está danificada ou cortada: os ficheiros a partir desse ponto não foram lidos.",
+      ),
+    ],
+    [
+      /There were too many matches: only part of them is included\./,
+      t(
+        "Hubo demasiadas coincidencias: solo se incluye una parte.",
+        "There were too many matches: only part of them is included.",
+        "Il y a eu trop de correspondances : seule une partie est incluse.",
+        "Es gab zu viele Treffer: Nur ein Teil davon ist enthalten.",
+        "Ci sono state troppe corrispondenze: ne è inclusa solo una parte.",
+        "Houve demasiadas correspondências: só está incluída uma parte.",
       ),
     ],
     [
@@ -202,6 +279,9 @@ export const GAP_DETAILS: Record<string, Array<[RegExp, T]>> = {
       ),
     ],
   ],
+};
+
+export const GAP_DETAILS: Record<string, Array<[RegExp, T]>> = {
   android_app_hashes: [
     [
       /^(\d+) of (\d+) APK files could not be read/,

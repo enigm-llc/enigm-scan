@@ -495,8 +495,8 @@ fn subject(what: &str) -> Option<String> {
     Some(bounded(&format!("process {what}"), 300))
 }
 
-/// Adds the findings and checks of the integrity files to `report`. `libraries` are the libraries the system log
-/// shows loaded from outside the system (path, the processes that loaded
+/// Adds the findings and checks of the integrity files to `report`.
+/// `libraries` are the libraries the system log shows loaded from outside the system (path, the processes that loaded
 /// them, entries, first and last), `created` when the sysdiagnose was made,
 /// `jailbroken` whether programs ran from a jailbreak's folders.
 pub fn analyze(
@@ -587,10 +587,12 @@ pub fn analyze(
         };
         report.check(
             "ios_code_integrity",
+            // Skipped is for a scan without the deep check: this one had a
+            // sysdiagnose, and could not read all of it.
             if missing.is_empty() {
                 "completed"
             } else {
-                "skipped"
+                "failed"
             },
             &format!(
                 "{} running processes checked: their code signature, which process started each one, the code {} of them were running and the {} libraries they had loaded. {signs} sign(s) of code that is neither Apple's nor an installed app's.{gap}",
@@ -1014,7 +1016,7 @@ mod tests {
         };
         assert_eq!(check(TASKINFO, &spindump("")).0, "completed");
         let (status, detail) = check(TASKINFO, "");
-        assert_eq!(status, "skipped");
+        assert_eq!(status, "failed");
         assert!(
             detail.ends_with("did not say: the code they were running."),
             "{detail}"
@@ -1025,7 +1027,7 @@ mod tests {
             .map(|l| format!("{l}\n"))
             .collect();
         let (status, detail) = check(&unsigned, &spindump(""));
-        assert_eq!(status, "skipped", "{detail}");
+        assert_eq!(status, "failed", "{detail}");
         assert!(detail.contains("code signatures"), "{detail}");
     }
     #[test]

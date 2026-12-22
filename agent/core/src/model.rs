@@ -106,6 +106,12 @@ impl Report {
             rule_bundle_version:bundle_version.to_string(),cleanup:"not_started".into(),places:Default::default()}
     }
     pub fn check(&mut self, id: &str, status: &str, detail: &str) {
+        // The app refuses a whole report over a status it does not know. One
+        // that is not in the format is told as a check that did not work.
+        let status = match status {
+            "completed" | "skipped" | "unsupported" => status,
+            _ => "failed",
+        };
         self.checks.push(Check {
             id: id.into(),
             name: id.into(),
@@ -157,6 +163,32 @@ impl Report {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_check_has_a_status_of_the_format() {
+        let mut report = Report::new("android", 1);
+        for status in [
+            "completed",
+            "skipped",
+            "unsupported",
+            "failed",
+            "partial",
+            "",
+        ] {
+            report.check("x", status, "x");
+        }
+        let written: Vec<&str> = report.checks.iter().map(|c| c.status.as_str()).collect();
+        assert_eq!(
+            written,
+            [
+                "completed",
+                "skipped",
+                "unsupported",
+                "failed",
+                "failed",
+                "failed"
+            ]
+        );
+    }
     #[test]
     fn the_same_finding_twice_is_one() {
         let mut report = Report::new("ios", 1);

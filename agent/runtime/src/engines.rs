@@ -562,7 +562,7 @@ pub fn analyze_mvt(
             }
         },
     )?;
-    apply_coverage(&coverage, report)?;
+    let coverage = apply_coverage(&coverage, report)?;
     let inventory = control_file::read_bounded(
         workspace,
         crate::acquire::ANDROID_INVENTORY,
@@ -685,6 +685,7 @@ pub fn analyze_mvt(
             "Report findings are capped at 500.",
         )
     }
+    coverage.summary(unread.len(), report);
     report.limitations.push("MVT exit success does not prove all artifact modules completed. Encrypted, absent or unsupported artifacts may be skipped by the engine.".into());
     Ok(())
 }
@@ -695,7 +696,42 @@ struct ModuleCoverage {
     extraction: String,
     indicators: String,
 }
-fn apply_coverage(bytes: &[u8], report: &mut Report) -> Result<(), String> {
+/// How many modules read the phone and compared what they found, out of all
+/// that were to run, and how many failed.
+#[derive(Debug, Default)]
+struct Coverage {
+    modules: usize,
+    read: usize,
+    /// The list of an iPhone copy's files was read. It names them, and says
+    /// nothing of what they hold.
+    list: bool,
+    failed: usize,
+}
+impl Coverage {
+    /// The check the verdict rests on. MVT ends without an error also when its
+    /// modules read nothing, so it is completed only when some of them read
+    /// data and compared it, and no more were lost than worked. `unread` are
+    /// the modules whose alerts could not be read: their result is not known.
+    fn summary(&self, unread: usize, report: &mut Report) {
+        let read = self.read.saturating_sub(unread);
+        let failed = (self.failed + unread).min(self.modules);
+        let enough = read > usize::from(self.list) && failed <= read;
+        report.check(
+            "mvt_artifact_analysis",
+            if enough { "completed" } else { "failed" },
+            &format!(
+                "MVT modules that read data of this phone and compared it with known indicators: {read}; with nothing to read or compare: {}; failed: {failed}.{}",
+                self.modules.saturating_sub(read + failed),
+                if enough {
+                    ""
+                } else {
+                    " Too little was read to say that nothing was found."
+                }
+            ),
+        );
+    }
+}
+fn apply_coverage(bytes: &[u8], report: &mut Report) -> Result<Coverage, String> {
     if bytes.len() > 128 * 1024 {
         return Err("mvt_coverage_invalid".into());
     }
@@ -719,8 +755,17 @@ fn apply_coverage(bytes: &[u8], report: &mut Report) -> Result<(), String> {
             return Err("mvt_coverage_invalid".into());
         }
     }
+    let mut coverage = Coverage {
+        modules: modules.len(),
+        ..Coverage::default()
+    };
     for module in modules {
+        if module.extraction == "completed" && module.indicators == "completed" {
+            coverage.read += 1;
+            coverage.list |= module.module == "Manifest";
+        }
         let status = if module.extraction == "failed" || module.indicators == "failed" {
+            coverage.failed += 1;
             "failed"
         } else if module.extraction == "skipped" || module.indicators == "skipped" {
             "skipped"
@@ -730,7 +775,7 @@ fn apply_coverage(bytes: &[u8], report: &mut Report) -> Result<(), String> {
         report.check(&format!("mvt_{}", module.module), status,
             &format!("Extraction: {}; indicator matching: {}. Completion means the module returned; it does not imply every device artifact was accessible.", module.extraction, module.indicators));
     }
-    Ok(())
+    Ok(coverage)
 }
 #[derive(Deserialize)]
 struct Alert {
@@ -1547,6 +1592,56 @@ mod tests {
             &mut report
         )
         .is_err());
+    }
+    #[test]
+    fn only_modules_that_read_the_phone_support_a_verdict() {
+        let summary = |modules: &[(&str, &str)], unread: usize| {
+            let coverage: Vec<_> = modules
+                .iter()
+                .enumerate()
+                .map(|(n, (extraction, indicators))| {
+                    serde_json::json!({"module": format!("M{n}"), "extraction": extraction, "indicators": indicators})
+                })
+                .collect();
+            let mut report = Report::new("ios", 1);
+            apply_coverage(&serde_json::to_vec(&coverage).unwrap(), &mut report)
+                .unwrap()
+                .summary(unread, &mut report);
+            let check = report.checks.pop().unwrap();
+            assert_eq!(check.id, "mvt_artifact_analysis");
+            (check.status, check.detail)
+        };
+        const READ: (&str, &str) = ("completed", "completed");
+        const EMPTY: (&str, &str) = ("empty", "completed");
+        const ABSENT: (&str, &str) = ("skipped", "skipped");
+        const FAILED: (&str, &str) = ("failed", "skipped");
+        const NOT_COMPARED: (&str, &str) = ("completed", "failed");
+        // Nothing read, whatever the reason.
+        for modules in [
+            &[FAILED, FAILED, FAILED][..],
+            &[ABSENT, ABSENT],
+            &[EMPTY, ABSENT, EMPTY],
+            &[NOT_COMPARED, NOT_COMPARED],
+            &[("completed", "none"), FAILED, FAILED],
+        ] {
+            let (status, detail) = summary(modules, 0);
+            assert_eq!(status, "failed", "{modules:?}");
+            assert!(detail.contains("compared it with known indicators: 0;"));
+            assert!(detail.ends_with("Too little was read to say that nothing was found."));
+        }
+        // The names of the files of a copy, and none of its files.
+        let mut report = Report::new("ios", 1);
+        apply_coverage(br#"[{"module":"Manifest","extraction":"completed","indicators":"completed"},{"module":"SMS","extraction":"skipped","indicators":"skipped"}]"#, &mut report)
+            .unwrap()
+            .summary(0, &mut report);
+        assert_eq!(report.checks[2].status, "failed");
+        // Most of it lost.
+        assert_eq!(summary(&[READ, FAILED, FAILED], 0).0, "failed");
+        assert_eq!(summary(&[READ, READ], 2).0, "failed");
+        // An ordinary phone: what it does not have is not a failure.
+        let (status, detail) = summary(&[READ, READ, EMPTY, ABSENT, FAILED], 0);
+        assert_eq!(status, "completed");
+        assert_eq!(detail, "MVT modules that read data of this phone and compared it with known indicators: 2; with nothing to read or compare: 2; failed: 1.");
     }
     #[test]
     fn detects_modified_runtime_libraries() {

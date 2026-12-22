@@ -670,7 +670,7 @@ impl Traces<'_> {
         let complete = summary.complete && status.unified_log.status == "completed";
         report.check(
             "ios_unified_log",
-            if summary.files > 0 { "completed" } else { "failed" },
+            if summary.files > 0 && complete { "completed" } else { "failed" },
             &format!(
                 "{} programs that wrote {} entries to the system log ({} files{}) checked against signed process and path indicators and for executables running from unusual folders. Only which programs ran and when was read, never the messages.",
                 summary.processes.len(),
@@ -844,15 +844,19 @@ pub fn analyze(
     }
 }
 
-/// The checks that read the sysdiagnose or the system log, said to be
-/// skipped when there was nothing for them to read: a report that does not
-/// name a check reads as if it had been done.
+/// The checks that read the sysdiagnose or the system log and gave no result,
+/// with the reason: a report that does not name a check reads as if it had
+/// been done. Without the deep check they are skipped; with a sysdiagnose
+/// that lacks what they read, they failed.
 fn unread_checks(status: &Status, report: &mut Report) {
-    let made = status.sysdiagnose.status == "completed";
-    let why = if made {
-        "The sysdiagnose did not hold what this check reads."
+    let made = ["completed", "no_shutdown_log"].contains(&status.sysdiagnose.status.as_str());
+    let (outcome, why) = if made {
+        (
+            "failed",
+            "The sysdiagnose did not hold what this check reads.",
+        )
     } else {
-        "This check reads the sysdiagnose, which the deep check creates; this scan did not include it."
+        ("skipped", "This check reads the sysdiagnose, which the deep check creates; this scan did not include it.")
     };
     for id in [
         "ios_running_processes",
@@ -861,7 +865,7 @@ fn unread_checks(status: &Status, report: &mut Report) {
         "ios_unified_log",
     ] {
         if !report.checks.iter().any(|c| c.id == id) {
-            report.check(id, "skipped", why);
+            report.check(id, outcome, why);
         }
     }
 }
@@ -880,7 +884,7 @@ fn sysdiagnose_check(status: &Status, has_shutdown: bool, detail: &str, report: 
         ("absent", _) => report.check("ios_shutdown_log", "skipped", &format!("The phone has no sysdiagnose, which holds the shutdown log of past reboots. {how}")),
         ("timeout", _) => report.check("ios_shutdown_log", "failed", &format!("A sysdiagnose was still being generated when the scan ended. Scan again in a few minutes to include it.{archive}")),
         ("too_large", _) => report.check("ios_shutdown_log", "failed", &format!("The newest sysdiagnose is too large for the free disk space; its shutdown log was not read.{archive}")),
-        ("no_shutdown_log", _) => report.check("ios_shutdown_log", "skipped", &format!("The newest sysdiagnose has no shutdown log.{archive} {how}")),
+        ("no_shutdown_log", _) => report.check("ios_shutdown_log", "failed", &format!("The newest sysdiagnose has no shutdown log.{archive} {how}")),
         _ => report.check("ios_shutdown_log", "failed", "The sysdiagnose could not be read over USB. The shutdown log was not analysed."),
     }
 }
@@ -1180,12 +1184,25 @@ fn crash_check(
         (Some(a), Some(b)) => format!(" from {a} to {b}"),
         _ => String::new(),
     };
-    report.check("ios_crash_reports", "completed", &format!(
-        "{} crash report(s){span} read over USB ({} other diagnostic reports, {} unreadable, {} not copied because of size limits). Crashed process names and paths were checked against signed indicators and for unusual locations; {detections} executable(s) ran from folders where code never runs. The phone keeps crash reports for a limited time.",
+    let files = status.crash_reports.files.unwrap_or(0);
+    // Reports the phone deleted meanwhile, too large or damaged. A few are
+    // ordinary, and said; more than that is not the check it should be.
+    let skipped = status.crash_reports.skipped.unwrap_or(0);
+    let lost = unreadable.saturating_add(skipped);
+    let outcome = if lost.saturating_mul(10) > files.saturating_add(skipped) {
+        "failed"
+    } else {
+        "completed"
+    };
+    let gap = if lost == 0 {
+        String::new()
+    } else {
+        format!(" {lost} more could not be copied or read.")
+    };
+    report.check("ios_crash_reports", outcome, &format!(
+        "{} crash report(s){span} read over USB ({} other diagnostic reports). Crashed process names and paths were checked against signed indicators and for unusual locations; {detections} executable(s) ran from folders where code never runs. The phone keeps crash reports for a limited time.{gap}",
         crashes.len(),
-        status.crash_reports.files.unwrap_or(0).saturating_sub(crashes.len() as u64 + unreadable),
-        unreadable,
-        status.crash_reports.skipped.unwrap_or(0)
+        files.saturating_sub(crashes.len() as u64 + unreadable)
     ));
 }
 // Every field of a finding, in the order the report shows them.
@@ -1297,6 +1314,29 @@ mod tests {
             .unwrap();
         assert_eq!(check.status, "failed");
         assert!(check.detail.contains("the 1 already copied"));
+    }
+    #[test]
+    fn crash_reports_that_were_lost_are_told() {
+        let check = |files: u64, skipped: u64| {
+            let (rules, dir) = case(&format!(
+                r#"{{"crashReports":{{"status":"completed","files":{files},"skipped":{skipped}}}}}"#
+            ));
+            let check = analyzed(&rules, dir.path())
+                .checks
+                .into_iter()
+                .find(|c| c.id == "ios_crash_reports")
+                .unwrap();
+            (check.status, check.detail)
+        };
+        let (status, detail) = check(200, 0);
+        assert_eq!(status, "completed");
+        assert!(detail.ends_with("for a limited time."));
+        // One the phone deleted while the others were read.
+        let (status, detail) = check(200, 1);
+        assert_eq!(status, "completed");
+        assert!(detail.ends_with(" 1 more could not be copied or read."));
+        assert_eq!(check(200, 100).0, "failed");
+        assert_eq!(check(0, 3).0, "failed");
     }
     #[test]
     fn reports_on_heavy_use_say_where_a_program_ran() {
@@ -1764,6 +1804,22 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             .unwrap()
             .detail
             .contains("deep check"));
+        // With a sysdiagnose, what it lacks is a gap.
+        for status in ["completed", "no_shutdown_log"] {
+            write(
+                dir.path(),
+                serde_json::json!({"crashReports": {"status": "completed", "files": 0, "skipped": 0}, "sysdiagnose": {"status": status}}),
+                None,
+                &[],
+            );
+            let mut report = Report::new("ios", 1);
+            analyze(dir.path(), &rules(), &mut report, &Default::default());
+            for id in ["ios_shutdown_log", "ios_code_integrity", "ios_unified_log"] {
+                let check = report.checks.iter().find(|c| c.id == id).unwrap();
+                assert_eq!(check.status, "failed", "{status} {id}");
+                assert!(!check.detail.contains("deep check"), "{status} {id}");
+            }
+        }
     }
 
     #[test]

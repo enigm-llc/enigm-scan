@@ -65,7 +65,9 @@ proof of an infection, and no figure is a probability of infection.
   of the copy, whatever its size, and in all the text of the Android bug
   report (its logs and crash dumps), however they are written: as a link, with
   a port or a path, inside another link or in JSON with escaped slashes
-  (`agent/core/src/addresses.rs`, `bugreport.rs`).
+  (`agent/core/src/addresses.rs`, `bugreport.rs`). The bug report counts as
+  searched only when its list of files is read to the end, holds as many as
+  the archive says and every text file in it was read whole.
 - **MVT.** The [Mobile Verification Toolkit](https://github.com/mvt-project/mvt)
   reads the iPhone backup and the Android bug report with its own modules and
   our signed indicators.

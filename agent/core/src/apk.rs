@@ -74,10 +74,12 @@ pub fn signing_certificates(path: &Path) -> Result<Vec<Certificate>, String> {
     if size > MAX_APK_BYTES {
         return Err("apk_too_large".into());
     }
-    let (cd_offset, cd_size) = central_directory(&mut file, size)?;
-    let mut certificates = signing_block(&mut file, cd_offset).unwrap_or_default();
+    let directory = central_directory(&mut file, size)?;
+    let mut certificates = signing_block(&mut file, directory.offset).unwrap_or_default();
     if !certificates.is_full() {
-        if let Some(with_jar) = jar_signature(&mut file, cd_offset, cd_size, &certificates) {
+        if let Some(with_jar) =
+            jar_signature(&mut file, directory.offset, directory.size, &certificates)
+        {
             certificates = with_jar;
         }
     }
@@ -104,9 +106,16 @@ fn u64_at(b: &[u8], at: usize) -> Option<u64> {
     Some(u64::from_le_bytes(b.get(at..at + 8)?.try_into().ok()?))
 }
 
-/// Offset and size of the ZIP central directory, from the end of central
-/// directory record (searched in the last 64 KiB, its maximum comment).
-pub(crate) fn central_directory(file: &mut File, size: u64) -> Result<(u64, u64), String> {
+/// Where the list of files of a ZIP is, and how many files it is said to hold
+/// (`u16::MAX` stands for that many or more).
+pub(crate) struct CentralDirectory {
+    pub offset: u64,
+    pub size: u64,
+    pub entries: u16,
+}
+/// The ZIP central directory, from the end of central directory record
+/// (searched in the last 64 KiB, its maximum comment).
+pub(crate) fn central_directory(file: &mut File, size: u64) -> Result<CentralDirectory, String> {
     let tail = size.min(65_535 + 22);
     let buf = read_at(file, size - tail, tail)?;
     let at = (0..buf.len().saturating_sub(21))
@@ -118,7 +127,11 @@ pub(crate) fn central_directory(file: &mut File, size: u64) -> Result<(u64, u64)
     if cd_offset + cd_size > size || cd_size > MAX_CENTRAL_DIRECTORY {
         return Err("apk_invalid".into());
     }
-    Ok((cd_offset, cd_size))
+    Ok(CentralDirectory {
+        offset: cd_offset,
+        size: cd_size,
+        entries: u16_at(&buf, at + 10).ok_or("apk_invalid")?,
+    })
 }
 
 /// Length-prefixed (u32 LE) items of `data`.
@@ -341,10 +354,10 @@ pub fn entry_heads(path: &Path, max_entries: usize, head: usize) -> Vec<(String,
     let Ok(size) = file.metadata().map(|m| m.len()) else {
         return out;
     };
-    let Ok((cd_offset, cd_size)) = central_directory(&mut file, size) else {
+    let Ok(directory) = central_directory(&mut file, size) else {
         return out;
     };
-    let Ok(cd) = read_at(&mut file, cd_offset, cd_size) else {
+    let Ok(cd) = read_at(&mut file, directory.offset, directory.size) else {
         return out;
     };
     let mut at = 0;

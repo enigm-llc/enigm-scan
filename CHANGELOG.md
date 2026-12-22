@@ -27,10 +27,14 @@ says plainly what it could not check.
 - Network: repeated connections to an address that never had a name are
   reported also when they are plain HTTP.
 - Report: a finding seen twice no longer makes the app discard the whole
-  result.
-- Report: when the forensic engine could not run, the verdict says there is not
-  enough data instead of finding nothing, and the PDF says when some checks
-  could not be run. Checks that were cut short are no longer shown as complete.
+  result, nor does an Android app from outside the stores whose signing
+  certificate could not be read.
+- Report: the verdict says that nothing was found only when the forensic
+  engine read the phone's data and compared it. When it could not run, read
+  nothing or lost more than it read, the verdict says there is not enough data,
+  and the PDF says when some checks could not be run. Checks that were cut
+  short, such as a bug report with a damaged list of files, are no longer shown
+  as complete.
 - Report: the forensic engine's messages are shown in the app's six languages.
 - iPhone: when the passcode prompt goes unanswered and the copy starts again
   with the network check on, the scan no longer fails at the end. Cancelling
@@ -309,6 +313,7 @@ Fewer false alarms from our own rules, after a review of every one of them.
 - iPhone: the network is observed for as long as the copy runs, up to two
   hours, instead of fifteen minutes at most: spyware reports to its servers
   at intervals, so a long copy now sees more of them.
+
 ## 1.1.0 — 29 November 2026
 
 - Windows: the app finds the phone again on Windows 11. The programs that

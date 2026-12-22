@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { buildPdf, pdfText } from "./pdf";
 import { drawn } from "./pdf.fixture";
 import { dictionaries } from "../shared/i18n/i18n";
+import { integrity, iphoneChecks } from "./coverage.fixture";
 import type { ScanReport } from "./report";
 
 it("paginates long reports and preserves coverage, provenance and the final finding", async () => {
@@ -86,7 +87,10 @@ it("names the verdict by the source of the detections and wraps long ones", asyn
     limitations: [],
     recommendation: "Review it",
   });
-  const report = (rule?: string): ScanReport => ({
+  const report = (
+    rule: string | undefined,
+    checks: ScanReport["checks"],
+  ): ScanReport => ({
     schemaVersion: 1,
     device: "android",
     startedAt: "2026-12-10T10:00:00Z",
@@ -97,17 +101,16 @@ it("names the verdict by the source of the detections and wraps long ones", asyn
     cleanup: "completed",
     engines: [],
     limitations: [],
-    checks: [{ id: "m", name: "m", status: "completed", detail: "" }],
+    checks,
     findings: rule ? [detection(rule)] : [],
   });
   const text = async (
     rule: string | undefined,
     language: "en" | "fr",
-    checks: ScanReport["checks"] = [],
+    checks = iphoneChecks("completed"),
   ) => {
-    const base = report(rule);
     const pdf = await buildPdf(
-      { ...base, checks: [...base.checks, ...checks] },
+      report(rule, checks),
       dictionaries[language],
       "",
       language,
@@ -139,18 +142,22 @@ it("names the verdict by the source of the detections and wraps long ones", asyn
   expect(
     french("Nous avons trouvé des traces d’un logiciel espion connu"),
   ).toBe(false);
-  // Without the forensic engine nothing is said to be clean, and a gap is
-  // told next to the verdict.
-  expect((await text(undefined, "en"))("No known spyware")).toBe(true);
-  const failed = await text(undefined, "en", [
-    {
-      id: "mvt_artifact_analysis",
-      name: "mvt_artifact_analysis",
-      status: "failed",
-      detail: "mvt_failed",
-    },
+  // Without forensic results nothing is said to be clean, and a gap is told
+  // next to the verdict.
+  const PARTIAL = "Some checks couldn’t be run.";
+  const whole = await text(undefined, "en");
+  expect(whole("No known spyware")).toBe(true);
+  expect(whole(PARTIAL)).toBe(false);
+  for (const state of ["failed", "skipped", "empty"] as const) {
+    const without = await text(undefined, "en", iphoneChecks(state));
+    expect(without("No known spyware"), state).toBe(false);
+    expect(without("Not enough data to conclude"), state).toBe(true);
+    expect(without(PARTIAL), state).toBe(true);
+  }
+  const cut = await text(undefined, "en", [
+    ...iphoneChecks("completed"),
+    integrity(true),
   ]);
-  expect(failed("No known spyware")).toBe(false);
-  expect(failed("Not enough data to conclude")).toBe(true);
-  expect(failed("Some checks couldn’t be run.")).toBe(true);
+  expect(cut("No known spyware")).toBe(true);
+  expect(cut(PARTIAL)).toBe(true);
 });
