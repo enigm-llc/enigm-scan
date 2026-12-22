@@ -36,9 +36,20 @@ export const EXTRA_TEXTS: Array<[RegExp, T]> = [
       "Esta comprobación lee el sysdiagnose, que crea el análisis profundo; este análisis no lo incluyó.",
       "This check reads the sysdiagnose, which the deep check creates; this scan did not include it.",
       "Cette vérification lit le sysdiagnose, que crée l’analyse approfondie ; cette analyse ne l’a pas inclus.",
-      "Diese Prüfung liest die Sysdiagnose, die die gründliche Analyse erstellt; diese Analyse hat sie nicht einbezogen.",
+      "Diese Prüfung liest die Sysdiagnose, die die Tiefenprüfung erstellt; diese Analyse hat sie nicht einbezogen.",
       "Questo controllo legge il sysdiagnose, creato dall’analisi approfondita; questa analisi non lo ha incluso.",
-      "Esta verificação lê o sysdiagnose, que a análise aprofundada cria; esta análise não o incluiu.",
+      "Esta verificação lê o sysdiagnose, que a análise profunda cria; esta análise não o incluiu.",
+    ),
+  ],
+  [
+    /^The sysdiagnose this check reads could not be read\.$/,
+    t(
+      "No se pudo leer el sysdiagnose que necesita esta comprobación.",
+      "The sysdiagnose this check reads could not be read.",
+      "Le sysdiagnose dont cette vérification a besoin n’a pas pu être lu.",
+      "Die Sysdiagnose, die diese Prüfung braucht, konnte nicht gelesen werden.",
+      "Non è stato possibile leggere il sysdiagnose di cui questo controllo ha bisogno.",
+      "Não foi possível ler o sysdiagnose de que esta verificação precisa.",
     ),
   ],
   [
@@ -3862,6 +3873,17 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
         "Das iPhone hat keine Sysdiagnose, die das Ausschaltprotokoll enthält. Um sie einzubeziehen, wählen Sie vor dem Start die Tiefenprüfung.",
         "L’iPhone non ha un sysdiagnose, che contiene il registro di spegnimento. Per includerlo, scegli l’analisi approfondita prima di iniziare.",
         "O iPhone não tem um sysdiagnose, que guarda o registo de encerramento. Para o incluir, escolha a análise profunda antes de começar.",
+      ),
+    ],
+    [
+      /^The sysdiagnose asked for in this scan was not found on the phone/,
+      t(
+        "El sysdiagnose pedido en este análisis no estaba en el iPhone al terminar. Vuelve a analizar con el análisis profundo para incluirlo.",
+        "The sysdiagnose asked for in this scan was not on the iPhone at the end. Scan again with the deep check to include it.",
+        "Le sysdiagnose demandé pendant cette analyse n’était pas sur l’iPhone à la fin. Relancez l’analyse avec l’analyse approfondie pour l’inclure.",
+        "Die in dieser Analyse angeforderte Sysdiagnose war am Ende nicht auf dem iPhone. Analysieren Sie erneut mit der Tiefenprüfung, um sie einzubeziehen.",
+        "Il sysdiagnose richiesto in questa analisi non era sull’iPhone alla fine. Ripeti l’analisi con l’analisi approfondita per includerlo.",
+        "O sysdiagnose pedido nesta análise não estava no iPhone no fim. Repita a análise com a análise profunda para o incluir.",
       ),
     ],
     [

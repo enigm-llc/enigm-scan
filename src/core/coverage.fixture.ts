@@ -50,3 +50,29 @@ export const integrity = (made: boolean): Checks[number] => ({
     ? "410 running processes checked: their code signature, which process started each one, the code 0 of them were running and the 0 libraries they had loaded. 0 sign(s) of code that is neither Apple's nor an installed app's. This sysdiagnose did not say: the code they were running."
     : "This check reads the sysdiagnose, which the deep check creates; this scan did not include it.",
 });
+
+/** What an iPhone scan says of its sysdiagnose: the phone has none and nobody
+ *  asked for one, the phone could not be read, or the one asked for is not
+ *  there. */
+export function sysdiagnose(state: "absent" | "failed" | "missing"): Checks {
+  const status = state === "absent" ? "skipped" : "failed";
+  const shutdown = {
+    absent:
+      "The phone has no sysdiagnose, which holds the shutdown log of past reboots.",
+    failed:
+      "The sysdiagnose could not be read over USB. The shutdown log was not analysed.",
+    missing:
+      "The sysdiagnose asked for in this scan was not found on the phone. Scan again with the deep check to include it.",
+  }[state];
+  const others =
+    state === "absent"
+      ? integrity(false).detail
+      : "The sysdiagnose this check reads could not be read.";
+  return [
+    ["ios_shutdown_log", shutdown],
+    ["ios_running_processes", others],
+    ["ios_code_integrity", others],
+    ["ios_system_volume", others],
+    ["ios_unified_log", others],
+  ].map(([id, detail]) => ({ id, name: id, status, detail }));
+}

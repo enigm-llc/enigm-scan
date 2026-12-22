@@ -763,11 +763,14 @@ pub fn analyze(
     report: &mut Report,
     cancel: &std::sync::atomic::AtomicBool,
 ) {
-    let Some(status) = read_bounded(&dir.join("status.json"), 64 * 1024)
-        .and_then(|t| serde_json::from_str::<Status>(&t).ok())
-    else {
+    // Made by the iPhone transport: a copy chosen from a folder has none.
+    if !dir.is_dir() {
         return;
-    };
+    }
+    // Without its account of what it read, everything it was to read failed.
+    let status = read_bounded(&dir.join("status.json"), 64 * 1024)
+        .and_then(|t| serde_json::from_str::<Status>(&t).ok())
+        .unwrap_or_default();
     let mut traces = Traces {
         matches: Matches::new(rules),
         places: BTreeMap::new(),
@@ -846,17 +849,14 @@ pub fn analyze(
 
 /// The checks that read the sysdiagnose or the system log and gave no result,
 /// with the reason: a report that does not name a check reads as if it had
-/// been done. Without the deep check they are skipped; with a sysdiagnose
-/// that lacks what they read, they failed.
+/// been done. They are skipped only when the phone was read and has no
+/// sysdiagnose, nor was seen making one. Any other way of having no result
+/// is a failure.
 fn unread_checks(status: &Status, report: &mut Report) {
-    let made = ["completed", "no_shutdown_log"].contains(&status.sysdiagnose.status.as_str());
-    let (outcome, why) = if made {
-        (
-            "failed",
-            "The sysdiagnose did not hold what this check reads.",
-        )
-    } else {
-        ("skipped", "This check reads the sysdiagnose, which the deep check creates; this scan did not include it.")
+    let (outcome, why) = match status.sysdiagnose.status.as_str() {
+        "absent" => ("skipped", "This check reads the sysdiagnose, which the deep check creates; this scan did not include it."),
+        "completed" | "no_shutdown_log" => ("failed", "The sysdiagnose did not hold what this check reads."),
+        _ => ("failed", "The sysdiagnose this check reads could not be read."),
     };
     for id in [
         "ios_running_processes",
@@ -884,6 +884,7 @@ fn sysdiagnose_check(status: &Status, has_shutdown: bool, detail: &str, report: 
         ("absent", _) => report.check("ios_shutdown_log", "skipped", &format!("The phone has no sysdiagnose, which holds the shutdown log of past reboots. {how}")),
         ("timeout", _) => report.check("ios_shutdown_log", "failed", &format!("A sysdiagnose was still being generated when the scan ended. Scan again in a few minutes to include it.{archive}")),
         ("too_large", _) => report.check("ios_shutdown_log", "failed", &format!("The newest sysdiagnose is too large for the free disk space; its shutdown log was not read.{archive}")),
+        ("missing", _) => report.check("ios_shutdown_log", "failed", &format!("The sysdiagnose asked for in this scan was not found on the phone. Scan again with the deep check to include it.{archive}")),
         ("no_shutdown_log", _) => report.check("ios_shutdown_log", "failed", &format!("The newest sysdiagnose has no shutdown log.{archive} {how}")),
         _ => report.check("ios_shutdown_log", "failed", "The sysdiagnose could not be read over USB. The shutdown log was not analysed."),
     }
@@ -1724,7 +1725,8 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
     fn signed_process_and_path_indicators_match_and_missing_data_adds_nothing() {
         let dir = tempfile::tempdir().unwrap();
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report, &Default::default());
+        let none = dir.path().join("none");
+        analyze(&none, &rules(), &mut report, &Default::default());
         assert!(report.findings.is_empty() && report.checks.is_empty());
         // Real Pegasus process name from the signed bundle.
         let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
@@ -1804,20 +1806,39 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             .unwrap()
             .detail
             .contains("deep check"));
-        // With a sysdiagnose, what it lacks is a gap.
-        for status in ["completed", "no_shutdown_log"] {
+        // Whatever else left them without a result is a gap: a sysdiagnose
+        // that lacks what they read, one that could not be read, one the
+        // phone was asked for and is not there, or no account of it at all.
+        for status in [
+            "completed",
+            "no_shutdown_log",
+            "failed",
+            "timeout",
+            "too_large",
+            "missing",
+            "",
+        ] {
             write(
                 dir.path(),
                 serde_json::json!({"crashReports": {"status": "completed", "files": 0, "skipped": 0}, "sysdiagnose": {"status": status}}),
                 None,
                 &[],
             );
+            if status.is_empty() {
+                std::fs::remove_file(dir.path().join("status.json")).unwrap();
+            }
             let mut report = Report::new("ios", 1);
             analyze(dir.path(), &rules(), &mut report, &Default::default());
-            for id in ["ios_shutdown_log", "ios_code_integrity", "ios_unified_log"] {
+            for id in [
+                "ios_shutdown_log",
+                "ios_running_processes",
+                "ios_code_integrity",
+                "ios_system_volume",
+                "ios_unified_log",
+            ] {
                 let check = report.checks.iter().find(|c| c.id == id).unwrap();
                 assert_eq!(check.status, "failed", "{status} {id}");
-                assert!(!check.detail.contains("deep check"), "{status} {id}");
+                assert!(!check.detail.contains("did not include"), "{status} {id}");
             }
         }
     }

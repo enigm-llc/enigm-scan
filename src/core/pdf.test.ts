@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { buildPdf, pdfText } from "./pdf";
 import { drawn } from "./pdf.fixture";
 import { dictionaries } from "../shared/i18n/i18n";
-import { integrity, iphoneChecks } from "./coverage.fixture";
+import { integrity, iphoneChecks, sysdiagnose } from "./coverage.fixture";
 import type { ScanReport } from "./report";
 
 it("paginates long reports and preserves coverage, provenance and the final finding", async () => {
@@ -157,10 +157,17 @@ it("says that nothing was found only with forensic results", async () => {
     expect(without("Not enough data to conclude"), state).toBe(true);
     expect(without(PARTIAL), state).toBe(true);
   }
-  const cut = await text(undefined, "en", [
-    ...iphoneChecks("completed"),
-    integrity(true),
-  ]);
-  expect(cut("No known spyware")).toBe(true);
-  expect(cut(PARTIAL)).toBe(true);
+  for (const [gap, told] of [
+    [[integrity(true)], true],
+    [sysdiagnose("failed"), true],
+    [sysdiagnose("missing"), true],
+    [sysdiagnose("absent"), false],
+  ] as const) {
+    const cut = await text(undefined, "en", [
+      ...iphoneChecks("completed"),
+      ...gap,
+    ]);
+    expect(cut("No known spyware")).toBe(true);
+    expect(cut(PARTIAL)).toBe(told);
+  }
 });

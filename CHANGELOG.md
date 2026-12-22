@@ -9,6 +9,9 @@ says plainly what it could not check.
   path, inside another link, in the JSON that iPhone apps write), in text files
   of any size, and in all the text of the Android bug report: its logs and
   crash dumps were not searched for them before.
+- iPhone, deep check: when the phone's diagnostic files cannot be read, or the
+  ones it was asked for are not there at the end, the report says so. Before,
+  it said that the phone had none, and an old one could be taken for the new.
 - iPhone, deep check: a program is judged by the path the system gives for
   it, not only by the name it shows in the process list. iOS's reports on
   programs that use the phone heavily are read too.

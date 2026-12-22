@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { enoughToJudge, hasGaps } from "./coverage";
-import { integrity, iphoneChecks } from "./coverage.fixture";
+import { integrity, iphoneChecks, sysdiagnose } from "./coverage.fixture";
 import type { ScanReport } from "./report";
 
 type Checks = ScanReport["checks"];
@@ -42,6 +42,9 @@ it("tells what was left out from what was not there", () => {
     hasGaps(report([...iphoneChecks("completed"), ...checks]));
   expect(gap(integrity(false))).toBe(false);
   expect(gap(integrity(true))).toBe(true);
+  expect(gap(...sysdiagnose("absent"))).toBe(false);
+  expect(gap(...sysdiagnose("failed"))).toBe(true);
+  expect(gap(...sysdiagnose("missing"))).toBe(true);
   expect(gap(check("mvt_Whatsapp", "skipped"))).toBe(false);
   expect(gap(check("network_pcap", "skipped"))).toBe(false);
   for (const id of [

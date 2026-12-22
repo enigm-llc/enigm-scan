@@ -8,7 +8,7 @@ import { productCopy } from "../shared/i18n/product";
 import { reportCopy } from "../shared/i18n/report";
 import { isReviewPoint } from "../core/findings";
 import type { ScanReport } from "../core/report";
-import { integrity, iphoneChecks } from "../core/coverage.fixture";
+import { integrity, iphoneChecks, sysdiagnose } from "../core/coverage.fixture";
 
 afterEach(cleanup);
 
@@ -300,8 +300,13 @@ it("never gives a clean verdict without forensic results", () => {
     show([...iphoneChecks("completed"), integrity(true)]);
     expect(screen.getByText(c.noSignals)).toBeTruthy();
     expect(screen.getByText(c.partial)).toBeTruthy();
+    for (const state of ["failed", "missing"] as const) {
+      show([...iphoneChecks("completed"), ...sysdiagnose(state)]);
+      expect(screen.getByText(c.noSignals)).toBeTruthy();
+      expect(screen.getByText(c.partial)).toBeTruthy();
+    }
     // The deep check was not asked for.
-    show([...iphoneChecks("completed"), integrity(false)]);
+    show([...iphoneChecks("completed"), ...sysdiagnose("absent")]);
     expect(screen.getByText(c.noSignals)).toBeTruthy();
     expect(screen.queryByText(c.partial)).toBeNull();
   }
