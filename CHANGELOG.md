@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.3.2
+
+More evidence is read, less is taken for spyware by mistake, and the report
+says plainly what it could not check.
+
+- Known spyware servers are found however they are written (with a port or a
+  path, inside another link, in the JSON that iPhone apps write), in text files
+  of any size, and in all the text of the Android bug report: its logs and
+  crash dumps were not searched for them before.
+- iPhone, deep check: a program is judged by the path the system gives for
+  it, not only by the name it shows in the process list. iOS's reports on
+  programs that use the phone heavily are read too.
+- iPhone: findings from messages, browsing history and network records carry
+  their date.
+- Android: opening an app no longer covers that it recorded sound or video
+  unseen; an app installed by another one that did not come from a store, or
+  over USB under another app's name, is judged as what it is.
+- Android: an app installed only in a work profile or Secure Folder is no
+  longer taken for a hidden one, and on Android 9 apps in daily use are no
+  longer said to have never been on screen.
+- iPhone: a version of iOS newer than the app's indicators is no longer said
+  to be out of support.
+- Links: `lcloud`, `linkedln` and addresses such as `apple.com-id.example` in
+  messages are recognised as imitations. Turkish names with a dotless i are not.
+- Network: repeated connections to an address that never had a name are
+  reported also when they are plain HTTP.
+- Report: a finding seen twice no longer makes the app discard the whole
+  result.
+- Report: when the forensic engine could not run, the verdict says there is not
+  enough data instead of finding nothing, and the PDF says when some checks
+  could not be run. Checks that were cut short are no longer shown as complete.
+- Report: the forensic engine's messages are shown in the app's six languages.
+- iPhone: when the passcode prompt goes unanswered and the copy starts again
+  with the network check on, the scan no longer fails at the end. Cancelling
+  revokes the pairing made for the scan.
+- Windows: an Android command whose answer filled its last USB packet no longer
+  waits until its time limit.
+- Android: after unplugging the phone, "Try again" searches for it again.
+- Closing the app during the scan of a very full phone waits, out of sight,
+  until its copy has been deleted.
+- An encrypted iPhone copy that does not fit in the free space says so, instead
+  of asking to check the password. Saving the report never replaces another
+  file without asking.
+
 ## 1.3.1 — 21 December 2026
 
 A security update: the forensic engine no longer starts another program to

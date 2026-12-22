@@ -857,7 +857,12 @@ fn parse_alerts_with_rules(
             ),
             1800,
         );
-        let evidence = readable(&a.message, &a.matched_indicator);
+        let message = if utc {
+            utc_dates(&a.message)
+        } else {
+            a.message.clone()
+        };
+        let evidence = readable(&message, &a.matched_indicator);
         let hash = enigm_scan_core::hex(&Sha256::digest(
             format!(
                 "{}{}{}",
@@ -921,7 +926,7 @@ fn parse_alerts_with_rules(
                 category: "apple_threat_notification".into(),
                 source: "https://support.apple.com/102174".into(),
                 // The notice and its date; the message itself stays out.
-                evidence: bounded(&a.message, 300),
+                evidence: bounded(&message, 300),
                 severity: "critical".into(),
                 confidence: "high".into(),
                 timestamp,
@@ -999,6 +1004,28 @@ fn event_date(time: Option<&str>, event: &serde_json::Value, utc: bool) -> Optio
     .into_iter()
     .flatten()
     .find_map(enigm_scan_core::extractions::utc_date)
+}
+/// MVT's plain UTC dates inside a message (`2026-04-15 06:20:02.000000`) as
+/// complete ones, which the report shows in the reader's own time.
+fn utc_dates(message: &str) -> String {
+    const LENGTH: usize = "2026-04-15 06:20:02.000000".len();
+    let mut out = String::with_capacity(message.len());
+    let mut rest = message;
+    while let Some(next) = rest.chars().next() {
+        let date = rest
+            .get(..LENGTH)
+            .filter(|d| d.starts_with(|c: char| c.is_ascii_digit()) && d[19..].starts_with('.'))
+            .and_then(enigm_scan_core::extractions::utc_date);
+        let taken = if let Some(date) = date {
+            out.push_str(&date);
+            LENGTH
+        } else {
+            out.push(next);
+            next.len_utf8()
+        };
+        rest = &rest[taken..];
+    }
+    out
 }
 /// What the report shows of an alert: MVT's message, and the value that
 /// matched when the message does not already name it.
@@ -1467,6 +1494,35 @@ mod tests {
         )
         .unwrap();
         assert_ne!(findings[0].rule, rule.id);
+    }
+    #[test]
+    fn dates_in_a_message_are_complete() {
+        assert_eq!(
+            utc_dates(
+                "Apple warning about state-sponsored attack received on 2026-04-15 06:20:02.000000"
+            ),
+            "Apple warning about state-sponsored attack received on 2026-04-15T06:20:02Z"
+        );
+        assert_eq!(utc_dates("móvil 2026-04-15 é"), "móvil 2026-04-15 é");
+        let date = |time, event| event_date(time, &event, true);
+        assert_eq!(
+            date(
+                Some(""),
+                serde_json::json!({"isodate": "2026-04-15 06:20:02.000000"})
+            )
+            .as_deref(),
+            Some("2026-04-15T06:20:02Z")
+        );
+        assert_eq!(date(Some("2026-04-15"), serde_json::json!({})), None);
+        // An Android phone's own clock: its zone is not known.
+        assert_eq!(
+            event_date(
+                Some("2026-04-15 06:20:02.000000"),
+                &serde_json::json!({}),
+                false
+            ),
+            None
+        );
     }
     #[test]
     fn unknown_mvt_schema_fails_closed() {

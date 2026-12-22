@@ -79,7 +79,7 @@ window.SCAN = {
   ],
   [
    "¿Qué es el análisis profundo del iPhone y es obligatorio?",
-   "Es una opción que puedes marcar antes de empezar. Justo después de «Confiar», te pedimos pulsar a la vez los tres botones que te marcamos y soltarlos al notar la vibración. El iPhone genera entonces un registro de diagnóstico y la copia empieza en cuanto lo confirma. De ese registro solo leemos los informes de fallos, el registro de apagado, la lista de procesos en marcha con su firma y el código que ejecutan, y qué programas se ejecutaron en los últimos días (nunca sus mensajes), donde spyware como Pegasus ha dejado huella, y el resto se borra. No mantengas los botones pulsados, porque llamarías a emergencias. Si no lo marcas, o pulsas «Seguir sin análisis profundo», el análisis sigue igual."
+   "Es una opción que puedes marcar antes de empezar. Justo después de «Confiar», te pedimos pulsar a la vez los tres botones que te marcamos y soltarlos al notar la vibración. El iPhone genera entonces un registro de diagnóstico; cuando lo confirma, pulsas «Empezar análisis» y empieza la copia. De ese registro solo leemos los informes de fallos, el registro de apagado, la lista de procesos en marcha con su firma y el código que ejecutan, y qué programas se ejecutaron en los últimos días (nunca sus mensajes), donde spyware como Pegasus ha dejado huella, y el resto se borra. No mantengas los botones pulsados, porque llamarías a emergencias. Si no lo marcas, o pulsas «Seguir sin análisis profundo», el análisis sigue igual."
   ],
   [
    "¿Cómo activo la depuración USB en mi móvil Android?",

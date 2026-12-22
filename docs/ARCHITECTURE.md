@@ -105,8 +105,8 @@ only the network its job needs:
 | --------------------------------- | ------------------------------------------------ |
 | MVT (analysis, backup decryption) | none, local sockets included                     |
 | iPhone transport                  | Apple's USB multiplexer (a local socket), no TCP |
-| adb server (macOS, Linux)         | USB devices and its own socket file              |
-| adb commands (macOS, Linux)       | a connection to that socket only                 |
+| adb server (macOS, Linux)         | USB devices and local sockets, no TCP            |
+| adb commands (macOS, Linux)       | local sockets, to reach that server; no TCP      |
 
 On Linux this is Landlock (files, TCP ports, abstract sockets and signals)
 and a seccomp filter on socket creation, connection and io_uring, set up
@@ -200,8 +200,8 @@ There is no interception, no certificate installed and no decryption.
 
 ## The website and the download server
 
-`src/App.tsx` is the website: home, how it works and downloads. `worker/`
-serves it on Cloudflare Workers, together with the published packages, which
+`site/` is the website: home and downloads, built by
+`scripts/build-site.mjs`. `worker/` serves it on Cloudflare Workers, together with the published packages, which
 come from a private storage bucket and are listed with their size and SHA-256
 in `releases/manifest.json`. Only files listed there can be downloaded. The
 worker keeps anonymous counts described in [STATISTICS.md](STATISTICS.md).

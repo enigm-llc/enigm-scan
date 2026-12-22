@@ -59,9 +59,13 @@ proof of an infection, and no figure is a probability of infection.
   email addresses, system properties and configuration profiles, from the
   public research listed in [intelligence/README.md](../intelligence/README.md).
   They are searched in the phone's copy, in MVT's results, in the Android app
-  inventory, its APKs and open connections, in iPhone crash reports, the
-  shutdown log and the system log, and in the network traffic when it is
-  observed.
+  inventory, its APKs and open connections, in iPhone crash and diagnostic
+  reports, the shutdown log and the system log, and in the network traffic
+  when it is observed. Domains and addresses are searched in every text file
+  of the copy, whatever its size, and in all the text of the Android bug
+  report (its logs and crash dumps), however they are written: as a link, with
+  a port or a path, inside another link or in JSON with escaped slashes
+  (`agent/core/src/addresses.rs`, `bugreport.rs`).
 - **MVT.** The [Mobile Verification Toolkit](https://github.com/mvt-project/mvt)
   reads the iPhone backup and the Android bug report with its own modules and
   our signed indicators.
@@ -69,8 +73,11 @@ proof of an infection, and no figure is a probability of infection.
   whether it hides its icon, the special access it holds (accessibility,
   notifications, device administrator, keyboard, default SMS app, default
   phone app, call screening, always-on VPN), the sensitive permissions it was granted, its recent use of the
-  microphone, camera, location and screen recording while not on screen and
-  of drawing over other apps, and signs of a modified system. Every APK of
+  microphone, camera, location and screen recording while not on screen
+  (opening the app later does not cover it) and
+  of drawing over other apps, and signs of a modified system. An app installed
+  only in another space of the phone, such as a work profile, shows its icon
+  there and is not taken for a hidden one. Every APK of
   each app is hashed, split parts included. The APK of each app that did not
   come from a store (Google Play, the phone maker's, F-Droid and its clients,
   Aurora Store) or the system image is copied over USB and its signing
@@ -82,7 +89,10 @@ proof of an infection, and no figure is a probability of infection.
   log, the process list and the system log of a sysdiagnose. The system log
   keeps days of entries, each naming the program that wrote it; only which
   programs ran, from where and when is read, never the messages. Some spyware
-  has left processes running from folders where code never runs.
+  has left processes running from folders where code never runs. A program
+  chooses the name it shows in the process list; its real path is read from
+  the spindump, and from iOS's reports on programs that use the phone
+  heavily.
 - **Code that breaks the system's rules.** Unknown spyware has no indicator,
   but it still has to run, and the phone's system sets rules on how code runs
   that spyware has to break. With the deep check, the sysdiagnose shows how
@@ -126,7 +136,8 @@ proof of an infection, and no figure is a probability of infection.
   bulletin and the phone vulnerabilities CISA lists as exploited. A phone
   behind on updates is a review point, not a sign of spyware.
 - **Links and infrastructure.** Look-alike domains in messages and browsing
-  history, and hosts on services that spyware without servers of its own
+  history (letters that look the same, such as `lcloud`, and a brand's address
+  placed in front of another one, such as `apple.com-id.example`), and hosts on services that spyware without servers of its own
   reports to, checked in with at a steady pace.
 
 - **What spyware did before, generalised.** The investigations below
@@ -146,9 +157,10 @@ proof of an infection, and no figure is a probability of infection.
   | Predator (Cisco Talos, 2023) | Root loader in `/data/local/tmp/wd`; apps hidden from the package list | Root's files in the temporary folder of USB debugging; apps in the system's records missing from the list of installed apps (instant apps excluded); app processes whose user ID belongs to no app in the list nor in the records |
   | Root exploits (Hermit, Chrysaor, Predator) | Root inside an app's process; setuid backdoors | Root processes in an app's sandbox; system processes running programs from writable storage; setuid programs |
   | Triada (Kaspersky, 2025) | A library added to the framework folder of counterfeit phones' firmware | Native libraries in `/system/framework` |
-  | NoviSpy (Amnesty International, 2024) | Installed over USB in police custody after turning Play Protect off and allowing restricted settings for accessibility | Play Protect and its check of USB installs; restricted settings allowed for an app from outside the stores, which counts as concealment when Play Protect is off |
+  | NoviSpy (Amnesty International, 2024) | Installed over USB in police custody after turning Play Protect off and allowing restricted settings for accessibility | Play Protect and its check of USB installs; restricted settings allowed for an app from outside the stores, which counts as concealment when Play Protect is off (or, for an app installed over USB, its check of those installs) |
   | Morpheus (Osservatorio Nessuno, 2026) | Turned security apps off | Security apps disabled |
-  | Stalkerware and police tools installed by hand | Installed over USB with `adb install -i com.android.vending`, so the app lists the Play Store as its installer | Apps whose records name a store as installer while Android records that a computer started the install (`initiatingPackageName`, Android 11 and later): installed over USB, and counted as concealment |
+  | Stalkerware and police tools installed by hand | Installed over USB with `adb install -i com.android.vending`, so the app lists the Play Store as its installer | Apps whose records name a store as installer while Android records that a computer started the install (`initiatingPackageName`, Android 11 and later): installed over USB, and counted as concealment. Any other installer named that way does not change that the app came over USB |
+  | Droppers generally | A harmless-looking app from an APK file installs the spyware it carries | Apps whose installer did not come from a store itself are judged like apps installed from an APK file |
   | Leaked platform keys (Android, 2022) | Malware signed with phone makers' keys ran as the system | Apps installed outside the system that run with the system's identity |
   | Stalkerware (Echap, Coalition Against Stalkerware) | Kept an icon named like a system service ("Sync service", "System update") and worked unseen after the abuser set it up | Apps from outside the stores that ran in the last two days, or woke the phone about once an hour or more (its alarm statistics), without having been on screen for two weeks or more (Android's usage statistics), which counts as concealment when the name passes for a system service |
 

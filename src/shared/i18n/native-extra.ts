@@ -2171,7 +2171,7 @@ export const FRAGMENTS: Array<[string, T]> = [
   [
     "runs in the background but has never been on screen in the phone's usage records",
     t(
-      "funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del teléfono",
+      "funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del móvil",
       "runs in the background but has never been on screen in the phone's usage records",
       "fonctionne en arrière-plan mais n’a jamais été à l’écran selon les statistiques d’utilisation du téléphone",
       "läuft im Hintergrund, war laut Nutzungsstatistik des Telefons aber nie auf dem Bildschirm",
@@ -3286,7 +3286,7 @@ export const PATTERNS: Array<[RegExp, T]> = [
   [
     /wakes the phone about (\d+) times a day but has never been on screen in the phone's usage records/g,
     t(
-      "despierta el móvil unas $1 veces al día pero nunca ha estado en pantalla según el registro de uso del teléfono",
+      "despierta el móvil unas $1 veces al día pero nunca ha estado en pantalla según el registro de uso del móvil",
       "wakes the phone about $1 times a day but has never been on screen in the phone’s usage records",
       "réveille le téléphone environ $1 fois par jour mais n’a jamais été à l’écran selon les statistiques d’utilisation du téléphone",
       "weckt das Telefon etwa $1-mal am Tag, war laut Nutzungsstatistik des Telefons aber nie auf dem Bildschirm",
@@ -3856,12 +3856,12 @@ export const EXTRA_DETAILS: Record<string, Detail[]> = {
     [
       /^The phone has no sysdiagnose/,
       t(
-        "El iPhone no tiene un sysdiagnose, que guarda el registro de apagado. Para incluirlo, haz el análisis profundo durante la copia.",
-        "The iPhone has no sysdiagnose, which holds the shutdown log. To include it, do the deep check during the copy.",
-        "L’iPhone n’a pas de sysdiagnose, qui contient le journal d’arrêt. Pour l’inclure, faites l’analyse approfondie pendant la copie.",
-        "Das iPhone hat keine Sysdiagnose, die das Ausschaltprotokoll enthält. Um sie einzubeziehen, führen Sie während der Kopie die Tiefenprüfung durch.",
-        "L’iPhone non ha un sysdiagnose, che contiene il registro di spegnimento. Per includerlo, esegui l’analisi approfondita durante la copia.",
-        "O iPhone não tem um sysdiagnose, que guarda o registo de encerramento. Para o incluir, faça a análise profunda durante a cópia.",
+        "El iPhone no tiene un sysdiagnose, que guarda el registro de apagado. Para incluirlo, elige el análisis profundo antes de empezar.",
+        "The iPhone has no sysdiagnose, which holds the shutdown log. To include it, choose the deep check before you start.",
+        "L’iPhone n’a pas de sysdiagnose, qui contient le journal d’arrêt. Pour l’inclure, choisissez l’analyse approfondie avant de commencer.",
+        "Das iPhone hat keine Sysdiagnose, die das Ausschaltprotokoll enthält. Um sie einzubeziehen, wählen Sie vor dem Start die Tiefenprüfung.",
+        "L’iPhone non ha un sysdiagnose, che contiene il registro di spegnimento. Per includerlo, scegli l’analisi approfondita prima di iniziare.",
+        "O iPhone não tem um sysdiagnose, que guarda o registo de encerramento. Para o incluir, escolha a análise profunda antes de começar.",
       ),
     ],
     [

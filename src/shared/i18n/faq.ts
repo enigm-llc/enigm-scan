@@ -54,7 +54,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "¿Qué es el análisis profundo del iPhone y es obligatorio?",
-      "Es una opción que puedes marcar antes de empezar. Justo después de «Confiar», te pedimos pulsar a la vez los tres botones que te marcamos y soltarlos al notar la vibración. El iPhone genera entonces un registro de diagnóstico y la copia empieza en cuanto lo confirma. De ese registro solo leemos los informes de fallos, el registro de apagado, la lista de procesos en marcha con su firma y el código que ejecutan, y qué programas se ejecutaron en los últimos días (nunca sus mensajes), donde spyware como Pegasus ha dejado huella, y el resto se borra. No mantengas los botones pulsados, porque llamarías a emergencias. Si no lo marcas, o pulsas «Seguir sin análisis profundo», el análisis sigue igual.",
+      "Es una opción que puedes marcar antes de empezar. Justo después de «Confiar», te pedimos pulsar a la vez los tres botones que te marcamos y soltarlos al notar la vibración. El iPhone genera entonces un registro de diagnóstico; cuando lo confirma, pulsas «Empezar análisis» y empieza la copia. De ese registro solo leemos los informes de fallos, el registro de apagado, la lista de procesos en marcha con su firma y el código que ejecutan, y qué programas se ejecutaron en los últimos días (nunca sus mensajes), donde spyware como Pegasus ha dejado huella, y el resto se borra. No mantengas los botones pulsados, porque llamarías a emergencias. Si no lo marcas, o pulsas «Seguir sin análisis profundo», el análisis sigue igual.",
     ],
     [
       "¿Cómo activo la depuración USB en mi móvil Android?",
@@ -127,7 +127,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "What is the iPhone deep check and is it required?",
-      "It is an option you can tick before you start. Right after “Trust”, we ask you to press the three buttons we mark at the same time and release them when you feel the vibration. The iPhone then creates a diagnostic log, and the copy starts as soon as it confirms. From that log we only read the crash reports, the shutdown log, the list of running processes with their signature and the code they run, and which programs ran over the last days (never their messages), where spyware such as Pegasus has left traces, and the rest is deleted. Don’t hold the buttons, or you will call emergency services. If you leave it unticked, or choose “Continue without the deep check”, the scan carries on as usual.",
+      "It is an option you can tick before you start. Right after “Trust”, we ask you to press the three buttons we mark at the same time and release them when you feel the vibration. The iPhone then creates a diagnostic log; once it confirms, press “Start scan” and the copy starts. From that log we only read the crash reports, the shutdown log, the list of running processes with their signature and the code they run, and which programs ran over the last days (never their messages), where spyware such as Pegasus has left traces, and the rest is deleted. Don’t hold the buttons, or you will call emergency services. If you leave it unticked, or choose “Continue without the deep check”, the scan carries on as usual.",
     ],
     [
       "How do I turn on USB debugging on my Android phone?",
@@ -200,7 +200,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Qu’est-ce que l’analyse approfondie de l’iPhone et est-elle obligatoire ?",
-      "C’est une option que vous pouvez cocher avant de commencer. Juste après « Se fier », nous vous demandons d’appuyer en même temps sur les trois boutons indiqués et de les relâcher à la vibration. L’iPhone crée alors un journal de diagnostic, et la copie commence dès qu’il le confirme. Nous n’en lisons que les rapports de plantage, le journal d’arrêt, la liste des processus en cours avec leur signature et le code qu’ils exécutent, et les programmes exécutés ces derniers jours (jamais leurs messages), où des logiciels espions comme Pegasus ont laissé des traces, et le reste est supprimé. Ne maintenez pas les boutons, sinon vous appelleriez les urgences. Si vous ne la cochez pas, ou choisissez « Continuer sans l’analyse approfondie », l’analyse continue normalement.",
+      "C’est une option que vous pouvez cocher avant de commencer. Juste après « Se fier », nous vous demandons d’appuyer en même temps sur les trois boutons indiqués et de les relâcher à la vibration. L’iPhone crée alors un journal de diagnostic ; dès qu’il le confirme, appuyez sur « Lancer l’analyse » et la copie commence. Nous n’en lisons que les rapports de plantage, le journal d’arrêt, la liste des processus en cours avec leur signature et le code qu’ils exécutent, et les programmes exécutés ces derniers jours (jamais leurs messages), où des logiciels espions comme Pegasus ont laissé des traces, et le reste est supprimé. Ne maintenez pas les boutons, sinon vous appelleriez les urgences. Si vous ne la cochez pas, ou choisissez « Continuer sans l’analyse approfondie », l’analyse continue normalement.",
     ],
     [
       "Comment activer le débogage USB sur mon téléphone Android ?",
@@ -273,7 +273,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Was ist die Tiefenprüfung des iPhones und ist sie Pflicht?",
-      "Das ist eine Option, die Sie vor dem Start auswählen können. Direkt nach „Vertrauen“ bitten wir Sie, die drei markierten Tasten gleichzeitig zu drücken und bei der Vibration loszulassen. Das iPhone erstellt dann ein Diagnoseprotokoll, und die Kopie beginnt, sobald es das bestätigt. Daraus lesen wir nur die Absturzberichte, das Ausschaltprotokoll, die Liste der laufenden Prozesse mit ihrer Signatur und dem Code, den sie ausführen, und welche Programme in den letzten Tagen liefen (nie ihre Meldungen), in denen Spyware wie Pegasus Spuren hinterlassen hat; der Rest wird gelöscht. Halten Sie die Tasten nicht gedrückt, sonst rufen Sie den Notruf an. Wenn Sie sie nicht auswählen oder „Ohne Tiefenprüfung fortfahren“ wählen, läuft die Analyse normal weiter.",
+      "Das ist eine Option, die Sie vor dem Start auswählen können. Direkt nach „Vertrauen“ bitten wir Sie, die drei markierten Tasten gleichzeitig zu drücken und bei der Vibration loszulassen. Das iPhone erstellt dann ein Diagnoseprotokoll; sobald es das bestätigt, drücken Sie „Prüfung starten“ und die Kopie beginnt. Daraus lesen wir nur die Absturzberichte, das Ausschaltprotokoll, die Liste der laufenden Prozesse mit ihrer Signatur und dem Code, den sie ausführen, und welche Programme in den letzten Tagen liefen (nie ihre Meldungen), in denen Spyware wie Pegasus Spuren hinterlassen hat; der Rest wird gelöscht. Halten Sie die Tasten nicht gedrückt, sonst rufen Sie den Notruf an. Wenn Sie sie nicht auswählen oder „Ohne Tiefenprüfung fortfahren“ wählen, läuft die Analyse normal weiter.",
     ],
     [
       "Wie aktiviere ich USB-Debugging auf meinem Android-Smartphone?",
@@ -346,7 +346,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "Che cos’è l’analisi approfondita dell’iPhone ed è obbligatoria?",
-      "È un’opzione che puoi selezionare prima di iniziare. Subito dopo «Autorizza», ti chiediamo di premere insieme i tre tasti indicati e di rilasciarli alla vibrazione. L’iPhone crea allora un registro di diagnostica e la copia inizia appena lo conferma. Ne leggiamo solo i rapporti di arresto, il registro di spegnimento, l’elenco dei processi in esecuzione con la loro firma e il codice che eseguono, e quali programmi sono stati eseguiti negli ultimi giorni (mai i loro messaggi), dove spyware come Pegasus ha lasciato tracce, e il resto viene eliminato. Non tenere premuti i tasti, altrimenti chiameresti i soccorsi. Se non la selezioni, o scegli «Continua senza analisi approfondita», l’analisi prosegue normalmente.",
+      "È un’opzione che puoi selezionare prima di iniziare. Subito dopo «Autorizza», ti chiediamo di premere insieme i tre tasti indicati e di rilasciarli alla vibrazione. L’iPhone crea allora un registro di diagnostica; quando lo conferma, premi «Avvia l’analisi» e inizia la copia. Ne leggiamo solo i rapporti di arresto, il registro di spegnimento, l’elenco dei processi in esecuzione con la loro firma e il codice che eseguono, e quali programmi sono stati eseguiti negli ultimi giorni (mai i loro messaggi), dove spyware come Pegasus ha lasciato tracce, e il resto viene eliminato. Non tenere premuti i tasti, altrimenti chiameresti i soccorsi. Se non la selezioni, o scegli «Continua senza analisi approfondita», l’analisi prosegue normalmente.",
     ],
     [
       "Come attivo il debug USB sul mio telefono Android?",
@@ -419,7 +419,7 @@ export const faq: Record<Language, FaqItem[]> = {
     ],
     [
       "O que é a análise profunda do iPhone e é obrigatória?",
-      "É uma opção que pode marcar antes de começar. Logo depois de «Confiar», pedimos-lhe que prima ao mesmo tempo os três botões que assinalamos e os solte ao sentir a vibração. O iPhone cria então um registo de diagnóstico e a cópia começa assim que o confirma. Dele só lemos os relatórios de falhas, o registo de encerramento, a lista de processos em execução com a sua assinatura e o código que executam, e que programas foram executados nos últimos dias (nunca as suas mensagens), onde spyware como o Pegasus deixou rasto, e o resto é apagado. Não mantenha os botões premidos, ou ligará para a emergência. Se não a marcar, ou escolher «Continuar sem análise profunda», a análise continua normalmente.",
+      "É uma opção que pode marcar antes de começar. Logo depois de «Confiar», pedimos-lhe que prima ao mesmo tempo os três botões que assinalamos e os solte ao sentir a vibração. O iPhone cria então um registo de diagnóstico; quando o confirma, prima «Iniciar análise» e a cópia começa. Dele só lemos os relatórios de falhas, o registo de encerramento, a lista de processos em execução com a sua assinatura e o código que executam, e que programas foram executados nos últimos dias (nunca as suas mensagens), onde spyware como o Pegasus deixou rasto, e o resto é apagado. Não mantenha os botões premidos, ou ligará para a emergência. Se não a marcar, ou escolher «Continuar sem análise profunda», a análise continua normalmente.",
     ],
     [
       "Como ativo a depuração USB no meu telemóvel Android?",

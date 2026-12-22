@@ -19,7 +19,9 @@ export const RESEARCH =
 const AGENT = "EnigmScanReview/1.0 (+https://github.com/enigm-llc/enigm-scan)";
 const TITLE = "Intelligence to review";
 const LABEL = "intelligence";
-const WINDOW = 26 * 3_600_000;
+// Wide enough for a few runs that failed or came late: an article already
+// posted is recognised and never repeated.
+const WINDOW = 7 * 24 * 3_600_000;
 
 /** Text from outside shown in an issue: no markup, links or mentions. */
 export function plain(text, max = 300) {
@@ -171,9 +173,14 @@ async function openIssue() {
   const issues = await github(`/issues?state=open&labels=${LABEL}&per_page=10`);
   const issue = issues.find((i) => i.title === TITLE) || null;
   if (!issue) return { issue, posted: "" };
-  const comments = await github(
-    `/issues/${issue.number}/comments?per_page=100`,
-  );
+  const comments = [];
+  for (let page = 1; ; page += 1) {
+    const some = await github(
+      `/issues/${issue.number}/comments?per_page=100&page=${page}`,
+    );
+    comments.push(...some);
+    if (some.length < 100) break;
+  }
   return {
     issue,
     posted: [issue.body || "", ...comments.map((c) => c.body)].join("\n"),

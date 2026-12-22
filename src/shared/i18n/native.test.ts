@@ -274,7 +274,7 @@ it("translates the spyware intelligence texts", () => {
     ],
     [
       "com.device.sync.service: installed from an APK file, not from an app store; runs in the background but has never been on screen in the phone's usage records",
-      "com.device.sync.service: instalada desde un archivo APK, no desde una tienda; funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del teléfono",
+      "com.device.sync.service: instalada desde un archivo APK, no desde una tienda; funciona en segundo plano pero nunca ha estado en pantalla según el registro de uso del móvil",
     ],
     [
       "com.cloud.photos.backup: installed from a computer over USB (ADB), not from an app store; its records name com.android.vending as installer, but the install was started from a computer",
@@ -282,7 +282,7 @@ it("translates the spyware intelligence texts", () => {
     ],
     [
       "com.sys.update.service: wakes the phone about 96 times a day but has never been on screen in the phone's usage records",
-      "com.sys.update.service: despierta el móvil unas 96 veces al día pero nunca ha estado en pantalla según el registro de uso del teléfono",
+      "com.sys.update.service: despierta el móvil unas 96 veces al día pero nunca ha estado en pantalla según el registro de uso del móvil",
     ],
     [
       "com.sys.update.service: wakes the phone about 30 times a day but has not been on screen for 20 days",
