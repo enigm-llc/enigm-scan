@@ -36,11 +36,13 @@ const MONTHS = {
   Dec: "12",
 };
 
-/** A page, whole, within a minute. An error of the network names the page. */
-async function get(url, again = 0) {
+/** A page, whole, within a minute. An error of the network names the page.
+ *  Asked `again`, with an address no cache has seen. */
+async function get(url, again) {
+  const address = new URL(url);
+  if (again) address.searchParams.set("again", Date.now());
   const load = async () => {
-    // Asked again, with an address no cache has seen.
-    const response = await fetch(again ? `${url}?again=${Date.now()}` : url, {
+    const response = await fetch(address, {
       headers: { "user-agent": "enigm-scan-platform-updates" },
       redirect: "follow",
       signal: AbortSignal.timeout(60_000),
@@ -49,12 +51,10 @@ async function get(url, again = 0) {
   };
   const [response, text] = await load().catch((error) => {
     const late = error.name === "TimeoutError";
-    throw new Error(
-      `${url}: ${late ? "no answer in time" : "the connection failed"}`,
-    );
+    throw new Error(late ? "no answer in time" : "the connection failed");
   });
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  if (text.length > 16 * 1024 * 1024) throw new Error(`${url}: too large`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (text.length > 16 * 1024 * 1024) throw new Error("too large");
   return text;
 }
 const text = (html) =>
@@ -77,56 +77,65 @@ function appleDate(value) {
     : null;
 }
 
-/** What the three pages say: iOS releases, Android's latest patch level and
- *  the exploited vulnerabilities of phones. Throws when one does not parse. */
-export function readPages(pages) {
+const newest = (days) => days.sort((a, b) => a.localeCompare(b)).at(-1) ?? "";
+
+/** What each page says, as platform-updates.json keeps it, and the latest
+ *  date in it. A page that does not parse throws. */
+export const READERS = {
   // "iOS 26.7.3 and iPadOS 26.7.3", with or without security content.
-  const ios = [];
-  for (const [name, , date] of rows(pages.apple)) {
-    const version = name?.match(
-      /^iOS (\d+(?:\.\d+){0,2})(?: and iPadOS [\d.]+)?(?= |$)/,
-    )?.[1];
-    const day = date && appleDate(date);
-    if (!version || !day || day < SINCE) continue;
-    ios.push({
-      version,
-      date: day,
-      security: !/no published CVE entries/i.test(name),
-    });
-  }
-  if (ios.length < 20) throw new Error("Apple's release list did not parse");
-
+  apple: {
+    read(page) {
+      const ios = [];
+      for (const [name, , date] of rows(page)) {
+        const version = name?.match(
+          /^iOS (\d+(?:\.\d+){0,2})(?: and iPadOS [\d.]+)?(?= |$)/,
+        )?.[1];
+        const day = date && appleDate(date);
+        if (!version || !day || day < SINCE) continue;
+        ios.push({
+          version,
+          date: day,
+          security: !/no published CVE entries/i.test(name),
+        });
+      }
+      if (ios.length < 20) throw new Error("the list did not parse");
+      return { ios: [...new Map(ios.map((r) => [r.version, r])).values()] };
+    },
+    latest: ({ ios }) => newest((ios ?? []).map((r) => r.date)),
+  },
   // The newest bulletin's patch levels ("2026-11-01 2026-11-05").
-  const bulletins = rows(pages.android)
-    .map(([, , , levels]) => (levels ?? "").match(/\d{4}-\d{2}-\d{2}/g) ?? [])
-    .filter((levels) => levels.length);
-  if (!bulletins.length)
-    throw new Error("Android's bulletin list did not parse");
-  const latestPatch = bulletins
-    .flat()
-    .sort((a, b) => a.localeCompare(b))
-    .at(-1);
-
-  const kev = JSON.parse(pages.kev);
-  const exploited = { ios: [], android: [] };
-  for (const v of kev.vulnerabilities ?? []) {
-    const platform = phone(v);
-    if (
-      platform &&
-      /^CVE-\d{4}-\d+$/.test(v.cveID) &&
-      /^\d{4}-\d{2}-\d{2}$/.test(v.dateAdded)
-    )
-      exploited[platform].push({ cve: v.cveID, added: v.dateAdded });
-  }
-  for (const list of Object.values(exploited))
-    list.sort((a, b) => (a.added + a.cve).localeCompare(b.added + b.cve, "en"));
-  return {
-    kevVersion: String(kev.catalogVersion ?? ""),
-    ios: [...new Map(ios.map((r) => [r.version, r])).values()],
-    android: { latestPatch },
-    exploited,
-  };
-}
+  android: {
+    read(page) {
+      const levels = rows(page).flatMap(
+        ([, , , cell]) => (cell ?? "").match(/\d{4}-\d{2}-\d{2}/g) ?? [],
+      );
+      if (!levels.length) throw new Error("the list did not parse");
+      return { android: { latestPatch: newest(levels) } };
+    },
+    latest: ({ android }) => android?.latestPatch ?? "",
+  },
+  kev: {
+    read(page) {
+      const kev = JSON.parse(page);
+      const exploited = { ios: [], android: [] };
+      for (const v of kev.vulnerabilities ?? []) {
+        const platform = phone(v);
+        if (
+          platform &&
+          /^CVE-\d{4}-\d+$/.test(v.cveID) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(v.dateAdded)
+        )
+          exploited[platform].push({ cve: v.cveID, added: v.dateAdded });
+      }
+      for (const list of Object.values(exploited))
+        list.sort((a, b) =>
+          (a.added + a.cve).localeCompare(b.added + b.cve, "en"),
+        );
+      return { kevVersion: String(kev.catalogVersion ?? ""), exploited };
+    },
+    latest: ({ kevVersion }) => kevVersion ?? "",
+  },
+};
 
 /** Which vulnerabilities CISA lists are of a phone. */
 function phone(v) {
@@ -146,24 +155,29 @@ function phone(v) {
   return null;
 }
 
-// A page served from a stale cache or cut short must not move the dates
-// back: the app would then call an out-of-date phone up to date.
-const newest = (list) =>
-  list
-    .map((r) => r.date)
-    .sort((a, b) => a.localeCompare(b))
-    .at(-1) ?? "";
-export function wentBack(previous, found) {
-  return [
-    ["apple", newest(found.ios), newest(previous.ios ?? [])],
-    ["android", found.android.latestPatch, previous.android?.latestPatch ?? ""],
-    ["kev", found.kevVersion, previous.kevVersion ?? ""],
-  ]
-    .filter(([, now, before]) => now.localeCompare(before) < 0)
-    .map(([source, now, before]) => ({
-      source,
-      told: `${source}: an old copy of the page was served (${now}, and ${before} is already recorded)`,
-    }));
+/**
+ * One page: `{ page, found }`, or `{ failed }` with the reason. Asked up to
+ * four times, because Google serves an old copy of its list now and then. An
+ * old copy, or one cut short, must not move the dates back: the app would then
+ * call an out-of-date phone up to date.
+ */
+export async function readSource(name, previous, load = get, pause = 2000) {
+  const { read, latest } = READERS[name];
+  let failed = "";
+  for (let again = 0; again < 4; again++) {
+    if (again)
+      await new Promise((resolve) => setTimeout(resolve, again * pause));
+    try {
+      const page = await load(SOURCES[name], again);
+      const found = read(page);
+      const [now, before] = [latest(found), latest(previous)];
+      if (now >= before) return { page, found };
+      failed = `an old copy, of ${now}, when ${before} is already recorded`;
+    } catch (error) {
+      failed = error.message;
+    }
+  }
+  return { failed };
 }
 
 /** What is new since `previous`, one sentence each, for a person to read. */
@@ -196,40 +210,30 @@ export function news(previous, found) {
 }
 
 async function main() {
-  const pages = Object.fromEntries(
-    await Promise.all(
-      Object.entries(SOURCES).map(async ([name, url]) => [
-        name,
-        await get(url),
-      ]),
-    ),
-  );
   const previous = JSON.parse(readFileSync(OUTPUT, "utf8"));
-  let found = readPages(pages);
-  let old = wentBack(previous, found);
-  // Google serves an old copy of its list now and then.
-  for (let again = 1; old.length && again <= 3; again++) {
-    await new Promise((resolve) => setTimeout(resolve, again * 2000));
-    for (const { source } of old)
-      pages[source] = await get(SOURCES[source], again);
-    found = readPages(pages);
-    old = wentBack(previous, found);
-  }
+  const names = Object.keys(SOURCES);
+  const results = await Promise.all(
+    names.map((name) => readSource(name, previous)),
+  );
+  const failed = names.flatMap((name, i) =>
+    results[i].failed ? [`${SOURCES[name]}: ${results[i].failed}`] : [],
+  );
+  // A page that failed has no news, and does not hide those of the others.
+  const found = Object.assign({}, previous, ...results.map((r) => r.found));
   if (process.argv.includes("--check")) {
-    // An old page has no news, and does not hide those of the others.
-    const told = [...news(previous, found), ...old.map((o) => o.told)];
-    console.log(JSON.stringify(told));
+    const unread = failed.map((why) => `Not read: ${why}`);
+    console.log(JSON.stringify([...news(previous, found), ...unread]));
     return;
   }
-  if (old.length) throw new Error(old.map((o) => o.told).join("; "));
+  if (failed.length) throw new Error(failed.join("; "));
   const sha256 = (value) => createHash("sha256").update(value).digest("hex");
   const { kevVersion, ios, android, exploited } = found;
   const out = {
     checked: new Date().toISOString().slice(0, 10),
     sources: Object.fromEntries(
-      Object.entries(SOURCES).map(([name, url]) => [
+      names.map((name, i) => [
         name,
-        { url, sha256: sha256(pages[name]) },
+        { url: SOURCES[name], sha256: sha256(results[i].page) },
       ]),
     ),
     kevVersion,
