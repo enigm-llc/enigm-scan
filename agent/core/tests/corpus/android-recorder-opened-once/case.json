@@ -1,0 +1,11 @@
+{
+  "device": "android",
+  "about": "No indicator: a hidden app from an APK file recorded in the background an hour ago; it was opened five minutes ago, which is the last access Android shows first.",
+  "inputs": [
+    "inventory.json"
+  ],
+  "expect": [
+    "enigm.behavior.android_spyware_profile | the microphone while not on screen"
+  ],
+  "allow": []
+}

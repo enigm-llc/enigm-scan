@@ -1,0 +1,13 @@
+{
+  "device": "ios",
+  "about": "Synthetic: a program in the staging folder of Pegasus that shows itself in the list of processes as iOS's keybagd. The spindump holds its real path.",
+  "inputs": [
+    "diagnostics/ps.txt",
+    "diagnostics/spindump-nosymbols.txt",
+    "diagnostics/status.json"
+  ],
+  "expect": [
+    "enigm.behavior.ios_process_unusual_location | /private/var/db/com.apple.xpc.roleaccountd.staging/helper"
+  ],
+  "allow": []
+}

@@ -22,6 +22,12 @@ const CODE_PREFIXES: &[&str] = &[
     "dalvik", "vendor",
 ];
 
+fn names_code(name: &str) -> bool {
+    name.split('.')
+        .next()
+        .is_some_and(|first| CODE_PREFIXES.contains(&first))
+}
+
 fn part_of_address(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b".:-_/%?=&".contains(&b)
 }
@@ -125,15 +131,8 @@ impl<'a> Addresses<'a> {
             }
             if part.parse::<IpAddr>().is_ok() {
                 self.address(part);
-            } else if link
-                || !part
-                    .split('.')
-                    .next()
-                    .is_some_and(|first| CODE_PREFIXES.contains(&first))
-            {
-                if !self.rules.domain_matches(part).is_empty() {
-                    self.keep(Kind::Domain, part.to_ascii_lowercase());
-                }
+            } else if (link || !names_code(part)) && !self.rules.domain_matches(part).is_empty() {
+                self.keep(Kind::Domain, part.to_ascii_lowercase());
             }
         }
     }

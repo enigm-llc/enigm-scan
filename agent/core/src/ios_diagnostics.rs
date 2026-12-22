@@ -877,10 +877,12 @@ fn sysdiagnose_check(status: &Status, has_shutdown: bool, detail: &str, report: 
         _ => report.check("ios_shutdown_log", "failed", "The sysdiagnose could not be read over USB. The shutdown log was not analysed."),
     }
 }
+/// The reports of one kind, each with its file name.
+type Reports = Vec<(String, Crash)>;
 /// The crash reports copied over USB, also when the copy was cut short, with
 /// their file names; the reports of programs that used too much of the
 /// phone; and how many could not be read.
-fn read_crashes(dir: &Path) -> (Vec<(String, Crash)>, Vec<(String, Crash)>, u64) {
+fn read_crashes(dir: &Path) -> (Reports, Reports, u64) {
     let mut crashes = Vec::new();
     let mut reported = Vec::new();
     let mut unreadable = 0;

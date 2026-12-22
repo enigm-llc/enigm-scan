@@ -1,0 +1,41 @@
+{
+  "packagesStatus": "completed",
+  "hashesStatus": "completed",
+  "remoteAddresses": [],
+  "networkStatus": "completed",
+  "behaviorStatus": "completed",
+  "settingsStatus": "completed",
+  "adminsStatus": "completed",
+  "permissionsStatus": "completed",
+  "appOpsStatus": "completed",
+  "integrityStatus": "completed",
+  "packages": [
+    {
+      "id": "com.media.voice",
+      "path": "/data/app/~~a1==/com.media.voice-b2==/base.apk",
+      "installer": null,
+      "sha256": null,
+      "system": false,
+      "granted": [
+        "RECORD_AUDIO"
+      ]
+    }
+  ],
+  "launchable": [
+    "com.whatsapp"
+  ],
+  "appOps": [
+    {
+      "package": "com.media.voice",
+      "op": "RECORD_AUDIO",
+      "secondsAgo": 300,
+      "state": "top"
+    },
+    {
+      "package": "com.media.voice",
+      "op": "RECORD_AUDIO",
+      "secondsAgo": 3900,
+      "state": "bg"
+    }
+  ]
+}
