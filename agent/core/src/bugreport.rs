@@ -190,7 +190,8 @@ pub fn analyze(path: &Path, rules: &VerifiedRules, report: &mut Report, cancel: 
     let (mut texts, mut unread) = (0usize, 0usize);
     for entry in &entries {
         if cancel.load(Ordering::Relaxed) {
-            return;
+            unread += 1;
+            break;
         }
         let mut addresses = Addresses::new(rules);
         let outcome = read_text(&mut file, entry, &mut budget, &mut addresses);

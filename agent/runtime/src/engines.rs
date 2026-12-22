@@ -1014,7 +1014,7 @@ fn utc_dates(message: &str) -> String {
     while let Some(next) = rest.chars().next() {
         let date = rest
             .get(..LENGTH)
-            .filter(|d| d.starts_with(|c: char| c.is_ascii_digit()) && d[19..].starts_with('.'))
+            .filter(|d| d.is_ascii() && d.as_bytes()[19] == b'.')
             .and_then(enigm_scan_core::extractions::utc_date);
         let taken = if let Some(date) = date {
             out.push_str(&date);
@@ -1504,6 +1504,9 @@ mod tests {
             "Apple warning about state-sponsored attack received on 2026-04-15T06:20:02Z"
         );
         assert_eq!(utc_dates("móvil 2026-04-15 é"), "móvil 2026-04-15 é");
+        // An accent where the date's dot would be.
+        let accented = format!("{}é y seis letras", "1".repeat(18));
+        assert_eq!(utc_dates(&accented), accented);
         let date = |time, event| event_date(time, &event, true);
         assert_eq!(
             date(

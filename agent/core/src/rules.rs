@@ -364,6 +364,11 @@ impl VerifiedRules {
             {
                 return vec![];
             }
+            // As below: a platform's own name says nothing of its customers.
+            let platform = parent.trim_end_matches('.').to_ascii_lowercase();
+            if SHARED_PARENTS.contains(&platform.as_str()) {
+                return vec![];
+            }
             return self
                 .domain_matches(parent)
                 .into_iter()
@@ -746,6 +751,8 @@ pub(crate) mod tests {
         assert!(verified.domain_matches("c2.example.evil").is_empty());
         // A platform rule never covers every customer of the platform.
         assert!(verified.domain_matches("other.firebaseio.com").is_empty());
+        assert!(verified.domain_matches("a_b.firebaseio.com").is_empty());
+        assert_eq!(verified.domain_matches("a_b.c2.example").len(), 1);
         assert_eq!(verified.domain_matches("firebaseio.com").len(), 1);
         let customer = verified.domain_matches("x.spy-123.firebaseio.com");
         assert_eq!(customer.len(), 1);

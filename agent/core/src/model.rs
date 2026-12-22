@@ -131,11 +131,17 @@ impl Report {
             }
             true
         });
-        // A check told twice counts once, by the time it did not complete.
+        // A check told twice counts once, by the time it went worst.
+        let rank = |status: &str| match status {
+            "completed" => 0,
+            "skipped" => 1,
+            "unsupported" => 2,
+            _ => 3,
+        };
         let mut checks: Vec<Check> = Vec::new();
         for check in self.checks.drain(..) {
             match checks.iter_mut().find(|c| c.id == check.id) {
-                Some(kept) if kept.status == "completed" => *kept = check,
+                Some(kept) if rank(&check.status) > rank(&kept.status) => *kept = check,
                 Some(_) => {}
                 None => checks.push(check),
             }
@@ -159,7 +165,7 @@ mod tests {
                 .findings
                 .push(test_finding(id, "r", "pass.pkpass", None));
         }
-        for status in ["completed", "failed", "completed"] {
+        for status in ["completed", "skipped", "failed", "completed"] {
             report.check("twice", status, "");
         }
         report.finish();

@@ -96,7 +96,7 @@ pub fn ios_version(version: &str, updates: &PlatformUpdates, report: &mut Report
     let installed = updates.ios.iter().find(|r| r.version == version);
     let Some(latest) = line_latest else {
         // A line newer than the list: iOS came out after these indicators.
-        if updates.ios.iter().all(|r| newer(version, &r.version)) {
+        if !updates.ios.is_empty() && updates.ios.iter().all(|r| newer(version, &r.version)) {
             report.check(
                 "ios_security_update",
                 "completed",

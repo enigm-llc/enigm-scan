@@ -435,6 +435,19 @@ export function Scanner({
       lock.current = false;
     }
   }
+  /** Why a scan could not start, and the way on. */
+  function startRefused(error: unknown) {
+    const code = error instanceof Error ? error.message : error;
+    if (USB_SESSION_OVER.has(String(code))) {
+      // Each search opens one session with the phone, and a scan uses it
+      // up: the way on is to search again.
+      setSelected(null);
+      setDevices([]);
+      setSearched(false);
+      setDiscoveryError("adb_session_expired");
+    }
+    setError(true);
+  }
   async function run() {
     setDiscoveryError(null);
     if (lock.current) return;
@@ -475,16 +488,7 @@ export function Scanner({
       });
       setBusy(true);
     } catch (error_) {
-      const code = error_ instanceof Error ? error_.message : error_;
-      if (USB_SESSION_OVER.has(String(code))) {
-        // Each search opens one session with the phone, and a scan uses it
-        // up: the way on is to search again.
-        setSelected(null);
-        setDevices([]);
-        setSearched(false);
-        setDiscoveryError("adb_session_expired");
-      }
-      setError(true);
+      startRefused(error_);
     } finally {
       setStarting(false);
       lock.current = false;

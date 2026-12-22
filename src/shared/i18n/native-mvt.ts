@@ -16,12 +16,12 @@ const t = (
   pt: string,
 ): T => ({ es, en, fr, de, it, pt });
 
-const FROM = String.raw`(?: matching indicators? (?:from|form) "[^"]*")?`;
+const FROM = `(?: matching indicators? (?:from|form) "[^"]*")?`;
 /** `Found a known suspicious <what> "<value>" matching indicators from "…"`. */
 // Fixed words from this file, never a value from a report.
 const known = (what: string) =>
   // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
-  new RegExp(String.raw`^Found a known suspicious ${what} "([^"]*)"${FROM}`);
+  new RegExp(`^Found a known suspicious ${what} "([^"]*)"${FROM}`);
 
 export const MVT_PATTERNS: Array<[RegExp, T]> = [
   [

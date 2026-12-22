@@ -826,7 +826,14 @@ pub fn analyze(
     jailbreak_finding(&jailbroken, &integrity, &created, report);
     forged_pointer_findings(&forged, report);
     cluster_findings(&parser_clusters(parser_crashes), report);
-    crash_check(&status, &crashes, unreadable, detections, report);
+    crash_check(
+        &status,
+        &crashes,
+        reported.len(),
+        unreadable,
+        detections,
+        report,
+    );
     unread_checks(&status, report);
     if traces.matches.truncated {
         report.check(
@@ -1150,18 +1157,20 @@ fn cluster_findings(clusters: &[Vec<(String, String)>], report: &mut Report) {
 fn crash_check(
     status: &Status,
     crashes: &[(String, Crash)],
+    reported: usize,
     unreadable: u64,
     detections: usize,
     report: &mut Report,
 ) {
     if status.crash_reports.status != "completed" {
+        let copied = crashes.len() + reported;
         report.check(
             "ios_crash_reports",
             "failed",
-            &if crashes.is_empty() {
+            &if copied == 0 {
                 "Crash reports could not be read over USB.".to_string()
             } else {
-                format!("The copy of the crash reports was cut short: the {} already copied were checked, the rest could not be read over USB.", crashes.len())
+                format!("The copy of the crash reports was cut short: the {copied} already copied were checked, the rest could not be read over USB.")
             },
         );
         return;

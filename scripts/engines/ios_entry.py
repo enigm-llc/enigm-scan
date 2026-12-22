@@ -1535,7 +1535,9 @@ STOP_POLL_SECONDS = 0.25
 
 async def watch_stop(work):
     """Return when the app asks the adapter to stop."""
-    while not (work / STOP).exists():
+    while True:
+        if (work / STOP).exists():
+            return
         await asyncio.sleep(STOP_POLL_SECONDS)
 
 
