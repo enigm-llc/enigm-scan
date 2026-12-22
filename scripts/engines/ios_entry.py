@@ -1259,6 +1259,14 @@ async def wait_for_start(client, work):
     return start_choice(work) == "network"
 
 
+def sysdiagnose_outcome(generating, missing, otherwise):
+    """What to say of the sysdiagnose, by whether the one of this scan is
+    still being made, or was expected and is not there."""
+    if generating:
+        return "timeout"
+    return "missing" if missing else otherwise
+
+
 async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECONDS):
     """Crash reports and the shutdown log of the newest sysdiagnose, read over
     the authorized USB connection after the backup. Best effort: a refusal or
@@ -1321,7 +1329,7 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
             # The phone was seen making one for this scan, or was asked to.
             expected = SESSION.get("sysdiagnose") or SESSION.get("deep_missed")
             if newest is None:
-                status["sysdiagnose"] = {"status": "timeout" if generating else "missing" if expected else "absent"}
+                status["sysdiagnose"] = {"status": sysdiagnose_outcome(generating, expected, "absent")}
             else:
                 modified, name, size = newest
                 seconds = modified.timestamp() if hasattr(modified, "timestamp") else float(modified)
@@ -1344,11 +1352,8 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
                     # An earlier one, read while the phone still prepares the
                     # one asked for, or when it never came, does not stand in
                     # for it.
-                    if generating:
-                        made = "timeout"
-                    elif expected and name in (SESSION.get("earlier") or ()):
-                        made = "missing"
-                    status["sysdiagnose"] = {"status": made, **entry}
+                    missing = expected and name in (SESSION.get("earlier") or ())
+                    status["sysdiagnose"] = {"status": sysdiagnose_outcome(generating, missing, made), **entry}
                     status["unifiedLog"] = unified
         except Exception as error:
             status["sysdiagnose"] = {"status": "timeout" if isinstance(error, TimeoutError) else "failed",
