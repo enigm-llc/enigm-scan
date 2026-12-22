@@ -6,7 +6,7 @@
 //! them. AOSP's AdbWinApi is not used: it opens interfaces shared.
 use super::{
     key,
-    protocol::Transport,
+    protocol::{transfer_size, Transport},
     session::{Interface, OpenError, Usb},
 };
 use std::{
@@ -54,8 +54,8 @@ const SHORT_PACKET_TERMINATE: u32 = 0x01;
 const USBD_PIPE_TYPE_BULK: i32 = 2;
 /// Longest a write to the phone may take.
 const WRITE_TIMEOUT_MS: u32 = 120_000;
-/// Size of each read from the phone: a multiple of every USB packet size and
-/// larger than any one transfer adbd sends.
+/// Most that is read from the phone at once: a multiple of every USB packet
+/// size.
 const READ_SIZE: usize = 1024 * 1024;
 
 #[repr(C)]
@@ -518,6 +518,8 @@ pub struct Link {
     winusb: *mut c_void,
     input: u8,
     output: u8,
+    /// The most bytes one packet from the phone holds.
+    packet: usize,
     api: &'static Api,
     read: Box<Read>,
     posted: bool,
@@ -546,8 +548,8 @@ impl Drop for Link {
 }
 impl Link {
     /// Waits up to `timeout` for the next transfer from the phone, posting
-    /// a read first if none is.
-    fn wait(&mut self, timeout: Duration) -> io::Result<()> {
+    /// a read for `needed` bytes first if none is.
+    fn wait(&mut self, needed: usize, timeout: Duration) -> io::Result<()> {
         if !self.posted {
             self.read.overlapped = Overlapped {
                 internal: 0,
@@ -565,7 +567,7 @@ impl Link {
                     self.winusb,
                     self.input,
                     self.read.buffer.as_mut_ptr(),
-                    READ_SIZE as u32,
+                    transfer_size(needed, self.packet, READ_SIZE) as u32,
                     &mut read,
                     (&raw const self.read.overlapped).cast(),
                 )
@@ -643,7 +645,7 @@ impl Transport for Link {
     }
     fn receive(&mut self, buffer: &mut [u8], timeout: Duration) -> io::Result<usize> {
         if self.taken == self.received.len() {
-            self.wait(timeout)?;
+            self.wait(buffer.len(), timeout)?;
         }
         let waiting = &self.received[self.taken..];
         let count = waiting.len().min(buffer.len());
@@ -751,6 +753,7 @@ impl Usb for WindowsUsb {
             winusb,
             input: 0,
             output: 0,
+            packet: 0,
             api,
             read: Box::new(Read {
                 overlapped: Overlapped {
@@ -784,6 +787,7 @@ impl Usb for WindowsUsb {
             if pipe.kind == USBD_PIPE_TYPE_BULK {
                 if pipe.id & 0x80 != 0 {
                     link.input = pipe.id;
+                    link.packet = usize::from(pipe.max_packet);
                 } else {
                     link.output = pipe.id;
                 }
@@ -791,6 +795,7 @@ impl Usb for WindowsUsb {
         }
         if link.input == 0
             || link.output == 0
+            || link.packet == 0
             || !link.set_policy(link.output, SHORT_PACKET_TERMINATE, &[1])
             || !link.set_policy(
                 link.output,

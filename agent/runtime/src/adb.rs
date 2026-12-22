@@ -97,7 +97,9 @@ impl Session {
                 &server_arguments(&thread_endpoint),
                 thread_work.path(),
                 &thread_stop,
-                Duration::from_secs(3600),
+                // The person may leave a phone ready for hours before pressing
+                // Start, and the scan itself takes time.
+                Duration::from_secs(48 * 3600),
                 usb,
                 process::Policy::AdbServer {
                     endpoint: thread_endpoint,

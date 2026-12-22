@@ -16,8 +16,13 @@ def write_progress(done, total):
     if os.environ.get("ENIGM_MVT_COVERAGE") != "1":
         return
     partial = Path(PROGRESS + ".partial")
-    partial.write_text(json.dumps({"done": done, "total": total}), encoding="utf-8")
-    os.replace(partial, PROGRESS)
+    try:
+        partial.write_text(json.dumps({"done": done, "total": total}), encoding="utf-8")
+        os.replace(partial, PROGRESS)
+    except PermissionError:
+        # Windows refuses to replace a file while the app has it open; the
+        # next module writes it again.
+        pass
 
 
 def observe_modules():

@@ -397,6 +397,8 @@ pub fn acquire(
                         guard.check().map(|_| ())
                     },
                 );
+                // Also when the scan was cancelled: the phone keeps no report
+                // of itself that this scan asked for.
                 let _ = session.run(
                     catalog,
                     &[
@@ -408,8 +410,8 @@ pub fn acquire(
                         remote,
                     ],
                     work,
-                    cancel,
-                    Duration::from_secs(30),
+                    &AtomicBool::new(false),
+                    Duration::from_secs(10),
                 );
                 match pulled {
                     Ok(output) => output,

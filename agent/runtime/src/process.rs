@@ -240,6 +240,23 @@ fn drain(mut stream: impl Read, tail: Option<Tail>) -> Vec<u8> {
     }
     kept
 }
+/// Asks the iPhone transport to end by itself, which it does by revoking the
+/// pairing it made with the phone; killed, it would leave the phone trusting
+/// a computer that no longer has the key. It is given this long.
+const STOP_COPY: &str = "stop-copy";
+const STOP_GRACE: Duration = Duration::from_secs(8);
+fn stop_copy(workspace: &Path, child: &mut Running) {
+    if std::fs::write(workspace.join(STOP_COPY), b"stop").is_err() {
+        return;
+    }
+    let asked = Instant::now();
+    while asked.elapsed() < STOP_GRACE {
+        if !matches!(child.try_wait(), Ok(None)) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
 /// Programs and arguments come only from fixed adapters after catalog verification.
 /// Pipes are drained concurrently and capped; no private stdout is logged.
 pub fn run(
@@ -563,6 +580,7 @@ fn run_inner(
             return Err("engine_pipe_failed".into());
         }
     }
+    let copying_iphone = policy == Policy::Iphone && args.first().is_some_and(|a| a == "backup");
     let started = Instant::now();
     let mut failure: Option<String> = None;
     let mut observed = Instant::now();
@@ -590,6 +608,9 @@ fn run_inner(
             );
         }
         if failure.is_some() {
+            if copying_iphone {
+                stop_copy(workspace, &mut child);
+            }
             child.kill_group();
             #[cfg(windows)]
             drop(job.take());
@@ -895,5 +916,39 @@ mod tests {
                 .any(|line| line == format!("{key}={}", d.path().join("temporary").display())));
         }
         assert_eq!(result.code, Some(0))
+    }
+
+    /// Cancelled, the iPhone transport is asked to end first: only it can
+    /// revoke the pairing it made with the phone.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_cancelled_iphone_copy_ends_by_itself() {
+        use std::os::unix::fs::PermissionsExt;
+        let engine = tempfile::tempdir().unwrap();
+        let program = engine.path().join("transport");
+        std::fs::write(
+            &program,
+            "#!/bin/sh\nwhile [ ! -e stop-copy ]; do sleep 0.05; done\necho revoked > ended\nexit 1\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let work = tempfile::tempdir().unwrap();
+        let cancel = AtomicBool::new(false);
+        let result = std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(Duration::from_millis(400));
+                cancel.store(true, Ordering::SeqCst);
+            });
+            run(
+                &program,
+                &["backup".into(), "device-1".into()],
+                work.path(),
+                &cancel,
+                Duration::from_secs(60),
+                Policy::Iphone,
+            )
+        });
+        assert_eq!(result.err().as_deref(), Some("cancelled"));
+        assert!(work.path().join("ended").exists());
     }
 }

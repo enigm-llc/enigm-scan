@@ -1263,8 +1263,8 @@ async fn save_export(
         Pick::Save(export_name(name.as_deref(), &format), format.clone()),
     )
     .await;
-    if let Some(mut path) = picked {
-        path.set_extension(format);
+    if let Some(picked) = picked {
+        let path = export_path(picked, &format);
         tauri::async_runtime::spawn_blocking(move || std::fs::write(path, bytes))
             .await
             .map_err(|_| "export_failed")?
@@ -1273,6 +1273,26 @@ async fn save_export(
     } else {
         Ok(false)
     }
+}
+/// Where a report is saved: the chosen name with its extension. The dialog
+/// asked about replacing the name it was given; one completed here never
+/// replaces another file.
+fn export_path(picked: PathBuf, format: &str) -> PathBuf {
+    if picked
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case(format))
+    {
+        return picked;
+    }
+    let named = |suffix: &str| {
+        let mut name = picked.file_name().unwrap_or_default().to_os_string();
+        name.push(format!("{suffix}.{format}"));
+        picked.with_file_name(name)
+    };
+    std::iter::once(named(""))
+        .chain((2..1000).map(|n| named(&format!("-{n}"))))
+        .find(|path| !path.exists())
+        .unwrap_or_else(|| named(""))
 }
 /// The proposed file name: the page's dated name when it has the expected
 /// shape (enigm-scan-report-YYYYMMDDHHMM.pdf), the plain one otherwise.
@@ -1351,12 +1371,19 @@ fn close_application(window: WebviewWindow, state: State<'_, Agent>) -> Result<(
     // From the closing screen: a running scan stops and deletes its copy of
     // the phone before the app quits; everything else is cleared on the exit
     // event. The wait runs off the main thread, so the window stays drawn.
+    // Deleting the copy of a very full phone takes minutes: the app then
+    // goes out of sight and ends when nothing of the phone is left.
     QUITTING.store(true, Ordering::SeqCst);
     state.cancel.store(true, Ordering::SeqCst);
     let running = state.running.clone();
     let app = window.app_handle().clone();
     std::thread::spawn(move || {
-        wait_for_scan(&running, SCAN_STOP_LIMIT);
+        if !wait_for_scan(&running, SCAN_STOP_LIMIT) {
+            for (_, window) in app.webview_windows() {
+                let _ = window.hide();
+            }
+            wait_for_scan(&running, DELETION_LIMIT);
+        }
         app.exit(0);
     });
     Ok(())
@@ -1402,6 +1429,9 @@ fn fit_to_screen(window: &WebviewWindow) {
 /// folder. Engines are stopped with their whole process tree on cancel, so
 /// this is normally a moment; past it, the next start deletes what is left.
 const SCAN_STOP_LIMIT: std::time::Duration = std::time::Duration::from_secs(30);
+/// How long the closed app may take to delete the copy of a very full phone
+/// (millions of files) before it ends anyway.
+const DELETION_LIMIT: std::time::Duration = std::time::Duration::from_secs(45 * 60);
 /// Waits until a cancelled scan has stopped (its thread deletes the temporary
 /// folder on the way out), at most `limit`. Returns whether it stopped.
 fn wait_for_scan(running: &AtomicBool, limit: std::time::Duration) -> bool {
@@ -1781,6 +1811,25 @@ fn main() {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_saved_report_keeps_its_name_and_replaces_no_other_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let save = |name: &str| {
+            super::export_path(dir.path().join(name), "pdf")
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        };
+        assert_eq!(save("report.pdf"), "report.pdf");
+        assert_eq!(save("report.PDF"), "report.PDF");
+        assert_eq!(save("Dr. Smith"), "Dr. Smith.pdf");
+        std::fs::write(dir.path().join("report.pdf"), "x").unwrap();
+        // Chosen and confirmed in the dialog.
+        assert_eq!(save("report.pdf"), "report.pdf");
+        // Completed here: nobody was asked.
+        assert_eq!(save("report"), "report-2.pdf");
+    }
     /// A start after a killed run removes that run's folders, in the
     /// temporary folder and in the alternative ADB folder, and leaves alone
     /// the folders a running copy of the app still holds.

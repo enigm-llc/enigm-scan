@@ -377,8 +377,13 @@ def publish(work):
     for key in ("kept", "discarded", "receivedBytes", "storedBytes"):
         status[key] = SESSION[key]
     temporary = work / "acquisition-status.tmp"
-    temporary.write_text(json.dumps(status))
-    temporary.replace(work / "acquisition-status.json")
+    try:
+        temporary.write_text(json.dumps(status))
+        temporary.replace(work / "acquisition-status.json")
+    except PermissionError:
+        # Windows refuses to replace a file while the app has it open. The
+        # next update, a second later, writes it again.
+        pass
 
 
 def phase(work, value):
@@ -1239,6 +1244,7 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
             await asyncio.wait_for(manager.flush(), 20)
         except Exception:
             pass
+        from pymobiledevice3.exceptions import AfcException
         counts = {"files": 0, "total": 0, "skipped": 0}
         async def pull_crash_reports():
             crash_root = root / "crash"
@@ -1252,13 +1258,20 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
                         or counts["total"] >= CRASH_LIMITS["total_bytes"]:
                     counts["skipped"] += 1
                     continue
-                info = await manager.afc.stat(path)
-                if info.get("st_ifmt") != "S_IFREG" or info["st_size"] > CRASH_LIMITS["file_bytes"]:
+                target = crash_root / relative
+                try:
+                    info = await manager.afc.stat(path)
+                    if info.get("st_ifmt") != "S_IFREG" or info["st_size"] > CRASH_LIMITS["file_bytes"]:
+                        counts["skipped"] += 1
+                        continue
+                    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    counts["total"] += await read_file(manager.afc, path, target, CRASH_LIMITS["file_bytes"])
+                except AfcException:
+                    # The phone moves and deletes reports while they are
+                    # read: one it no longer has does not lose the others.
+                    target.unlink(missing_ok=True)
                     counts["skipped"] += 1
                     continue
-                target = crash_root / relative
-                target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                counts["total"] += await read_file(manager.afc, path, target, CRASH_LIMITS["file_bytes"])
                 counts["files"] += 1
         try:
             await asyncio.wait_for(pull_crash_reports(), CRASH_STEP_SECONDS)
@@ -1292,7 +1305,10 @@ async def collect_diagnostics(client, work, wait_seconds=SYSDIAGNOSE_WAIT_SECOND
                         # The rest of the archive is never kept; the system
                         # log is deleted as soon as it has been analysed.
                         archive.unlink(missing_ok=True)
-                    status["sysdiagnose"] = {"status": "completed" if found else "no_shutdown_log", **entry}
+                    made = "completed" if found else "no_shutdown_log"
+                    # An earlier one, read while the phone still prepares the
+                    # one asked for, does not stand in for it.
+                    status["sysdiagnose"] = {"status": "timeout" if generating else made, **entry}
                     status["unifiedLog"] = unified
         except Exception as error:
             status["sysdiagnose"] = {"status": "timeout" if isinstance(error, TimeoutError) else "failed",
@@ -1449,6 +1465,8 @@ async def acquire(serial, work, password_supplied, capture=False, deep=False, ho
                     raise ValueError("device_passcode_timeout") from error
                 attempt += 1
                 remove_tree(output)
+                for left in ("device-network.pcap", "network-status.json"):
+                    (work / left).unlink(missing_ok=True)
                 SESSION.update(percent=None, kept=0, discarded=0, receivedBytes=0, storedBytes=0,
                                before_prompt=None, step=None)
                 phase(work, "passcode_retry")
@@ -1509,26 +1527,46 @@ async def watch_parent(pid):
         await asyncio.sleep(PARENT_POLL_SECONDS)
 
 
+# Written by the runtime when the scan is cancelled: the adapter then ends by
+# itself, which revokes the pairing it made with the phone.
+STOP = "stop-copy"
+STOP_POLL_SECONDS = 0.25
+
+
+async def watch_stop(work):
+    """Return when the app asks the adapter to stop."""
+    while not (work / STOP).exists():
+        await asyncio.sleep(STOP_POLL_SECONDS)
+
+
 async def unless_parent_exits(operation, work):
-    """Run the acquisition, but stop it and remove everything it wrote if the
-    app exits first (closed, crashed or killed). Nobody else would clean
-    this workspace, and the copy must not continue unattended."""
+    """Run the acquisition, but stop it when the app asks, or, if the app
+    exits first (closed, crashed or killed), stop it and remove everything it
+    wrote. Nobody else would clean this workspace, and the copy must not
+    continue unattended."""
     pid = parent_pid()
     task = asyncio.create_task(operation)
-    if pid is None:
-        return await task
-    watcher = asyncio.create_task(watch_parent(pid))
+    stop = asyncio.create_task(watch_stop(work))
+    parent = asyncio.create_task(watch_parent(pid)) if pid is not None else None
+    watchers = [watcher for watcher in (stop, parent) if watcher is not None]
     try:
-        done, _ = await asyncio.wait([task, watcher], return_when=asyncio.FIRST_COMPLETED)
+        done, _ = await asyncio.wait([task, *watchers], return_when=asyncio.FIRST_COMPLETED)
         if task in done:
             return task.result()
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
+        if stop in done:
+            raise RuntimeError("stopped")
         shutil.rmtree(work, ignore_errors=True)
         raise RuntimeError("parent_exited")
     finally:
-        watcher.cancel()
-        await asyncio.gather(watcher, return_exceptions=True)
+        if not task.done():
+            # The time limit of the whole copy: it ends and cleans up too.
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        for watcher in watchers:
+            watcher.cancel()
+        await asyncio.gather(*watchers, return_exceptions=True)
 
 
 def extraction_worker(work):
@@ -1581,7 +1619,7 @@ async def main(args):
 KNOWN_FAILURES = {"backup_password_required", "insufficient_disk_space", "device_not_authorized", "invalid_operation",
                   "ios_transport_unavailable", "ios_discovery_timeout", "device_locked", "device_disconnected",
                   "device_not_trusted", "device_cancelled", "device_trust_denied", "device_passcode_timeout", "acquisition_incomplete", "invalid_device",
-                  "parent_exited", "deep_check_failed"}
+                  "parent_exited", "stopped", "deep_check_failed"}
 EXIT_CODES = {"backup_password_required": 78, "insufficient_disk_space": 79, "ios_discovery_timeout": 80, "device_locked": 81,
               "device_disconnected": 82, "device_not_trusted": 83, "device_cancelled": 84,
               "device_trust_denied": 85, "device_passcode_timeout": 86, "deep_check_failed": 87}

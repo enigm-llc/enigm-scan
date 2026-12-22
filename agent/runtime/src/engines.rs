@@ -101,6 +101,8 @@ pub fn confined_self_check(catalog: &Catalog) -> Result<Vec<String>, String> {
     Ok(started)
 }
 
+/// Room left on the disk while an encrypted copy is opened.
+const MIN_FREE_ROOM: u64 = 512 * 1024 * 1024;
 pub fn decrypt_ios_backup(
     catalog: &Catalog,
     source: &Path,
@@ -111,6 +113,20 @@ pub fn decrypt_ios_backup(
 ) -> Result<(), String> {
     if password.is_empty() || password.len() > 4096 || !source.is_dir() {
         return Err("backup_password_invalid".into());
+    }
+    // The opened copy takes about as much room as the encrypted one.
+    let size: u64 = walkdir::WalkDir::new(source)
+        .follow_links(false)
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter_map(|entry| entry.metadata().ok())
+        .filter(|meta| meta.is_file())
+        .map(|meta| meta.len())
+        .sum();
+    let short_of_room =
+        |needed: u64| fs2::available_space(work).is_ok_and(|free| free < needed + MIN_FREE_ROOM);
+    if short_of_room(size) {
+        return Err("insufficient_disk_space".into());
     }
     let (program, _) = catalog.resolve("mvt-ios")?;
     let result = process::run_with_input(
@@ -128,6 +144,10 @@ pub fn decrypt_ios_backup(
         process::Policy::Parser,
     )?;
     if result.code != Some(0) || !destination.join("Manifest.db").is_file() {
+        // Not the password: something else filled the disk meanwhile.
+        if short_of_room(0) {
+            return Err("insufficient_disk_space".into());
+        }
         return Err("backup_decryption_failed".into());
     }
     Ok(())
@@ -490,6 +510,11 @@ pub fn write_stix(rules: &VerifiedRules, path: &Path) -> Result<(), String> {
     )
     .map_err(|_| "stix_failed".into())
 }
+/// Largest file of one MVT module's alerts that is read, and the most alerts
+/// taken from it: a phone whose whole history visited one published address
+/// repeats it in every record.
+const MAX_ALERT_FILE: u64 = 256 * 1024 * 1024;
+const MAX_ALERTS: usize = 1_000_000;
 pub fn analyze_mvt(
     catalog: &Catalog,
     device: &str,
@@ -548,6 +573,8 @@ pub fn analyze_mvt(
     let mut routine = Routine::default();
     let mut parsed = 0;
     let mut alerts = 0;
+    let mut dropped = 0;
+    let mut unread: Vec<String> = Vec::new();
     for entry in walkdir::WalkDir::new(&output)
         .follow_links(false)
         .max_depth(4)
@@ -562,12 +589,19 @@ pub fn analyze_mvt(
         if !name.ends_with("_detected.json") {
             continue;
         }
-        let meta = entry.metadata().map_err(|_| "mvt_output_invalid")?;
-        if meta.len() > 5 * 1024 * 1024 {
-            return Err("mvt_output_limit".into());
-        }
-        let data = std::fs::read(entry.path()).map_err(|_| "mvt_output_invalid")?;
-        let items = parse_alerts_with_rules(
+        // One module's alerts that cannot be read are a gap of that module:
+        // the others, and Enigm's own analysis below, still run.
+        let module = name.trim_end_matches("_detected.json").to_string();
+        let data = entry
+            .metadata()
+            .ok()
+            .filter(|meta| meta.len() <= MAX_ALERT_FILE)
+            .and_then(|_| std::fs::read(entry.path()).ok());
+        let Some(data) = data else {
+            unread.push(module);
+            continue;
+        };
+        let parsed_alerts = parse_alerts_with_rules(
             &data,
             &version,
             rules.version(),
@@ -575,18 +609,37 @@ pub fn analyze_mvt(
             inventory.as_ref(),
             &mut routine,
             device == "ios",
-        )?;
+        );
+        let Ok(items) = parsed_alerts else {
+            unread.push(module);
+            continue;
+        };
         parsed += 1;
         alerts += items.len();
         for f in items {
-            if report.findings.len() < 500
-                && !report.findings.iter().any(|existing| existing.id == f.id)
-            {
+            if report.findings.iter().any(|existing| existing.id == f.id) {
+                continue;
+            }
+            if report.findings.len() < 500 {
                 report.findings.push(f)
+            } else {
+                dropped += 1;
             }
         }
     }
     report.check("mvt_alert_import","completed",&format!("{parsed} alert output files parsed; {alerts} alerts returned. See each module check for actual extraction and indicator coverage."));
+    if !unread.is_empty() {
+        unread.sort();
+        report.check(
+            "mvt_alerts_unread",
+            "failed",
+            &format!(
+                "The results of {} MVT module(s) could not be read: {}.",
+                unread.len(),
+                bounded(&unread.join(", "), 600)
+            ),
+        );
+    }
     // Enigm's own analysis of MVT's extracted records: impersonating links in
     // messages and browsers, and configuration profiles able to intercept.
     enigm_scan_core::extractions::analyze(&output, report);
@@ -625,7 +678,7 @@ pub fn analyze_mvt(
     }) {
         report.check("android_security_patch", "completed", &format!("{patch} Install the latest system update; an outdated phone is easier to attack, but this is not a sign of spyware."));
     }
-    if alerts >= 500 {
+    if dropped > 0 {
         report.check(
             "mvt_alert_limit",
             "skipped",
@@ -776,11 +829,11 @@ fn parse_alerts_with_rules(
     // Whether MVT's plain dates are UTC, as its iPhone modules write them.
     utc: bool,
 ) -> Result<Vec<Finding>, String> {
-    if bytes.len() > 5 * 1024 * 1024 {
+    if bytes.len() as u64 > MAX_ALERT_FILE {
         return Err("mvt_output_limit".into());
     }
     let alerts: Vec<Alert> = serde_json::from_slice(bytes).map_err(|_| "mvt_schema_changed")?;
-    if alerts.len() > 10000 {
+    if alerts.len() > MAX_ALERTS {
         return Err("mvt_output_limit".into());
     }
     let mut findings: Vec<Finding> = Vec::new();

@@ -806,6 +806,27 @@ pub fn analyze(inventory: &Inventory, rules: &VerifiedRules, report: &mut Report
             inventory.packages.len(), third_party.len(), hashed
         ),
     );
+    let hashable = inventory
+        .packages
+        .iter()
+        .take(MAX_PACKAGES)
+        .filter(|p| hashable(&p.path))
+        .count();
+    if hashed < hashable && !inventory.hashes_status.is_empty() {
+        report.check(
+            "android_app_hashes",
+            // A few apps the phone does not let read are ordinary.
+            if (hashable - hashed) * 10 > hashable {
+                "failed"
+            } else {
+                "skipped"
+            },
+            &format!(
+                "{} of {hashable} APK files could not be read, so they were not compared with known malware and stalkerware hashes.",
+                hashable - hashed
+            ),
+        );
+    }
     certificates_check(inventory, report);
     report.check(
         "android_network_snapshot",

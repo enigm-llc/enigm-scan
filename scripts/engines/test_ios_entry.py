@@ -300,6 +300,28 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         status, _, _ = await self.collect({"DiagnosticLogs/sysdiagnose/IN_PROGRESS_sysdiagnose_x.tar.gz": (b"", 1)})
         self.assertEqual(status["sysdiagnose"], {"status": "timeout"})
 
+    async def test_an_earlier_sysdiagnose_does_not_stand_in_for_one_in_the_making(self):
+        status, _, shutdown = await self.collect({
+            "DiagnosticLogs/sysdiagnose/sysdiagnose_2025.01.01_old.tar.gz": (sysdiagnose_archive(b"old"), 100),
+            "DiagnosticLogs/sysdiagnose/IN_PROGRESS_sysdiagnose_x.tar.gz": (b"", 200)})
+        # Read all the same, but not as the check that was asked for.
+        self.assertEqual(status["sysdiagnose"]["status"], "timeout")
+        self.assertEqual(status["sysdiagnose"]["archive"], "sysdiagnose_2025.01.01_old.tar.gz")
+        self.assertEqual(shutdown, b"old\n")
+
+    async def test_a_report_the_phone_deletes_meanwhile_does_not_lose_the_others(self):
+        from pymobiledevice3.exceptions import AfcFileNotFoundError
+        files = {f"{name}.ips": (b"{}", 1) for name in "abcde"}
+        original = FakeAfc.stat
+        async def stat(afc, path):
+            if path == "c.ips":
+                raise AfcFileNotFoundError("gone", 8)
+            return await original(afc, path)
+        with patch.object(FakeAfc, "stat", stat):
+            status, kept, _ = await self.collect(files)
+        self.assertEqual(status["crashReports"], {"status": "completed", "files": 4, "bytes": 8, "skipped": 1})
+        self.assertEqual(len([name for name in kept if name.startswith("crash/")]), 4)
+
     async def test_a_failing_service_never_fails_the_scan(self):
         class Broken(FakeCrashReports):
             async def flush(self): raise ConnectionError()
@@ -808,6 +830,36 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("passcode_retry", phases)
         self.assertLess(phases.index("passcode_retry"), len(phases) - 1)
 
+    async def test_a_restarted_copy_observes_the_network_again(self):
+        from pymobiledevice3.services import mobilebackup2 as backup
+        attempts = []
+        class TimesOutOnce(Backup):
+            async def backup(self, full, backup_directory, **kwargs):
+                attempts.append(1)
+                await asyncio.sleep(0.05)
+                if len(attempts) == 1:
+                    adapter.observe_backup_notification(self, {"Name": backup.NP_LOCAL_AUTH_PRESENTED})
+                    raise RuntimeError("The device reported an error: {'ErrorCode': 208}")
+                await super().backup(full, backup_directory)
+        class Pcapd:
+            def __init__(self, client): pass
+            async def __aenter__(self): return self
+            async def __aexit__(self, *args): pass
+            async def watch(self, packets_count):
+                await asyncio.sleep(60)
+                yield
+        async def connect(**kwargs): return FakeClient()
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(adapter, "api", return_value=(None, connect, TimesOutOnce)), \
+                patch("pymobiledevice3.services.pcapd.PcapdService", Pcapd), \
+                patch.object(adapter, "NETWORK_SECONDS", 0.2), \
+                patch.object(adapter, "PASSCODE_RETRY_PAUSE", 0):
+            work = Path(folder)
+            target = await adapter.acquire("device-1", work, False, capture=True)
+            self.assertTrue((target / "Manifest.db").is_file())
+            self.assertEqual(json.loads((work / "network-status.json").read_text())["status"], "completed")
+        self.assertEqual(len(attempts), 2)
+
     async def test_passcode_retries_are_bounded_and_a_locked_phone_is_not_retried(self):
         from pymobiledevice3.services import mobilebackup2 as backup
         for prompts, code, expected_attempts in ((True, "device_passcode_timeout", 3), (False, "device_locked", 1)):
@@ -1090,6 +1142,33 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(work.exists())
         self.assertIn("unpair", client.events)  # temporary pairing still revoked
         self.assertEqual(adapter.failure_diagnostic(RuntimeError("parent_exited")), "parent_exited")
+
+    async def test_a_cancelled_copy_revokes_its_pairing_before_it_ends(self):
+        class EndlessBackup(Backup):
+            async def backup(self, full, backup_directory, **kwargs):
+                await asyncio.sleep(60)
+        client = FakeClient(paired=False)
+        async def connect(**kwargs): return client
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(adapter, "api", return_value=(None, connect, EndlessBackup)):
+            work = Path(folder)
+            running = asyncio.create_task(adapter.unless_parent_exits(adapter.acquire("device-1", work, False), work))
+            await asyncio.sleep(0.2)
+            self.assertNotIn("unpair", client.events)
+            (work / adapter.STOP).write_text("")
+            with self.assertRaisesRegex(RuntimeError, "^stopped$"):
+                await asyncio.wait_for(running, 5)
+        self.assertEqual(client.events[-2:], ["unpair", "close"])
+
+    async def test_progress_the_app_is_reading_is_written_the_next_time(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            adapter.SESSION.update(phase="acquiring")
+            with patch.object(Path, "replace", side_effect=PermissionError("in use")):
+                adapter.publish(work)
+            self.assertFalse((work / "acquisition-status.json").exists())
+            adapter.publish(work)
+            self.assertTrue((work / "acquisition-status.json").exists())
 
     async def test_without_a_parent_pid_the_acquisition_runs_unchanged(self):
         async def operation(): return "done"
