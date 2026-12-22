@@ -36,11 +36,11 @@ const pages = ({ ios = [], patches = [], listed = [] } = {}) => ({
   }),
 });
 
-const readPages = (all) =>
-  Object.assign(
-    {},
-    ...Object.entries(all).map(([name, page]) => READERS[name].read(page)),
-  );
+const readPages = ({ apple, android, kev }) => ({
+  ...READERS.apple.read(apple),
+  ...READERS.android.read(android),
+  ...READERS.kev.read(kev),
+});
 
 it("says nothing while the last release knows everything", () => {
   const known = readPages(pages());

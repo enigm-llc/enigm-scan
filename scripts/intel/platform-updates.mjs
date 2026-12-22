@@ -215,11 +215,12 @@ async function main() {
   const results = await Promise.all(
     names.map((name) => readSource(name, previous)),
   );
-  const failed = names.flatMap((name, i) =>
-    results[i].failed ? [`${SOURCES[name]}: ${results[i].failed}`] : [],
-  );
+  const failed = [];
   // A page that failed has no news, and does not hide those of the others.
-  const found = Object.assign({}, previous, ...results.map((r) => r.found));
+  let found = previous;
+  for (const [i, result] of results.entries())
+    if (result.found) found = { ...found, ...result.found };
+    else failed.push(`${SOURCES[names[i]]}: ${result.failed}`);
   if (process.argv.includes("--check")) {
     const unread = failed.map((why) => `Not read: ${why}`);
     console.log(JSON.stringify([...news(previous, found), ...unread]));
