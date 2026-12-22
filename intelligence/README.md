@@ -57,6 +57,10 @@ Every morning the workflow `.github/workflows/intelligence-watch.yml` posts
 to the open issue labelled `intelligence` what may deserve new indicators:
 
 - what changed upstream in the sources above (`scripts/intel/check-sources.mjs`);
+- the iOS releases, Android patches and exploited phone vulnerabilities the
+  last release does not know (`scripts/intel/platform-updates.mjs --check`).
+  They travel in the signed bundle like the indicators, so a new iOS needs a
+  new release of the indicators and never a new version of the app;
 - the indicators published in new public research, found by the research
   worker (`research/`). Every six hours it reads a fixed list of feeds
   (Citizen Lab, Amnesty, Kaspersky, ESET, Google Threat Intelligence, Access

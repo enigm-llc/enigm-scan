@@ -10,7 +10,8 @@
 // (ESET, Amnesty's plain lists, Volexity, Cisco Talos),
 // new campaigns in MVT's index and new investigations by Amnesty, and the
 // spyware domains of Emerging Threats Open (its ruleset changes daily, the
-// spyware part much less).
+// spyware part much less). Also the iOS releases, Android patches and exploited
+// vulnerabilities the app compares a phone with (platform-updates.mjs).
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -146,6 +147,22 @@ if (result.added.length || result.removed.length)
   changes.push(
     `Emerging Threats Open: ${result.added.length} spyware domain(s) added, ${result.removed.length} removed (ruleset ${result.sha256})`,
   );
+
+// New versions of iOS and Android. A page that cannot be read is told too, and
+// does not lose what was found above.
+try {
+  const news = execFileSync(
+    process.execPath,
+    ["scripts/intel/platform-updates.mjs", "--check"],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 },
+  );
+  changes.push(...JSON.parse(news));
+} catch (error) {
+  const why = String(error.stderr || error.message).match(/Error: (.+)/)?.[1];
+  changes.push(
+    `Phone releases: could not be checked (${why ?? "no answer in time"})`,
+  );
+}
 
 // The workflow copies this report into the job summary: plain characters only.
 const plainText = (text) => text.replaceAll(/[^\w .,:;/()+'-]/g, "?");
