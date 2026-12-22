@@ -14,9 +14,9 @@ listed with its SHA-256 in `sources/manifest.json`:
 - Amnesty International Security Lab's investigations (Pegasus, Android
   campaigns, Wintego Helios, NoviSpy);
 - Echap's stalkerware indicators;
-- Android espionage families from ESET Research's public IOCs (AridSpy,
-  BadBazaar, VajraSpy, GravityRAT and others), converted to STIX by
-  `scripts/intel/eset-android.mjs` with its inputs recorded in
+- phone spyware families from ESET Research's public IOCs (AridSpy,
+  BadBazaar, VajraSpy, GravityRAT, TZRat, GhostBroker and DarkSwordBroker for
+  iPhone, and others), converted to STIX by `scripts/intel/eset-android.mjs` with its inputs recorded in
   `sources/ESET_PROVENANCE.json`;
 - Amnesty's phone spyware investigations published as plain lists (Pegasus
   in 2018 and 2019, FinSpy, Donot Team's Android spyware), converted by

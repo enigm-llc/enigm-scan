@@ -1,21 +1,31 @@
 {
-  "checked": "2026-12-20",
+  "checked": "2026-12-22",
   "sources": {
     "apple": {
       "url": "https://support.apple.com/en-us/100100",
-      "sha256": "c450a4612be296496a3ab7f225565a66688be5d392ec906d2500cdb6471c4f35"
+      "sha256": "6f2bccc029b3a29bf62084a9805bea1e39fa848da08ecb78c3d74d6022f8aa9f"
     },
     "android": {
       "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-      "sha256": "01bc3a8e8c4eddda58101b898253ba8933c400cc45b5c10cf33740ca3a13cc3a"
+      "sha256": "6207a9d8f1c76f70e738552a143445e4582427ebaad370de27ad41ca037c6b77"
     },
     "kev": {
       "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-      "sha256": "995789d1d2691cf7b98643f2a1bf927ad3aeb4bc507d8ffbdd6b7907c1268bd1"
+      "sha256": "2c17d8620652379dd0c5bbf42700ec7ab6176e190d50008ec1ad0a8393dc9e5c"
     }
   },
-  "kevVersion": "2026.12.18",
+  "kevVersion": "2026.12.22",
   "ios": [
+    {
+      "version": "27.3.1",
+      "date": "2026-12-21",
+      "security": true
+    },
+    {
+      "version": "18.7.13",
+      "date": "2026-12-21",
+      "security": true
+    },
     {
       "version": "27.3",
       "date": "2026-12-14",
@@ -811,6 +821,10 @@
       {
         "cve": "CVE-2022-32793",
         "added": "2026-12-16"
+      },
+      {
+        "cve": "CVE-2026-145459",
+        "added": "2026-12-22"
       }
     ],
     "android": [

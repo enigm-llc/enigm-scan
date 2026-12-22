@@ -123,9 +123,9 @@
   },
   {
     "file": "eset_android_espionage.stix2",
-    "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33",
-    "commit": "8921a81d245cce3f9b7a199b123d221ed8f1fe33",
-    "sha256": "eb0db15832bbe5b051b89645dc2f91067b91757b2ddc61da78d53a9abb08df1a"
+    "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f",
+    "commit": "b32ec0c4fba9c45421d72749fe09ae8b703d318f",
+    "sha256": "c7b4abf5f12b991c275a8f42c042ac6dd7fef22a6e75a706f02d305e85cb97b8"
   },
   {
     "file": "amnesty_phone_spyware.stix2",
