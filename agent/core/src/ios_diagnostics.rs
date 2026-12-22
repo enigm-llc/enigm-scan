@@ -192,6 +192,30 @@ pub fn parse_crash_report(text: &str) -> Option<Crash> {
     })
 }
 
+/// The program an iOS report on use of the processor, memory or disk is
+/// about: a header line in JSON, then `Command:` and `Path:` lines. It did
+/// not crash, but it ran, and the report says from where.
+pub fn parse_resource_report(text: &str) -> Option<Crash> {
+    let (first, rest) = text.split_once('\n')?;
+    let header = serde_json::from_str::<IpsHeader>(first.trim()).ok()?;
+    let field = |key: &str| {
+        rest.lines()
+            .take(80)
+            .find_map(|l| l.strip_prefix(key))
+            .map(|v| bounded(v.trim(), 1024))
+    };
+    let path = field("Path:").filter(|p| p.starts_with('/'))?;
+    let name = field("Command:")
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| path.rsplit('/').next().unwrap_or_default().to_string());
+    Some(Crash {
+        name: bounded(&name, 200),
+        path: Some(path),
+        at: header.timestamp.as_deref().and_then(ips_time),
+        pointer_authentication: false,
+    })
+}
+
 /// Where an executable lives, judged by its folder.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Location {
@@ -253,7 +277,9 @@ const SUSPICIOUS: &[(&str, &str)] = &[
     ("/private/var/mobile/", "the user's data folder"),
     ("/var/mobile/", "the user's data folder"),
     ("/private/var/containers/Data/", "an app's data folder"),
+    ("/var/containers/Data/", "an app's data folder"),
     ("/private/var/containers/Shared/", "a shared data folder"),
+    ("/var/containers/Shared/", "a shared data folder"),
 ];
 /// How shutdown.log names the kernel itself: process 0, shown as `/kernel/`
 /// and the kernel's UUID. It is not a program in a folder. Only that exact
@@ -464,6 +490,8 @@ pub(crate) fn read_bounded(path: &Path, limit: u64) -> Option<String> {
 struct Sighting {
     reboots: Vec<Option<i64>>,
     crashes: Vec<Option<String>>,
+    /// Named in iOS's reports on use of the processor, memory or disk.
+    reported: Vec<Option<String>>,
     /// Listed among the processes running when the sysdiagnose was created.
     running: bool,
     /// Entries it wrote to the system log, and the first and last of them.
@@ -558,7 +586,13 @@ impl Traces<'_> {
     }
     /// Processes running when the sysdiagnose was created: an active
     /// infection shows here even if it never crashed or delayed a reboot.
-    fn running(&mut self, commands: &[String], created: &Option<String>, report: &mut Report) {
+    fn running(
+        &mut self,
+        commands: &[String],
+        evidence: &crate::ios_integrity::Evidence,
+        created: &Option<String>,
+        report: &mut Report,
+    ) {
         let artifact = format!(
             "process running when the sysdiagnose was created{}",
             created
@@ -566,8 +600,17 @@ impl Traces<'_> {
                 .map(|w| format!(" on {w}"))
                 .unwrap_or_default()
         );
-        for command in commands {
-            let executable = executable_of(command);
+        // A program chooses what `ps` shows; the spindump has its real path.
+        let programs: BTreeSet<&str> = commands
+            .iter()
+            .map(|command| executable_of(command))
+            .chain(evidence.program_paths())
+            .collect();
+        for name in evidence.names_without_path() {
+            self.matches
+                .inspect(report, Kind::ProcessName, name, &artifact, created.clone());
+        }
+        for executable in programs {
             self.seen(executable);
             self.matches.inspect(
                 report,
@@ -687,6 +730,31 @@ impl Traces<'_> {
     }
 }
 
+impl Traces<'_> {
+    /// iOS's reports on programs that used too much of the phone: where
+    /// each ran from, as with crashes.
+    fn reported(&mut self, programs: &[(String, Crash)], report: &mut Report) {
+        for (file, program) in programs {
+            let Some(path) = program.path.as_deref().map(executable_of) else {
+                continue;
+            };
+            let artifact = format!("diagnostic report {file}");
+            self.seen(path);
+            self.inspect(report, path, &artifact, program.at.clone());
+            if matches!(
+                location(path),
+                Location::Suspicious(_) | Location::Jailbreak
+            ) {
+                self.places
+                    .entry(path.to_string())
+                    .or_default()
+                    .reported
+                    .push(program.at.clone());
+            }
+        }
+    }
+}
+
 const REINFECTION: &str = "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.";
 
 pub fn analyze(
@@ -714,7 +782,8 @@ pub fn analyze(
         .map(|text| parse_process_list(&text))
         .unwrap_or_default();
     let created = status.sysdiagnose.modified.and_then(rfc3339);
-    traces.running(&running, &created, report);
+    let evidence = crate::ios_integrity::Evidence::read(dir);
+    traces.running(&running, &evidence, &created, report);
     let archive = dir.join("logarchive");
     let libraries = if ["completed", "truncated"].contains(&status.unified_log.status.as_str()) {
         traces.unified(&archive, &status, cancel, report)
@@ -735,13 +804,14 @@ pub fn analyze(
         );
     }
     sysdiagnose_check(&status, shutdown.is_some(), &shutdown_detail, report);
-    let (crashes, unreadable) = read_crashes(dir, &status);
+    let (crashes, reported, unreadable) = read_crashes(dir);
     let (parser_crashes, forged) = traces.crashes(&crashes, report);
+    traces.reported(&reported, report);
     let (detections, jailbroken) = place_findings(&traces.places, &created, report);
     // How each running process was signed and started, the code it ran and
     // the system volume: rules of iOS that spyware has to break.
     let integrity = crate::ios_integrity::analyze(
-        dir,
+        &evidence,
         report,
         &libraries,
         created.clone(),
@@ -807,14 +877,13 @@ fn sysdiagnose_check(status: &Status, has_shutdown: bool, detail: &str, report: 
         _ => report.check("ios_shutdown_log", "failed", "The sysdiagnose could not be read over USB. The shutdown log was not analysed."),
     }
 }
-/// The crash reports read over USB, with their file names, and how many
-/// could not be read.
-fn read_crashes(dir: &Path, status: &Status) -> (Vec<(String, Crash)>, u64) {
+/// The crash reports copied over USB, also when the copy was cut short, with
+/// their file names; the reports of programs that used too much of the
+/// phone; and how many could not be read.
+fn read_crashes(dir: &Path) -> (Vec<(String, Crash)>, Vec<(String, Crash)>, u64) {
     let mut crashes = Vec::new();
+    let mut reported = Vec::new();
     let mut unreadable = 0;
-    if status.crash_reports.status != "completed" {
-        return (crashes, unreadable);
-    }
     let files = walkdir::WalkDir::new(dir.join("crash"))
         .follow_links(false)
         .max_depth(6)
@@ -828,16 +897,18 @@ fn read_crashes(dir: &Path, status: &Status) -> (Vec<(String, Crash)>, u64) {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        match read_bounded(&file, MAX_REPORT_BYTES)
-            .as_deref()
-            .map(parse_crash_report)
-        {
-            Some(Some(crash)) => crashes.push((bounded(&name, 200), crash)),
-            Some(None) => {}
-            None => unreadable += 1,
+        let Some(text) = read_bounded(&file, MAX_REPORT_BYTES) else {
+            unreadable += 1;
+            continue;
+        };
+        let name = bounded(&name, 200);
+        if let Some(crash) = parse_crash_report(&text) {
+            crashes.push((name, crash));
+        } else if let Some(program) = parse_resource_report(&text) {
+            reported.push((name, program));
         }
     }
-    (crashes, unreadable)
+    (crashes, reported, unreadable)
 }
 /// What was seen of an executable in an unusual place, as facts, and when
 /// it was last seen.
@@ -873,6 +944,12 @@ fn place_facts(
     if !seen.crashes.is_empty() {
         facts.push(format!("crashed {} time(s)", seen.crashes.len()));
     }
+    if !seen.reported.is_empty() {
+        facts.push(format!(
+            "named in {} report(s) of iOS on heavy use of the phone",
+            seen.reported.len()
+        ));
+    }
     if seen.running {
         facts.push("was running when the sysdiagnose was created".into());
     }
@@ -892,6 +969,7 @@ fn place_facts(
         .flatten()
         .filter_map(|t| rfc3339(*t))
         .chain(seen.crashes.iter().flatten().cloned())
+        .chain(seen.reported.iter().flatten().cloned())
         .chain(seen.running.then(|| created.clone()).flatten())
         .chain(seen.logged.as_ref().map(|(_, _, last)| last.clone()))
         .max();
@@ -1078,7 +1156,11 @@ fn crash_check(
         report.check(
             "ios_crash_reports",
             "failed",
-            "Crash reports could not be read over USB.",
+            &if crashes.is_empty() {
+                "Crash reports could not be read over USB.".to_string()
+            } else {
+                format!("The copy of the crash reports was cut short: the {} already copied were checked, the rest could not be read over USB.", crashes.len())
+            },
         );
         return;
     }
@@ -1154,6 +1236,105 @@ fn write_seen_programs(dir: &Path, text: &str) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_program_is_judged_by_where_the_kernel_says_it_is() {
+        let (rules, dir) = case(
+            r#"{"sysdiagnose":{"status":"completed","modified":1797000000},"crashReports":{"status":"completed","files":0}}"#,
+        );
+        let staging = "/private/var/db/com.apple.xpc.roleaccountd.staging/bh";
+        // It tells `ps` it is one of iOS's own.
+        std::fs::write(
+            dir.path().join("ps.txt"),
+            "USER PID COMMAND\nroot 990 /usr/libexec/keybagd -t 15\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("spindump-nosymbols.txt"),
+            format!("OS Version:       iPhone OS 27.0 (Build 24A437)\n\nProcess:          bh [990]\nPath:             {staging}\n"),
+        )
+        .unwrap();
+        let report = analyzed(&rules, dir.path());
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.rule == "enigm.behavior.ios_process_unusual_location"
+                    && f.evidence.starts_with(staging)),
+            "{:?}",
+            report.findings
+        );
+        assert!(report.findings.iter().any(|f| f.id.starts_with("ioc.")));
+    }
+    #[test]
+    fn crash_reports_already_copied_count_when_the_copy_is_cut_short() {
+        let (rules, dir) = case(r#"{"crashReports":{"status":"failed"}}"#);
+        std::fs::create_dir(dir.path().join("crash")).unwrap();
+        std::fs::write(
+            dir.path().join("crash/bh.ips"),
+            "{\"bug_type\":\"309\",\"name\":\"bh\",\"timestamp\":\"2026-11-20 10:10:10.00 +0000\"}\n{\"procName\":\"bh\",\"procPath\":\"/private/var/tmp/bh\"}",
+        )
+        .unwrap();
+        let report = analyzed(&rules, dir.path());
+        assert!(report
+            .findings
+            .iter()
+            .any(|f| f.rule == "enigm.behavior.ios_process_unusual_location"));
+        let check = report
+            .checks
+            .iter()
+            .find(|c| c.id == "ios_crash_reports")
+            .unwrap();
+        assert_eq!(check.status, "failed");
+        assert!(check.detail.contains("the 1 already copied"));
+    }
+    #[test]
+    fn reports_on_heavy_use_say_where_a_program_ran() {
+        let text = |path: &str| {
+            format!("{{\"bug_type\":\"202\",\"timestamp\":\"2026-11-20 10:10:10.00 +0000\",\"os_version\":\"iPhone OS 27.0 (24A437)\"}}\nDate/Time:        2026-11-20 10:05:10.000 +0000\nOS Version:       iPhone OS 27.0 (Build 24A437)\n\nCommand:          helper\nPath:             {path}\n")
+        };
+        let (rules, dir) = case(r#"{"crashReports":{"status":"completed","files":2}}"#);
+        std::fs::create_dir(dir.path().join("crash")).unwrap();
+        for (file, path) in [
+            ("a.cpu_resource.ips", "/private/var/tmp/helper"),
+            ("b.cpu_resource.ips", "/System/Library/CoreServices/backupd"),
+        ] {
+            std::fs::write(dir.path().join("crash").join(file), text(path)).unwrap();
+        }
+        let report = analyzed(&rules, dir.path());
+        assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+        assert!(report.findings[0]
+            .evidence
+            .contains("named in 1 report(s) of iOS on heavy use"));
+        assert_eq!(
+            report.findings[0].timestamp.as_deref(),
+            Some("2026-11-20T10:10:10.00+00:00")
+        );
+    }
+    /// The app's indicators and a diagnostics folder with this status.
+    fn case(status: &str) -> (VerifiedRules, tempfile::TempDir) {
+        let release: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
+        let rules = VerifiedRules::verify(
+            include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json"),
+            include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin"),
+            release["issuedAt"].as_i64().unwrap(),
+            1,
+        )
+        .unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("status.json"), status).unwrap();
+        (rules, dir)
+    }
+    fn analyzed(rules: &VerifiedRules, dir: &Path) -> Report {
+        let mut report = Report::new("ios", 1);
+        analyze(
+            dir,
+            rules,
+            &mut report,
+            &std::sync::atomic::AtomicBool::new(false),
+        );
+        report
+    }
     #[cfg(unix)]
     #[test]
     fn seen_programs_never_follow_a_link_left_in_the_folder() {

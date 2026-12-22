@@ -363,6 +363,70 @@ pub struct Outcome {
     pub programs: BTreeSet<String>,
 }
 
+/// The integrity files of a sysdiagnose, read once.
+#[derive(Default)]
+pub struct Evidence {
+    tasks: Vec<Task>,
+    samples: Vec<Sample>,
+    mounts: Vec<Mount>,
+    ios: Option<u32>,
+}
+impl Evidence {
+    pub fn read(dir: &Path) -> Self {
+        let read =
+            |name: &str, limit: u64| crate::ios_diagnostics::read_bounded(&dir.join(name), limit);
+        let spindump = read("spindump-nosymbols.txt", MAX_SPINDUMP_BYTES);
+        Self {
+            tasks: read("taskinfo.txt", MAX_TASKINFO_BYTES)
+                .map(|t| parse_taskinfo(&t))
+                .unwrap_or_default(),
+            samples: spindump.as_deref().map(parse_spindump).unwrap_or_default(),
+            mounts: read("mount.txt", MAX_MOUNT_BYTES)
+                .map(|t| parse_mounts(&t))
+                .unwrap_or_default(),
+            ios: spindump.as_deref().and_then(spindump_ios_major),
+        }
+    }
+    /// Where the kernel says each running program is. The list of processes
+    /// (`ps`) shows only what a program calls itself.
+    pub fn program_paths(&self) -> BTreeSet<&str> {
+        self.samples
+            .iter()
+            .filter_map(|s| s.path.as_deref())
+            .collect()
+    }
+    /// Names of the processes whose program was not seen and whose signature
+    /// is not Apple's: only their name can be compared with published ones.
+    pub fn names_without_path(&self) -> BTreeSet<&str> {
+        let by_pid: BTreeMap<u32, &Sample> = self.samples.iter().map(|s| (s.pid, s)).collect();
+        self.tasks
+            .iter()
+            .filter(|t| t.flags.is_some_and(|f| f != 0) && !t.platform())
+            .filter(|t| {
+                !by_pid
+                    .get(&t.pid)
+                    .is_some_and(|s| s.path.is_some() && same_process(t, s))
+            })
+            .map(|t| t.name.as_str())
+            .collect()
+    }
+    /// What the code check did not have to read.
+    fn missing(&self) -> Vec<&'static str> {
+        let most = |known: usize| known * 2 >= self.tasks.len() && known > 0;
+        let mut missing = Vec::new();
+        if !most(self.tasks.iter().filter(|t| t.flags.is_some()).count()) {
+            missing.push("code signatures");
+        }
+        if !most(self.tasks.iter().filter(|t| t.parent.is_some()).count()) {
+            missing.push("which process started each one");
+        }
+        if self.samples.is_empty() {
+            missing.push("the code they were running");
+        }
+        missing
+    }
+}
+
 /// What the files of the sysdiagnose say about the running processes.
 struct Scene<'a> {
     tasks: &'a [Task],
@@ -431,32 +495,27 @@ fn subject(what: &str) -> Option<String> {
     Some(bounded(&format!("process {what}"), 300))
 }
 
-/// Reads the integrity files of the sysdiagnose in `dir`, adds its findings
-/// and checks to `report`. `libraries` are the libraries the system log
+/// Adds the findings and checks of the integrity files to `report`. `libraries` are the libraries the system log
 /// shows loaded from outside the system (path, the processes that loaded
 /// them, entries, first and last), `created` when the sysdiagnose was made,
 /// `jailbroken` whether programs ran from a jailbreak's folders.
 pub fn analyze(
-    dir: &Path,
+    evidence: &Evidence,
     report: &mut Report,
     libraries: &[crate::unified::Library],
     created: Option<String>,
     jailbroken: bool,
 ) -> Outcome {
-    let read =
-        |name: &str, limit: u64| crate::ios_diagnostics::read_bounded(&dir.join(name), limit);
-    let tasks = read("taskinfo.txt", MAX_TASKINFO_BYTES)
-        .map(|t| parse_taskinfo(&t))
-        .unwrap_or_default();
-    let spindump = read("spindump-nosymbols.txt", MAX_SPINDUMP_BYTES);
-    let samples = spindump.as_deref().map(parse_spindump).unwrap_or_default();
-    let ios = spindump.as_deref().and_then(spindump_ios_major);
-    let mounts = read("mount.txt", MAX_MOUNT_BYTES)
-        .map(|t| parse_mounts(&t))
-        .unwrap_or_default();
-    let scene = Scene::new(&tasks, &samples, created);
+    let Evidence {
+        tasks,
+        samples,
+        mounts,
+        ios,
+    } = evidence;
+    let ios = *ios;
+    let scene = Scene::new(tasks, samples, created);
     let mut outcome = Outcome {
-        programs: system_programs(&samples),
+        programs: system_programs(samples),
         ..Outcome::default()
     };
     let root = mounts.iter().find(|m| m.point == "/");
@@ -520,11 +579,21 @@ pub fn analyze(
         );
     }
     if !tasks.is_empty() || !samples.is_empty() {
+        let missing = evidence.missing();
+        let gap = if missing.is_empty() {
+            String::new()
+        } else {
+            format!(" This sysdiagnose did not say: {}.", missing.join(", "))
+        };
         report.check(
             "ios_code_integrity",
-            "completed",
+            if missing.is_empty() {
+                "completed"
+            } else {
+                "skipped"
+            },
             &format!(
-                "{} running processes checked: their code signature, which process started each one, the code {} of them were running and the {} libraries they had loaded. {signs} sign(s) of code that is neither Apple's nor an installed app's.",
+                "{} running processes checked: their code signature, which process started each one, the code {} of them were running and the {} libraries they had loaded. {signs} sign(s) of code that is neither Apple's nor an installed app's.{gap}",
                 tasks.len(),
                 samples.len(),
                 images.len()
@@ -922,7 +991,7 @@ mod tests {
         std::fs::write(dir.path().join("mount.txt"), mounts).unwrap();
         let mut report = Report::new("ios", 1);
         let outcome = analyze(
-            dir.path(),
+            &Evidence::read(dir.path()),
             &mut report,
             libraries,
             Some("2026-11-28T16:59:34Z".into()),
@@ -932,6 +1001,33 @@ mod tests {
     }
     const MOUNTS: &str = "com.apple.os.update-3ACF@/dev/disk2s1 on / (apfs, sealed, local, nosuid, read-only, journaled)\n/dev/disk2s2 on /private/var (apfs, local, nodev, nosuid, journaled, noatime, protect)\n";
 
+    #[test]
+    fn a_sysdiagnose_without_its_parts_is_not_a_complete_check() {
+        let check = |taskinfo: &str, spindump: &str| {
+            let (report, _) = run(taskinfo, spindump, MOUNTS, &[]);
+            let check = report
+                .checks
+                .into_iter()
+                .find(|c| c.id == "ios_code_integrity")
+                .unwrap();
+            (check.status, check.detail)
+        };
+        assert_eq!(check(TASKINFO, &spindump("")).0, "completed");
+        let (status, detail) = check(TASKINFO, "");
+        assert_eq!(status, "skipped");
+        assert!(
+            detail.ends_with("did not say: the code they were running."),
+            "{detail}"
+        );
+        let unsigned: String = TASKINFO
+            .lines()
+            .filter(|l| !l.contains("cs_flags"))
+            .map(|l| format!("{l}\n"))
+            .collect();
+        let (status, detail) = check(&unsigned, &spindump(""));
+        assert_eq!(status, "skipped", "{detail}");
+        assert!(detail.contains("code signatures"), "{detail}");
+    }
     #[test]
     fn a_program_is_not_its_own_library() {
         // A program outside the system lists itself among its images; the

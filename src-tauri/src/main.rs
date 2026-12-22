@@ -1124,6 +1124,8 @@ fn start_scan(
             }
             .into();
             report.limitations.push("Cleanup refers only to the temporary workspace. User-selected source evidence and downloaded reports are retained; deletion is not guaranteed secure erasure.".into());
+            // One finding for each thing seen, before any refers to another.
+            report.join_repeats();
             // Correlation pairs forensic events with captured traffic: only
             // meaningful when the phone's network was observed.
             if report.checks.iter().any(|c| c.id == "network_observation") {

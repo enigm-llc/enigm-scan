@@ -24,8 +24,10 @@ const MAX_RECORDS: usize = 10_000_000;
 /// Values kept across all records: room for every record at its usual size,
 /// so the budget grows with the record limit.
 const MAX_RETAINED_NODES: usize = MAX_RECORDS * 32;
-const MAX_RECORD_NODES: usize = 20_000;
-const MAX_RECORD_STRING_BYTES: usize = 1024 * 1024;
+/// One record may be large and ordinary: a content filter's profile lists
+/// thousands of sites, a visited `data:` address holds a whole page.
+const MAX_RECORD_NODES: usize = 1_000_000;
+const MAX_RECORD_STRING_BYTES: usize = 64 * 1024 * 1024;
 const MAX_LINK_FINDINGS: usize = 30;
 const MAX_PROFILE_PAYLOADS: usize = 100;
 
@@ -240,13 +242,17 @@ fn profile_payloads<'de, D: Deserializer<'de>>(
 
         fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self::Value, A::Error> {
             let mut payloads = Vec::new();
-            for _ in 0..MAX_PROFILE_PAYLOADS {
-                let Some(payload) = sequence.next_element_seed(ProfilePayloadSeed)? else {
-                    return Ok(payloads);
-                };
-                payloads.push(payload);
+            // Only what lets a profile intercept or manage is kept: harmless
+            // payloads in front of it, however many, do not hide it.
+            while let Some(payload) = sequence.next_element_seed(ProfilePayloadSeed)? {
+                let risky = payload
+                    .kind
+                    .as_deref()
+                    .is_some_and(|kind| RISKY_PAYLOADS.iter().any(|(t, _, _)| *t == kind));
+                if risky && payloads.len() < MAX_PROFILE_PAYLOADS {
+                    payloads.push(payload);
+                }
             }
-            while sequence.next_element::<IgnoredAny>()?.is_some() {}
             Ok(payloads)
         }
 
@@ -438,12 +444,14 @@ pub fn analyze(dir: &Path, report: &mut Report) {
         }
     }
     let mut visits = None;
+    let mut read_browsers = Vec::new();
     for (file, browser) in [
         ("safari_history.json", "Safari history"),
         ("chrome_history.json", "Chrome history"),
         ("firefox_history.json", "Firefox history"),
     ] {
         if let Some(records) = read::<VisitRecord>(dir, file) {
+            read_browsers.push(file);
             *visits.get_or_insert(0) += records.len();
             for r in &records {
                 if let Some(url) = r.url.as_deref() {
@@ -504,18 +512,44 @@ pub fn analyze(dir: &Path, report: &mut Report) {
             }
         }
     }
-    if message_links.is_none() && visits.is_none() && profile_count.is_none() {
+    // A file that is there and could not be read is a gap, not an absence.
+    let unread: Vec<&str> = [
+        ("urls.json", "links in messages"),
+        ("safari_history.json", "Safari history"),
+        ("chrome_history.json", "Chrome history"),
+        ("firefox_history.json", "Firefox history"),
+        ("configuration_profiles.json", "configuration profiles"),
+    ]
+    .into_iter()
+    .filter(|(file, _)| dir.join(file).exists())
+    .filter(|(file, _)| match *file {
+        "urls.json" => message_links.is_none(),
+        "configuration_profiles.json" => profile_count.is_none(),
+        _ => !read_browsers.contains(file),
+    })
+    .map(|(_, what)| what)
+    .collect();
+    if message_links.is_none() && visits.is_none() && profile_count.is_none() && unread.is_empty() {
         return;
     }
+    let gap = if unread.is_empty() {
+        String::new()
+    } else {
+        format!(" Could not be read: {}.", unread.join(", "))
+    };
     let part = |n: Option<usize>, what: &str| match n {
         Some(n) => format!("{n} {what}"),
         None => format!("no {what} available"),
     };
     report.check(
         "enigm_link_and_profile_analysis",
-        "completed",
+        if unread.is_empty() {
+            "completed"
+        } else {
+            "failed"
+        },
         &format!(
-            "{}, {} and {} were checked for domains impersonating trusted brands, look-alike letters, bare IP links, links to dynamic DNS names or tunnels, and profiles able to intercept traffic or manage the phone. {suspicious} suspicious domain(s){}; {risky_profiles} profile(s) for review. A link that looks legitimate can still be malicious.",
+            "{}, {} and {} were checked for domains impersonating trusted brands, look-alike letters, bare IP links, links to dynamic DNS names or tunnels, and profiles able to intercept traffic or manage the phone. {suspicious} suspicious domain(s){}; {risky_profiles} profile(s) for review. A link that looks legitimate can still be malicious.{gap}",
             part(message_links, "links in messages"),
             part(visits, "browser visits"),
             part(profile_count, "configuration profiles"),
@@ -666,6 +700,34 @@ mod tests {
         std::fs::write(dir.join(name), serde_json::to_vec(&value).unwrap()).unwrap();
     }
     #[test]
+    fn a_management_profile_is_not_hidden_by_what_surrounds_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut payloads =
+            vec![serde_json::json!({"PayloadType": "com.apple.webClip.managed"}); 150];
+        payloads.push(serde_json::json!({"PayloadType": "com.apple.mdm"}));
+        let sites: Vec<String> = (0..30_000).map(|i| format!("site{i}.example")).collect();
+        let profiles = serde_json::json!([
+            {"plist": {"PayloadDisplayName": "Filter", "PayloadContent": [
+                {"PayloadType": "com.example.sites", "Sites": sites}]}},
+            {"plist": {"PayloadDisplayName": "Clips", "PayloadContent": payloads}},
+        ]);
+        let file = dir.path().join("configuration_profiles.json");
+        std::fs::write(&file, profiles.to_string()).unwrap();
+        let mut report = Report::new("ios", 1);
+        analyze(dir.path(), &mut report);
+        assert_eq!(report.findings.len(), 1);
+        assert!(report.findings[0].evidence.contains("device management"));
+        assert_eq!(report.checks[0].status, "completed");
+        // Damaged: said, not taken for a phone without profiles.
+        std::fs::write(&file, &profiles.to_string()[..5000]).unwrap();
+        let mut report = Report::new("ios", 1);
+        analyze(dir.path(), &mut report);
+        assert_eq!(report.checks[0].status, "failed");
+        assert!(report.checks[0]
+            .detail
+            .ends_with("Could not be read: configuration profiles."));
+    }
+    #[test]
     fn flags_impersonating_links_once_per_domain_with_dates_and_sources() {
         let dir = tempfile::tempdir().unwrap();
         write(
@@ -785,7 +847,7 @@ mod tests {
         );
     }
     #[test]
-    fn missing_or_hostile_files_add_nothing() {
+    fn missing_files_add_nothing_and_hostile_ones_are_a_gap() {
         let dir = tempfile::tempdir().unwrap();
         let mut report = Report::new("ios", 1);
         analyze(dir.path(), &mut report);
@@ -797,6 +859,10 @@ mod tests {
             serde_json::json!({"url": "x"}),
         );
         analyze(dir.path(), &mut report);
-        assert!(report.findings.is_empty() && report.checks.is_empty());
+        assert!(report.findings.is_empty());
+        assert_eq!(report.checks[0].status, "failed");
+        assert!(report.checks[0]
+            .detail
+            .ends_with("Could not be read: links in messages, Safari history."));
     }
 }

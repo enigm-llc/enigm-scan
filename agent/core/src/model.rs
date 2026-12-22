@@ -113,7 +113,55 @@ impl Report {
             detail: bounded(detail, 1800),
         });
     }
+    /// Findings with the same identifier say the same words about the same
+    /// thing (two copies of one attachment, two processes of one program):
+    /// they become one, which says how many times it was seen.
+    pub fn join_repeats(&mut self) {
+        let mut seen: std::collections::HashMap<String, usize> = Default::default();
+        for finding in &self.findings {
+            *seen.entry(finding.id.clone()).or_default() += 1;
+        }
+        self.findings.retain_mut(|finding| {
+            let Some(times) = seen.remove(&finding.id) else {
+                return false;
+            };
+            if times > 1 {
+                let more = format!("; seen {} more time(s)", times - 1);
+                finding.evidence = bounded(&finding.evidence, 1800 - more.len()) + &more;
+            }
+            true
+        });
+    }
     pub fn finish(&mut self) {
+        self.join_repeats();
         self.finished_at = timestamp();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn the_same_finding_twice_is_one() {
+        let mut report = Report::new("ios", 1);
+        for id in ["a", "b", "a", "a"] {
+            report
+                .findings
+                .push(test_finding(id, "r", "pass.pkpass", None));
+        }
+        report.finish();
+        report.finish();
+        let seen: Vec<(&str, &str)> = report
+            .findings
+            .iter()
+            .map(|f| (f.id.as_str(), f.evidence.as_str()))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                ("a", "pass.pkpass; seen 2 more time(s)"),
+                ("b", "pass.pkpass")
+            ]
+        );
     }
 }
