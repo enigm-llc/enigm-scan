@@ -365,7 +365,9 @@ pub fn parse_launchable(text: &str) -> Option<Vec<String>> {
             }
         }
     }
-    Some(out.into_iter().collect())
+    // Every phone has apps with an icon: an empty list is a question the
+    // phone did not answer, not a phone where every app hides.
+    (!out.is_empty()).then(|| out.into_iter().collect())
 }
 /// `dumpsys package packages` filtered to package headers, install times and
 /// granted sensitive permissions. Returns permissions per package.
@@ -441,7 +443,8 @@ pub struct Usage {
     pub last_background: Option<String>,
 }
 /// The phone's clock, then one line per app of the yearly usage statistics
-/// (Android 9 and later), filtered on the phone to stay small.
+/// (Android 10 and later: before, they do not say when an app was last on
+/// screen), filtered on the phone to stay small.
 pub const USAGE_COMMAND: &str = "date '+#now %Y-%m-%d %H:%M:%S'; dumpsys usagestats 2>/dev/null | sed -n '/In-memory yearly stats/,/UsageStatsDatabase/p' | grep -E '^ +timeRange=|^ +package=[A-Za-z0-9._]+ totalTimeUsed='; true";
 const MAX_USAGE: usize = 5000;
 fn quoted<'a>(line: &'a str, key: &str) -> Option<&'a str> {
@@ -605,6 +608,10 @@ fn wakeups_per_day(inventory: &Inventory, id: &str) -> Option<u64> {
 const RAN_RECENTLY_DAYS: i64 = 2;
 const UNSEEN_DAYS: i64 = 14;
 fn works_unseen(inventory: &Inventory, id: &str) -> Option<String> {
+    // Records that could not be read say nothing about any app.
+    if inventory.usage_status != "completed" {
+        return None;
+    }
     let now = inventory.usage_now.as_deref()?;
     // The records start over each year: an app absent from them, or last seen
     // long ago, only counts when they cover at least the unseen period.
@@ -665,16 +672,26 @@ fn parse_duration(text: &str) -> Option<u64> {
     }
     (any && number.is_empty()).then_some(total)
 }
+/// Whether an access was made in a state that is not on screen; accesses
+/// without a state (Android 10 and before) do not say.
+fn off_screen(state: Option<&str>) -> bool {
+    state.is_some_and(|s| !["top", "pers"].contains(&s))
+}
 /// Output of `dumpsys appops --op <OP>` for each watched operation, separated
 /// by `#op <OP>` lines. Handles the per-state `Access:` format (Android 11+)
-/// and the older single-line `time=+... ago` format.
+/// and the older single-line `time=+... ago` format. Android keeps the last
+/// access of each state: the latest on screen and the latest off screen are
+/// both kept, so that opening an app does not cover what it did unseen.
 pub fn parse_app_ops(text: &str) -> Vec<AppOp> {
     let mut out: Vec<AppOp> = Vec::new();
     let mut package: Option<String> = None;
     let mut op: Option<String> = None;
     let record =
         |package: &str, op: &str, seconds: u64, state: Option<String>, out: &mut Vec<AppOp>| {
-            if let Some(existing) = out.iter_mut().find(|o| o.package == package && o.op == op) {
+            let unseen = off_screen(state.as_deref());
+            if let Some(existing) = out.iter_mut().find(|o| {
+                o.package == package && o.op == op && off_screen(o.state.as_deref()) == unseen
+            }) {
                 if seconds < existing.seconds_ago {
                     existing.seconds_ago = seconds;
                     existing.state = state;
@@ -806,8 +823,11 @@ pub const SU_PATHS: &[&str] = &[
 enum Origin {
     System,
     Store,
-    /// Another installer app: F-Droid, an MDM agent, a third-party store.
+    /// Another installer app: an MDM agent, a third-party store.
     OtherInstaller,
+    /// An installer that did not come from a store itself: how a dropper
+    /// installs the spyware it carries.
+    SideloadedInstaller,
     /// Installed from an APK file.
     ApkFile,
     /// Installed from a computer over USB (ADB): how police and border
@@ -815,14 +835,12 @@ enum Origin {
     /// in hand.
     Usb,
 }
-fn origin(package: &Package) -> Origin {
+fn origin(inventory: &Inventory, package: &Package) -> Origin {
     if package.system {
         Origin::System
     } else if package.from_store() {
         Origin::Store
-    } else if package.installer.as_deref() == Some("com.android.shell")
-        || package.store_claimed_over_usb()
-    {
+    } else if package.over_usb() {
         Origin::Usb
     } else if package
         .installer
@@ -830,6 +848,13 @@ fn origin(package: &Package) -> Origin {
         .is_none_or(|i| crate::android::SIDELOAD_INSTALLERS.contains(&i))
     {
         Origin::ApkFile
+    } else if package
+        .installer
+        .as_deref()
+        .and_then(|i| inventory.trusted(i))
+        == Some(false)
+    {
+        Origin::SideloadedInstaller
     } else {
         Origin::OtherInstaller
     }
@@ -921,15 +946,26 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
             p.capabilities.insert(capability);
         }
     }
-    p.hidden = inventory
-        .launchable
-        .as_ref()
-        .is_some_and(|ids| !ids.iter().any(|l| l == id));
+    // Icons are listed for the phone's main user: an app installed only in
+    // another space (a work profile, Secure Folder) shows its icon there.
+    let elsewhere = inventory
+        .recorded
+        .iter()
+        .any(|r| r.id == id && r.installed == Some(false));
+    p.hidden = !elsewhere
+        && inventory
+            .launchable
+            .as_ref()
+            .is_some_and(|ids| !ids.iter().any(|l| l == id));
     p.imitates_system = SYSTEM_NAMESPACES.iter().any(|ns| id.starts_with(ns))
         && !GENUINE_APKS.contains(&id)
         && !same_vendor(id, package.installer.as_deref());
     p.unlocked = inventory.restricted_allowed.iter().any(|a| a == id);
-    p.tampered = p.unlocked && crate::android_integrity::protection_off(inventory);
+    p.tampered = p.unlocked
+        && crate::android_integrity::protection_off(
+            inventory,
+            origin(inventory, package) == Origin::Usb,
+        );
     p.disguise_words = words(id, DISGUISE_WORDS);
     p.monitoring_words = words(id, MONITORING_WORDS);
     p.unseen = works_unseen(inventory, id);
@@ -945,10 +981,7 @@ fn profile(inventory: &Inventory, package: &Package) -> Profile {
 fn off_screen_use(inventory: &Inventory, id: &str, p: &mut Profile) {
     let mut latest: BTreeMap<&'static str, u64> = BTreeMap::new();
     for op in inventory.app_ops.iter().filter(|o| o.package == id) {
-        let off_screen = op
-            .state
-            .as_deref()
-            .is_some_and(|s| !["top", "pers"].contains(&s));
+        let off_screen = off_screen(op.state.as_deref());
         // Drawing over other apps is shown on screen by definition: a recent
         // use is a capability, not out-of-sight use. Ordinary chat bubbles
         // and screen dimmers use it too, so it only adds to other signs.
@@ -1019,7 +1052,7 @@ fn verdict(origin: Origin, id: &str, p: &Profile) -> Verdict {
                 Verdict::None
             }
         }
-        Origin::ApkFile | Origin::Usb | Origin::OtherInstaller => {
+        Origin::ApkFile | Origin::Usb | Origin::OtherInstaller | Origin::SideloadedInstaller => {
             // Installed over USB, hidden and with access to the owner's life:
             // the phone was in someone's hands.
             let usb = origin == Origin::Usb && (channels >= 1 || sensitive >= 2);
@@ -1048,6 +1081,10 @@ fn describe(package: &Package, origin: Origin, p: &Profile) -> String {
     let mut facts: Vec<String> = vec![match origin {
         Origin::ApkFile => "installed from an APK file, not from an app store".into(),
         Origin::Usb => "installed from a computer over USB (ADB), not from an app store".into(),
+        Origin::SideloadedInstaller => format!(
+            "installed by {}, an app that did not come from an app store either",
+            package.installer.as_deref().unwrap_or("another app")
+        ),
         Origin::OtherInstaller => format!(
             "installed by {}",
             package.installer.as_deref().unwrap_or("another app")
@@ -1205,7 +1242,7 @@ pub fn analyze(inventory: &Inventory, report: &mut Report) -> BTreeSet<String> {
     let mut reviews = 0;
     let mut examined = 0;
     for package in inventory.packages.iter().take(crate::android::MAX_PACKAGES) {
-        let origin = origin(package);
+        let origin = origin(inventory, package);
         if origin == Origin::System || inventory.enigm_app(&package.id) {
             continue;
         }
@@ -1424,7 +1461,8 @@ mod tests {
         assert_eq!(parse_duration("abc"), None);
         let modern = "#op RECORD_AUDIO\nCurrent AppOps Service state:\n  Uid 10333:\n    state=cch\n    Package com.evil.spy:\n      RECORD_AUDIO (allow):\n        null=[\n          Access: [fgsvc-s] 2026-11-24 21:00:00.000 (-2h3m4s5ms) duration=+20m\n          Access: [top-s] 2026-11-20 10:00:00.000 (-4d23h) duration=+1s\n        ]\n  Uid 10201:\n    Package com.whatsapp:\n      RECORD_AUDIO (allow):\n        null=[\n          Access: [top-s] 2026-11-24 22:00:00.000 (-1h) duration=+5s\n        ]\n#op CAMERA\n  Uid 10333:\n    Package com.evil.spy:\n      CAMERA (allow): time=+3d2h ago; duration=+1s\n";
         let ops = parse_app_ops(modern);
-        assert_eq!(ops.len(), 3);
+        // The microphone on screen and off screen, the camera, and WhatsApp's.
+        assert_eq!(ops.len(), 4);
         let spy_mic = ops
             .iter()
             .find(|o| o.package == "com.evil.spy" && o.op == "RECORD_AUDIO")
@@ -1625,6 +1663,107 @@ mod tests {
                 ("com.sys.sync".into(), "com.android.shell".into()),
             ])
         );
+    }
+
+    const ACCESS: &[&str] = &["RECORD_AUDIO", "CAMERA", "ACCESS_FINE_LOCATION"];
+    /// The rule of the finding about `id`, if it has one.
+    fn verdict_of(inv: &Inventory, id: &str) -> Option<String> {
+        let mut report = Report::new("android", 1);
+        analyze(inv, &mut report);
+        report
+            .findings
+            .into_iter()
+            .find(|f| f.subject.as_deref() == Some(&format!("app {id}")))
+            .map(|f| f.rule)
+    }
+    const DETECTION: Option<&str> = Some("enigm.behavior.android_spyware_profile");
+
+    #[test]
+    fn opening_an_app_does_not_cover_what_it_recorded_unseen() {
+        let ops = parse_app_ops("#op RECORD_AUDIO\n  Uid 10333:\n    Package com.a.notes:\n      RECORD_AUDIO (allow):\n        null=[\n          Access: [top-s] 2026-12-10 11:29:00.000 (-5m) duration=+1s\n          Access: [bg-s] 2026-12-10 10:29:00.000 (-1h5m) duration=+20m\n        ]\n");
+        assert_eq!(ops.len(), 2);
+        let mut inv = inventory(vec![package("com.a.notes", None, &["RECORD_AUDIO"])]);
+        inv.app_ops = ops;
+        assert_eq!(verdict_of(&inv, "com.a.notes").as_deref(), DETECTION);
+        // On screen only: nothing out of sight.
+        inv.app_ops.retain(|o| o.state.as_deref() == Some("top"));
+        assert_ne!(verdict_of(&inv, "com.a.notes").as_deref(), DETECTION);
+    }
+
+    #[test]
+    fn an_app_installed_only_in_another_space_does_not_hide() {
+        let mut inv = inventory(vec![package("com.a.messenger", None, ACCESS)]);
+        inv.packages[0].granted.push("READ_CONTACTS".into());
+        assert_eq!(verdict_of(&inv, "com.a.messenger").as_deref(), DETECTION);
+        inv.recorded = crate::android_integrity::parse_recorded(
+            "  Package [com.a.messenger] (1):\n    codePath=/data/app/x\n    User 0: ceDataInode=0 installed=false hidden=false\n",
+        );
+        assert_ne!(verdict_of(&inv, "com.a.messenger").as_deref(), DETECTION);
+    }
+
+    #[test]
+    fn naming_another_installer_does_not_change_where_an_app_came_from() {
+        let with = |installer: &str, initiator: Option<&str>| {
+            let mut inv = inventory(vec![Package {
+                initiator: initiator.map(str::to_owned),
+                ..package("com.a.sync", Some(installer), ACCESS)
+            }]);
+            inv.accessibility_services = vec!["com.a.sync/.S".into()];
+            inv
+        };
+        // `adb install -i com.whatsapp`.
+        let usb = with("com.whatsapp", Some("com.android.shell"));
+        assert_eq!(verdict_of(&usb, "com.a.sync").as_deref(), DETECTION);
+        // Installed by an app that came from an APK file itself.
+        let mut dropper = with("com.update.player", Some("com.update.player"));
+        dropper
+            .packages
+            .push(package("com.update.player", None, &[]));
+        assert_eq!(verdict_of(&dropper, "com.a.sync").as_deref(), DETECTION);
+        // By one from the store, such as a company's device manager.
+        let mut manager = with("com.company.mdm", Some("com.company.mdm"));
+        manager
+            .packages
+            .push(package("com.company.mdm", Some("com.android.vending"), &[]));
+        assert_eq!(
+            verdict_of(&manager, "com.a.sync").as_deref(),
+            Some("enigm.heuristic.android_surveillance_capabilities")
+        );
+    }
+
+    #[test]
+    fn records_that_were_not_read_do_not_say_an_app_was_never_seen() {
+        let mut inv = inventory(vec![package("com.a.battery", None, ACCESS)]);
+        inv.launchable
+            .as_mut()
+            .unwrap()
+            .push("com.a.battery".into());
+        inv.accessibility_services = vec!["com.a.battery/.S".into()];
+        inv.alarm_uptime = Some(4 * 86_400);
+        inv.alarm_wakeups = vec![("com.a.battery".into(), 400)];
+        assert_eq!(verdict_of(&inv, "com.a.battery").as_deref(), DETECTION);
+        // Android 9: no app has a last time on screen.
+        inv.usage_status = "unsupported".into();
+        assert_ne!(verdict_of(&inv, "com.a.battery").as_deref(), DETECTION);
+    }
+
+    #[test]
+    fn a_phone_that_lists_no_icons_did_not_answer() {
+        assert_eq!(parse_launchable("No activities found\n"), None);
+    }
+
+    #[test]
+    fn the_check_of_usb_installs_only_weighs_for_apps_installed_over_usb() {
+        let mut inv = inventory(vec![package("com.a.reader", None, ACCESS)]);
+        inv.launchable.as_mut().unwrap().push("com.a.reader".into());
+        inv.accessibility_services = vec!["com.a.reader/.S".into()];
+        inv.restricted_allowed = vec!["com.a.reader".into()];
+        inv.hardening
+            .verifier
+            .insert("verifier_verify_adb_installs".into(), "0".into());
+        assert_ne!(verdict_of(&inv, "com.a.reader").as_deref(), DETECTION);
+        inv.packages[0].installer = Some("com.android.shell".into());
+        assert_eq!(verdict_of(&inv, "com.a.reader").as_deref(), DETECTION);
     }
 
     #[test]

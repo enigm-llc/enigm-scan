@@ -60,6 +60,12 @@ impl Package {
             .is_some_and(|i| STORES.contains(&i))
             && self.initiator.as_deref() == Some("com.android.shell")
     }
+    /// Installed from a computer over USB, whatever installer its records
+    /// name: `adb install -i <any app>` chooses that name.
+    pub fn over_usb(&self) -> bool {
+        self.installer.as_deref() == Some("com.android.shell")
+            || self.initiator.as_deref() == Some("com.android.shell")
+    }
     /// Installed from a known app store, and not merely claiming it.
     pub fn from_store(&self) -> bool {
         self.installer
@@ -319,7 +325,7 @@ fn sideloaded(package: &Package) -> bool {
             .installer
             .as_deref()
             .is_none_or(|i| SIDELOAD_INSTALLERS.contains(&i))
-            || package.store_claimed_over_usb())
+            || package.over_usb())
 }
 /// Paths that are safe to pass to `sha256sum` inside single quotes.
 pub fn hashable(path: &str) -> bool {
