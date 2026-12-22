@@ -1,4 +1,5 @@
 use crate::{
+    addresses::{self, Addresses, FILE_MATCH_LIMIT},
     model::{bounded, Finding, Report},
     rules::{Kind, Rule, VerifiedRules},
 };
@@ -10,16 +11,11 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
-const TEXT_LIMIT: usize = 2 * 1024 * 1024;
 // Sized for a full 2 TB phone: about 6 million files in a backup (the
 // files per gigabyte of real iPhones), with room to spare, and the hours
 // that hashing 2 TB takes on a slow disk.
 const ENTRY_LIMIT: usize = 10_000_000;
 const DURATION_LIMIT: Duration = Duration::from_secs(24 * 3600);
-/// Distinct normalized text indicators retained from one file. This is well
-/// above the threshold needed to recognize an indicator list while bounding
-/// the result a worker can hold.
-const FILE_MATCH_LIMIT: usize = 512;
 /// Distinct rule, artifact and value observations retained by one matcher:
 /// room for an address seen in many of the millions of files of a full
 /// 2 TB phone, at a few hundred megabytes at most.
@@ -200,67 +196,11 @@ impl<'a> Matches<'a> {
         }
     }
     pub fn text(&mut self, report: &mut Report, text: &str, artifact: &str) {
-        let candidates = text_candidates(self.rules, text);
+        let candidates = addresses::in_text(self.rules, text);
         self.truncated |= candidates.truncated;
         for (kind, value) in candidates.hits {
             self.inspect(report, kind, &value, artifact, None);
         }
-    }
-}
-struct TextCandidates {
-    hits: Vec<(Kind, String)>,
-    truncated: bool,
-}
-/// Host (exact or subdomain of a published domain, at label boundaries) and
-/// IP matches in text, never substring matches; no DNS is
-/// resolved. Only tokens that can be a domain or an IP (containing `.` or `:`)
-/// are normalized, which keeps large text artifacts cheap to scan.
-fn text_candidates(rules: &VerifiedRules, text: &str) -> TextCandidates {
-    let mut hits = Vec::new();
-    let mut seen = HashSet::new();
-    for token in text.split(|c: char| !(c.is_ascii_alphanumeric() || ".:-_/%?=&".contains(c))) {
-        if token.len() > 2048 || token.len() < 4 || !token.contains(['.', ':']) {
-            continue;
-        }
-        let host;
-        let value = if token.starts_with("https://") || token.starts_with("http://") {
-            match url::Url::parse(token)
-                .ok()
-                .and_then(|u| u.host_str().map(str::to_owned))
-            {
-                Some(h) => {
-                    host = h;
-                    host.as_str()
-                }
-                None => continue,
-            }
-        } else {
-            token
-        };
-        for kind in [Kind::Domain, Kind::Ip] {
-            let Some(normalized) = crate::rules::normalize(&kind, value) else {
-                continue;
-            };
-            let matched = match kind {
-                Kind::Domain => !rules.domain_matches(&normalized).is_empty(),
-                Kind::Ip => !rules.matches(Kind::Ip, &normalized).is_empty(),
-                _ => false,
-            };
-            if !matched || !seen.insert((kind.clone(), normalized.clone())) {
-                continue;
-            }
-            if hits.len() >= FILE_MATCH_LIMIT {
-                return TextCandidates {
-                    hits,
-                    truncated: true,
-                };
-            }
-            hits.push((kind, normalized));
-        }
-    }
-    TextCandidates {
-        hits,
-        truncated: false,
     }
 }
 /// What one worker learned from one file: its hash and matching tokens.
@@ -268,8 +208,7 @@ struct FileResult {
     artifact: String,
     hash: String,
     bytes: u64,
-    hits: Vec<(Kind, String)>,
-    hits_truncated: bool,
+    found: addresses::Found,
 }
 fn examine(
     dir: &cap_std::fs::Dir,
@@ -283,10 +222,12 @@ fn examine(
     if !metadata.is_file() {
         return None;
     }
-    let mut bytes = Vec::with_capacity(metadata.len().min(TEXT_LIMIT as u64) as usize);
     let mut hash = Sha256::new();
     let mut file_bytes = 0u64;
     let mut buffer = vec![0u8; 256 * 1024];
+    // Only text is searched for addresses, however long it is; binary
+    // artifacts need format-specific adapters.
+    let mut text = None;
     loop {
         if cancel.load(Ordering::Relaxed) || Instant::now() > deadline {
             return None;
@@ -295,33 +236,26 @@ fn examine(
             Ok(0) => break,
             Ok(n) => {
                 hash.update(&buffer[..n]);
+                if file_bytes == 0 && addresses::is_text(&buffer[..n]) {
+                    text = Some(Addresses::new(rules));
+                }
+                if let Some(text) = &mut text {
+                    text.feed(&buffer[..n]);
+                }
                 file_bytes += n as u64;
-                let remaining = TEXT_LIMIT.saturating_sub(bytes.len());
-                bytes.extend_from_slice(&buffer[..n.min(remaining)]);
             }
             Err(_) => return None,
         }
     }
-    // Only UTF-8 text is tokenized; binary artifacts need format-specific adapters.
-    let candidates = if file_bytes <= TEXT_LIMIT as u64 {
-        std::str::from_utf8(&bytes)
-            .map(|text| text_candidates(rules, text))
-            .unwrap_or(TextCandidates {
-                hits: Vec::new(),
-                truncated: false,
-            })
-    } else {
-        TextCandidates {
-            hits: Vec::new(),
-            truncated: false,
-        }
+    let nothing = addresses::Found {
+        hits: Vec::new(),
+        truncated: false,
     };
     Some(FileResult {
         artifact: bounded(&relative.to_string_lossy(), 500),
         hash: crate::hex(&hash.finalize()),
         bytes: file_bytes,
-        hits: candidates.hits,
-        hits_truncated: candidates.truncated,
+        found: text.map_or(nothing, Addresses::finish),
     })
 }
 /// Read-only scan. A capability directory prevents symlink/path escapes; no archive extraction.
@@ -346,6 +280,52 @@ fn monitoring_address_only(rules: &VerifiedRules, kind: &Kind, value: &str) -> b
         _ => false,
     }
 }
+/// Adds the known addresses found in one file's text to the report.
+pub(crate) fn record_hits(
+    artifact: &str,
+    found: addresses::Found,
+    report: &mut Report,
+    matches: &mut Matches<'_>,
+) {
+    matches.truncated |= found.truncated;
+    // A file naming many different known spyware addresses is a list of
+    // them, such as a security app's or content blocker's block list,
+    // not traces of an infection: one review point instead of one
+    // finding per address.
+    let distinct: std::collections::BTreeSet<&str> =
+        found.hits.iter().map(|(_, v)| v.as_str()).collect();
+    if distinct.len() >= LIST_HITS {
+        if report.findings.len() < 500 {
+            let sample: Vec<&str> = distinct.iter().take(3).copied().collect();
+            let count = if found.truncated {
+                format!("at least {}", distinct.len())
+            } else {
+                distinct.len().to_string()
+            };
+            report.findings.push(crate::extractions::finding(
+                "enigm.heuristic.indicator_list",
+                "indicator_list",
+                "low",
+                &format!(
+                    "{}: {} different known spyware domains or addresses in one file (for example {})",
+                    artifact,
+                    count,
+                    sample.join(", ")
+                ),
+                None,
+                "Review point: a file that lists many known spyware addresses is usually the block list of a security app or content blocker, not a trace of an infection.",
+                "If you do not recognise the app this file belongs to, ask an expert to review the phone.",
+            ));
+        }
+    } else {
+        for (kind, value) in found.hits {
+            if monitoring_address_only(rules_of(matches), &kind, &value) {
+                continue;
+            }
+            matches.inspect(report, kind, &value, artifact, None);
+        }
+    }
+}
 fn include_file_result(
     result: Option<FileResult>,
     report: &mut Report,
@@ -359,46 +339,7 @@ fn include_file_result(
     };
     *total += result.bytes;
     matches.inspect(report, Kind::Sha256, &result.hash, &result.artifact, None);
-    if result.hits_truncated {
-        matches.truncated = true;
-    }
-    // A file naming many different known spyware addresses is a list of
-    // them, such as a security app's or content blocker's block list,
-    // not traces of an infection: one review point instead of one
-    // finding per address.
-    let distinct: std::collections::BTreeSet<&str> =
-        result.hits.iter().map(|(_, v)| v.as_str()).collect();
-    if distinct.len() >= LIST_HITS {
-        if report.findings.len() < 500 {
-            let sample: Vec<&str> = distinct.iter().take(3).copied().collect();
-            let count = if result.hits_truncated {
-                format!("at least {}", distinct.len())
-            } else {
-                distinct.len().to_string()
-            };
-            report.findings.push(crate::extractions::finding(
-                "enigm.heuristic.indicator_list",
-                "indicator_list",
-                "low",
-                &format!(
-                    "{}: {} different known spyware domains or addresses in one file (for example {})",
-                    result.artifact,
-                    count,
-                    sample.join(", ")
-                ),
-                None,
-                "Review point: a file that lists many known spyware addresses is usually the block list of a security app or content blocker, not a trace of an infection.",
-                "If you do not recognise the app this file belongs to, ask an expert to review the phone.",
-            ));
-        }
-    } else {
-        for (kind, value) in result.hits {
-            if monitoring_address_only(rules_of(matches), &kind, &value) {
-                continue;
-            }
-            matches.inspect(report, kind, &value, &result.artifact, None);
-        }
-    }
+    record_hits(&result.artifact, result.found, report, matches);
     report.artifacts_analyzed += 1;
 }
 /// The evidence folder walked one file at a time, in the order the system
@@ -622,7 +563,7 @@ pub fn scan_directory(
     );
     report.check("local_indicators","completed",&format!("{} files read; {} bytes examined; {} inaccessible, special or limit-reached entries omitted.",report.artifacts_analyzed,total,skipped));
     if skipped > 0 {
-        report.check("artifact_coverage","skipped","Some artifacts were not analyzed. Hashes stream without a file-size or total-volume cap. Text tokenization: 2 MiB per file; entry limit: 10000000; depth: 40; duration: 24 hours.")
+        report.check("artifact_coverage","skipped","Some artifacts were not analyzed. Files are read whole, without a size or total-volume cap. Entry limit: 10000000; depth: 40; duration: 24 hours.")
     }
     report.limitations.push("Binary artifact interpretation requires MVT or a compatible parser. Generic text matching does not interpret encrypted backups, SQLite records, protobuf or compressed archives.".into());
     if matches.truncated {

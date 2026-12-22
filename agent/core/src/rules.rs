@@ -350,8 +350,26 @@ impl VerifiedRules {
     /// as MVT does: infrastructure registered by an attacker includes its
     /// subdomains (`api.c2.example` belongs to `c2.example`). Each hit carries
     /// the published parent when the match was not exact. Rules that name a
-    /// shared hosting platform are only matched exactly.
+    /// shared hosting platform are only matched exactly. A name may carry
+    /// labels DNS allows and hosts do not (`a_b.c2.example`): the domain
+    /// after them still belongs to its registrant.
     pub fn domain_matches(&self, host: &str) -> Vec<(&Rule, Option<String>)> {
+        if let Some((before, after)) = host.rsplit_once('_') {
+            let Some((_, parent)) = after.split_once('.') else {
+                return vec![];
+            };
+            if !before
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b))
+            {
+                return vec![];
+            }
+            return self
+                .domain_matches(parent)
+                .into_iter()
+                .map(|(rule, via)| (rule, Some(via.unwrap_or_else(|| rule.value.clone()))))
+                .collect();
+        }
         let Some(host) = normalize(&Kind::Domain, host) else {
             return vec![];
         };
@@ -432,7 +450,11 @@ pub fn normalize(kind: &Kind, value: &str) -> Option<String> {
                 None
             }
         }
-        Kind::Ip => value.parse::<IpAddr>().ok().map(|ip| ip.to_string()),
+        // Phones list IPv4 connections of dual sockets as `::ffff:1.2.3.4`.
+        Kind::Ip => value
+            .parse::<IpAddr>()
+            .ok()
+            .map(|ip| ip.to_canonical().to_string()),
         Kind::Domain => {
             let d = value.trim_end_matches('.').to_ascii_lowercase();
             if d.len() > 253

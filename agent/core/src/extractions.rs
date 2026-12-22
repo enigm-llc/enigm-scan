@@ -335,6 +335,15 @@ pub fn file_names(dir: &Path, rules: &crate::rules::VerifiedRules, report: &mut 
         matches.inspect(report, crate::rules::Kind::FileName, name, &artifact, None);
     }
 }
+/// A date of MVT's iPhone modules (`2026-04-15 06:20:02.000000`, always UTC)
+/// as `2026-04-15T06:20:02Z`, or an RFC 3339 date as it is. Any other text,
+/// such as a date without a time, is no date.
+pub fn utc_date(value: &str) -> Option<String> {
+    let date = mvt_date(value);
+    time::OffsetDateTime::parse(&date, &time::format_description::well_known::Rfc3339)
+        .ok()
+        .map(|_| date)
+}
 /// MVT's `2026-04-15 06:20:02.000000` (UTC) as `2026-04-15T06:20:02Z`;
 /// anything else as it is, bounded.
 fn mvt_date(value: &str) -> String {
@@ -352,13 +361,6 @@ fn mvt_date(value: &str) -> String {
         bounded(value, 40)
     }
 }
-fn rfc3339(value: Option<&str>) -> Option<String> {
-    let value = value?;
-    time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
-        .ok()
-        .map(|_| value.to_string())
-}
-
 #[derive(Default)]
 struct Sighting {
     severity: &'static str,
@@ -409,7 +411,7 @@ pub fn analyze(dir: &Path, report: &mut Report) {
         if entry.example.is_empty() {
             entry.example = shorten(link);
         }
-        if let Some(when) = rfc3339(when) {
+        if let Some(when) = when.and_then(utc_date) {
             if entry.first.as_ref().is_none_or(|f| when < *f) {
                 entry.first = Some(when.clone());
             }
@@ -495,7 +497,7 @@ pub fn analyze(dir: &Path, report: &mut Report) {
                     "ios_configuration_profile",
                     severity,
                     &evidence,
-                    rfc3339(p.install_date.as_deref()),
+                    p.install_date.as_deref().and_then(utc_date),
                     "Review point: schools, employers and some VPN or filtering apps install such profiles on purpose. Stalkerware and targeted attacks also use them to read traffic or control the phone.",
                     "If you do not recognise this profile, remove it in Settings > General > VPN & Device Management and ask an expert to review the phone.",
                 ));
@@ -670,8 +672,8 @@ mod tests {
             dir.path(),
             "urls.json",
             serde_json::json!([
-                {"url": "https://apple-id-verify.com/a?token=secret", "expanded_url": null, "timestamp": "2026-11-01T10:00:00+00:00", "source": "sms"},
-                {"url": "https://apple-id-verify.com/b", "expanded_url": null, "timestamp": "2026-11-03T10:00:00+00:00", "source": "whatsapp"},
+                {"url": "https://apple-id-verify.com/a?token=secret", "expanded_url": null, "timestamp": "2026-11-01 10:00:00.000000", "source": "sms"},
+                {"url": "https://apple-id-verify.com/b", "expanded_url": null, "timestamp": "2026-11-03 10:00:00.000000", "source": "whatsapp"},
                 {"url": "https://www.apple.com/iphone", "timestamp": "2026-11-02T10:00:00+00:00", "source": "sms"},
                 {"url": "https://bit.ly/x", "expanded_url": "https://xn--pple-43d.com/login", "timestamp": null, "source": "sms"}
             ]),
@@ -692,9 +694,9 @@ mod tests {
         assert_eq!(homograph.severity, "high");
         assert!(homograph.evidence.starts_with("xn--pple-43d.com"));
         let lure = &report.findings[1];
-        assert!(lure.evidence.contains("Seen 3 time(s) in SMS or iMessage, WhatsApp, Safari history between 2026-11-01T10:00:00+00:00 and 2026-11-03T10:00:00+00:00"), "{}", lure.evidence);
+        assert!(lure.evidence.contains("Seen 3 time(s) in SMS or iMessage, WhatsApp, Safari history between 2026-11-01T10:00:00Z and 2026-11-03T10:00:00Z"), "{}", lure.evidence);
         assert!(!lure.evidence.contains("secret"));
-        assert_eq!(lure.timestamp.as_deref(), Some("2026-11-03T10:00:00+00:00"));
+        assert_eq!(lure.timestamp.as_deref(), Some("2026-11-03T10:00:00Z"));
         assert!(report
             .findings
             .iter()

@@ -95,6 +95,15 @@ pub fn ios_version(version: &str, updates: &PlatformUpdates, report: &mut Report
         });
     let installed = updates.ios.iter().find(|r| r.version == version);
     let Some(latest) = line_latest else {
+        // A line newer than the list: iOS came out after these indicators.
+        if updates.ios.iter().all(|r| newer(version, &r.version)) {
+            report.check(
+                "ios_security_update",
+                "completed",
+                &format!("iOS {version} is installed, newer than every release in Apple's list when it was checked ({}).", updates.checked),
+            );
+            return;
+        }
         // A line Apple's list no longer shows: older than every release it has.
         report.check(
             "ios_security_update",
@@ -298,6 +307,11 @@ mod tests {
         let mut report = Report::new("ios", 1);
         ios_version("15.8.1", &updates(), &mut report);
         assert!(report.findings[0].evidence.contains("no longer receives"));
+        // One that came out after the list was made is not an old one.
+        let mut report = Report::new("ios", 1);
+        ios_version("28.0", &updates(), &mut report);
+        assert!(report.findings.is_empty());
+        assert!(report.checks[0].detail.contains("newer than every release"));
     }
 
     #[test]

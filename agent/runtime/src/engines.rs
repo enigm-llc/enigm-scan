@@ -574,6 +574,7 @@ pub fn analyze_mvt(
             Some(rules),
             inventory.as_ref(),
             &mut routine,
+            device == "ios",
         )?;
         parsed += 1;
         alerts += items.len();
@@ -755,7 +756,15 @@ impl Routine {
     }
 }
 pub fn parse_alerts(bytes: &[u8], version: &str, bundle: u64) -> Result<Vec<Finding>, String> {
-    parse_alerts_with_rules(bytes, version, bundle, None, None, &mut Routine::default())
+    parse_alerts_with_rules(
+        bytes,
+        version,
+        bundle,
+        None,
+        None,
+        &mut Routine::default(),
+        false,
+    )
 }
 fn parse_alerts_with_rules(
     bytes: &[u8],
@@ -764,6 +773,8 @@ fn parse_alerts_with_rules(
     rules: Option<&VerifiedRules>,
     inventory: Option<&Inventory>,
     routine: &mut Routine,
+    // Whether MVT's plain dates are UTC, as its iPhone modules write them.
+    utc: bool,
 ) -> Result<Vec<Finding>, String> {
     if bytes.len() > 5 * 1024 * 1024 {
         return Err("mvt_output_limit".into());
@@ -803,9 +814,7 @@ fn parse_alerts_with_rules(
             )
             .as_bytes(),
         ));
-        let timestamp = a.event_time.filter(|s| {
-            time::OffsetDateTime::parse(s, &time::format_description::well_known::Rfc3339).is_ok()
-        });
+        let timestamp = event_date(a.event_time.as_deref(), &a.event, utc);
         let matched_rule = rules.and_then(|rules| {
             let value = a.matched_indicator.get("value")?.as_str()?;
             let kind = match a.matched_indicator.get("type")?.as_str()? {
@@ -917,6 +926,26 @@ fn parse_alerts_with_rules(
         });
     }
     Ok(findings)
+}
+/// When the event of an alert happened. MVT's iPhone modules write their
+/// dates in UTC without saying so, and most leave them in the record they
+/// matched rather than in the alert. Android records use the phone's own
+/// clock, whose zone is not known: only a complete date counts there.
+fn event_date(time: Option<&str>, event: &serde_json::Value, utc: bool) -> Option<String> {
+    let complete = |s: &&str| {
+        time::OffsetDateTime::parse(s, &time::format_description::well_known::Rfc3339).is_ok()
+    };
+    if !utc {
+        return time.filter(complete).map(str::to_owned);
+    }
+    [
+        time,
+        event.get("isodate").and_then(|v| v.as_str()),
+        event.get("first_isodate").and_then(|v| v.as_str()),
+    ]
+    .into_iter()
+    .flatten()
+    .find_map(enigm_scan_core::extractions::utc_date)
 }
 /// What the report shows of an alert: MVT's message, and the value that
 /// matched when the message does not already name it.
@@ -1137,6 +1166,7 @@ mod tests {
             None,
             Some(&inventory),
             &mut routine,
+            true,
         )
         .unwrap();
         // A sideloaded app with accessibility, a rooting app and an iPhone app
@@ -1176,6 +1206,7 @@ mod tests {
             None,
             None,
             &mut routine,
+            true,
         )
         .unwrap();
         assert_eq!(kept.len(), 6);
@@ -1220,6 +1251,7 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_eq!(findings.len(), 1);
@@ -1280,6 +1312,7 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_eq!(findings[0].category, "visited_stalkerware_site");
@@ -1326,6 +1359,7 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_eq!(findings[0].category, "historical_indicator");
@@ -1349,7 +1383,7 @@ mod tests {
             .find(|rule| rule.kind == Kind::Domain)
             .unwrap();
         let alert = serde_json::json!([{"level":"HIGH","module":"Safari","message":"synthetic fixture",
-            "event_time":"2026-10-26T11:00:00Z","event":{},
+            "event_time":"","event":{"isodate":"2026-10-26 11:00:00.000000"},
             "matched_indicator":{"type":"domains","value":rule.value}}]);
         let findings = parse_alerts_with_rules(
             &serde_json::to_vec(&alert).unwrap(),
@@ -1358,9 +1392,15 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_eq!(findings[0].rule, rule.id);
+        // MVT's own date, which most of its alerts leave in the record.
+        assert_eq!(
+            findings[0].timestamp.as_deref(),
+            Some("2026-10-26T11:00:00Z")
+        );
         let mut unrelated = alert;
         unrelated[0]["matched_indicator"]["value"] = serde_json::json!("untrusted.invalid");
         let findings = parse_alerts_with_rules(
@@ -1370,6 +1410,7 @@ mod tests {
             Some(&rules),
             None,
             &mut Routine::default(),
+            true,
         )
         .unwrap();
         assert_ne!(findings[0].rule, rule.id);

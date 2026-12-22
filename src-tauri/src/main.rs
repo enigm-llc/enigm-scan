@@ -890,7 +890,7 @@ fn start_scan(
                 &if acquired {
                     format!("{} acquired files checked in place inside the private temporary workspace; {} links or special entries removed before parsing. No additional copy was made.", copied.files, copied.skipped)
                 } else {
-                    format!("{} authorized files copied to a private parser workspace; {} entries omitted{}. Original files were not passed to external parsers. Streaming copy checks available disk space and preserves a free-space reserve; safety limits: 1000000 entries, depth 40, 2 hours.", copied.files, copied.skipped, if copied.truncated { "; copy stopped at a safety limit" } else { "" })
+                    format!("{} authorized files copied to a private parser workspace; {} entries omitted{}. Original files were not passed to external parsers. Streaming copy checks available disk space and preserves a free-space reserve; safety limits: 10000000 entries, depth 40, 24 hours.", copied.files, copied.skipped, if copied.truncated { "; copy stopped at a safety limit" } else { "" })
                 });
             if copied.truncated {
                 report.limitations.push("The evidence copy stopped at a safety limit. Only the copied subset was analyzed; remaining files were not examined.".into());
@@ -938,6 +938,15 @@ fn start_scan(
             if request.device == "android" {
                 if let Some(entries) = enigm_scan_core::evidence::zip_entries(&parser_target) {
                     report.artifacts_analyzed = report.artifacts_analyzed.max(entries);
+                }
+                if parser_target.is_file() {
+                    enigm_scan_core::bugreport::analyze(
+                        &parser_target,
+                        &rules,
+                        &mut report,
+                        &cancel,
+                    );
+                    publish(report.checks.len());
                 }
             }
             // MVT writes how many of its modules it has run; read while it

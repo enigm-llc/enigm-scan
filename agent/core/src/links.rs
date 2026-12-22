@@ -419,6 +419,11 @@ fn unleet(token: &str) -> String {
         })
         .collect()
 }
+/// Letters that look the same in most typefaces, as one: `lcloud`, `1cloud`
+/// and `icloud`, or `linkedln` and `linkedin`.
+fn same_strokes(token: &str) -> String {
+    token.replace(['1', 'i'], "l")
+}
 /// Optimal string alignment distance, bounded to small inputs.
 fn distance(a: &str, b: &str) -> usize {
     let a: Vec<char> = a.chars().collect();
@@ -597,10 +602,11 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
                     return result(format!("internationalised domain {unicode} imitates {} with look-alike letters", brand.name), "high");
                 }
             }
+            // Turkish writes its own Latin letter without the dot.
             let latin = unicode_label.chars().any(|c| c.is_ascii_alphabetic());
             let other = unicode_label
                 .chars()
-                .any(|c| !c.is_ascii() && c.is_alphabetic());
+                .any(|c| !c.is_ascii() && c != 'ı' && c.is_alphabetic());
             if latin
                 && other
                 && skeleton.chars().filter(char::is_ascii_alphabetic).count()
@@ -630,6 +636,27 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
                 "medium",
             );
         }
+        // The same, with words around it (`www.icloud.com.account.example`,
+        // `apple.com-verify.example`). Only in messages: a phone's traffic
+        // holds the names of delivery networks written this way.
+        if context == Context::Message {
+            if let Some(owned) = brand.owned.iter().find(|d| {
+                d.len() >= 6
+                    && d.contains('.')
+                    && (host.contains(&format!(".{d}."))
+                        || host.starts_with(&format!("{d}-"))
+                        || host.contains(&format!(".{d}-")))
+                    && !country_edition(&host, d)
+            }) {
+                return result(
+                    format!(
+                        "{owned} is used as a subdomain of {site}, which {} does not own",
+                        brand.name
+                    ),
+                    "medium",
+                );
+            }
+        }
         let tokens: Vec<&str> = label.split('-').filter(|t| !t.is_empty()).collect();
         // 3. The brand combined with other words in a domain it does not own.
         if context == Context::Message && tokens.len() > 1 && tokens.contains(&brand.name) {
@@ -656,7 +683,11 @@ fn assess_host_in(host: &str, context: Context) -> Option<Assessment> {
             }
             // 4. Look-alike spellings.
             let plain = unleet(token);
-            if plain == brand.name {
+            if plain == brand.name
+                || (brand.name.len() >= 6
+                    && !ORDINARY.contains(token)
+                    && same_strokes(&plain) == same_strokes(brand.name))
+            {
                 return result(
                     format!("{site} spells {} with look-alike characters", brand.name),
                     "medium",
@@ -786,6 +817,32 @@ mod tests {
                 "medium",
             ),
             ("https://telegrarn.org", "look-alike characters", "medium"),
+            ("https://lcloud.com/find", "look-alike characters", "medium"),
+            (
+                "https://1cloud-support.com",
+                "look-alike characters",
+                "medium",
+            ),
+            ("https://linkedln.com", "look-alike characters", "medium"),
+            (
+                "https://www.icloud.com.account-check.net/",
+                "icloud.com is used as a subdomain",
+                "medium",
+            ),
+            (
+                "https://apple.com-id-check.top/find",
+                "apple.com is used as a subdomain",
+                "medium",
+            ),
+            (
+                "https://login.paypal.com-secure.example",
+                "paypal.com is used as a subdomain",
+                "medium",
+            ),
+            ("https://www.apple.co.uk/shop", "", ""),
+            ("https://www.icloud.com.cn/", "", ""),
+            // An ordinary Turkish word, `yazılım`.
+            ("https://xn--yazlm-p4ab.com", "", ""),
             ("http://203.0.113.9/x", "", ""),
             ("http://45.33.32.156/payload", "bare IP address", "low"),
             ("https://1.1.1.1", "", ""),
@@ -812,6 +869,15 @@ mod tests {
             let got = got.unwrap_or_else(|| panic!("{link}"));
             assert!(got.reason.contains(expected), "{link}: {}", got.reason);
             assert_eq!(got.severity, severity, "{link}");
+        }
+    }
+    #[test]
+    fn names_of_delivery_networks_are_not_impersonation() {
+        for host in [
+            "www.apple.com.edgekey.net",
+            "www.microsoft.com-c-3.edgekey.net",
+        ] {
+            assert_eq!(assess_in(host, Context::Browsing), None, "{host}");
         }
     }
     #[test]

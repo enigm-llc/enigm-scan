@@ -147,6 +147,7 @@ pub fn hex(bytes: &[u8]) -> String {
             out
         })
 }
+pub mod addresses;
 pub mod android;
 pub mod android_integrity;
 pub mod android_processes;
@@ -154,6 +155,7 @@ pub mod apk;
 pub mod attack;
 pub mod behavior;
 mod bounded_json;
+pub mod bugreport;
 pub mod extractions;
 pub mod infrastructure;
 pub mod ios_backup;
