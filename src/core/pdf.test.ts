@@ -2,7 +2,12 @@ import { expect, it } from "vitest";
 import { buildPdf, pdfText } from "./pdf";
 import { drawn } from "./pdf.fixture";
 import { dictionaries } from "../shared/i18n/i18n";
-import { integrity, iphoneChecks, sysdiagnose } from "./coverage.fixture";
+import {
+  integrity,
+  iphoneChecks,
+  sysdiagnose,
+  withoutDiagnostics,
+} from "./coverage.fixture";
 import type { ScanReport } from "./report";
 
 it("paginates long reports and preserves coverage, provenance and the final finding", async () => {
@@ -170,4 +175,7 @@ it("says that nothing was found only with forensic results", async () => {
     expect(cut("No known spyware")).toBe(true);
     expect(cut(PARTIAL)).toBe(told);
   }
+  const unread = await text(undefined, "en", withoutDiagnostics());
+  expect(unread("No known spyware")).toBe(true);
+  expect(unread(PARTIAL)).toBe(true);
 });

@@ -76,3 +76,16 @@ export function sysdiagnose(state: "absent" | "failed" | "missing"): Checks {
     ["ios_unified_log", others],
   ].map(([id, detail]) => ({ id, name: id, status, detail }));
 }
+
+/** An iPhone scan whose backup was read whole and whose diagnostics were not:
+ *  the folder was not there, or was not one the app accepts. */
+export const withoutDiagnostics = (): Checks => [
+  ...iphoneChecks("completed").filter(({ id }) => id !== "ios_crash_reports"),
+  {
+    id: "ios_crash_reports",
+    name: "ios_crash_reports",
+    status: "failed",
+    detail: "Crash reports could not be read over USB.",
+  },
+  ...sysdiagnose("failed"),
+];

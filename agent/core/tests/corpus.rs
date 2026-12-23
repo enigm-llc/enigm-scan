@@ -89,7 +89,13 @@ fn run(case: &Path, rules: &VerifiedRules) -> Report {
     let diagnostics = session.path().join("diagnostics");
     if case.join("diagnostics").is_dir() {
         copy_tree(&case.join("diagnostics"), &diagnostics);
-        ios_diagnostics::analyze(&diagnostics, rules, &mut report, &AtomicBool::new(false));
+        ios_diagnostics::analyze(
+            &diagnostics,
+            true,
+            rules,
+            &mut report,
+            &AtomicBool::new(false),
+        );
     }
     if case.join("mvt").is_dir() {
         extractions::analyze(&case.join("mvt"), &mut report);

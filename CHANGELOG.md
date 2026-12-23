@@ -5,6 +5,8 @@
 - Security: the app never follows a link that a confined helper left in the
   scan's folder when it writes there. Since 1.3.1 this held for one of its
   files; now it holds for all of them, and for the network capture it reads.
+- Report, iPhone: when the phone's diagnostics are not there after the copy, or
+  are not in a folder the app accepts, the report says that they were not read.
 
 ## 1.3.2 — 23 December 2026
 

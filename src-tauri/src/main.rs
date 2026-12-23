@@ -926,6 +926,7 @@ fn start_scan(
             if request.device == "ios" {
                 enigm_scan_core::ios_diagnostics::analyze(
                     &work.path().join(acquire::IOS_DIAGNOSTICS),
+                    acquired,
                     &rules,
                     &mut report,
                     &cancel,
