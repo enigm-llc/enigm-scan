@@ -3,6 +3,7 @@ import { flowCopy } from "../shared/i18n/flow";
 import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -38,6 +39,7 @@ beforeEach(() =>
   }),
 );
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   clearToasts();
   sessionStorage.clear();
@@ -593,10 +595,11 @@ it("waits for “Allow USB debugging” by itself and selects the phone once all
   expect(searches).toBe(1);
   expect(refreshes).toBe(2);
 }, 15000);
-// Three minutes of fake time run every poll of the search: a slow machine
-// gets more than the suite's default time.
+// The clock moves only when the test moves it: the message leaves by itself
+// after a few seconds, and a slow machine must not find it already gone.
 it("shows USB debugging not allowed within three minutes like a refused Trust", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.useFakeTimers();
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
   vi.mocked(native).mockImplementation(async (command) => {
     if (command === "capabilities") return caps;
     if (command === "list_devices" || command === "refresh_devices")
@@ -606,30 +609,26 @@ it("shows USB debugging not allowed within three minutes like a refused Trust", 
     return null;
   });
   mount();
+  await pass(0);
   fireEvent.click(screen.getByRole("checkbox", { name: a.consent }));
-  const detect = screen.getByRole("button", { name: "Find my phone" });
-  await waitFor(() =>
-    expect((detect as HTMLButtonElement).disabled).toBe(false),
-  );
-  fireEvent.click(detect);
-  await screen.findByText(a.androidAllow, { exact: false });
+  const find = () =>
+    screen.getByRole("button", { name: "Find my phone" }) as HTMLButtonElement;
+  expect(find().disabled).toBe(false);
+  fireEvent.click(find());
+  await pass(1_000);
+  expect(screen.getByText(a.androidAllow, { exact: false })).toBeTruthy();
   // As with an iPhone asking for Trust, the search waits for the phone.
-  expect(
-    (screen.getByRole("button", { name: "Find my phone" }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
-  await vi.advanceTimersByTimeAsync(182_000);
-  // The search answers through several promise turns after the timers: a
-  // slow machine can need more than findByRole's default second.
-  expect(
-    (await screen.findByRole("alert", {}, { timeout: 10_000 })).textContent,
-  ).toBe(a.androidAllowTimeout);
+  expect(find().disabled).toBe(true);
+  await pass(177_000);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(find().disabled).toBe(true);
+  await pass(3_000);
+  expect(screen.getByRole("alert").textContent).toBe(a.androidAllowTimeout);
   // The checks say what to do; "Find my phone" asks again.
   expect(screen.getByText(flowCopy.en.chkRetry)).toBeTruthy();
   expect(screen.getByText(flowCopy.en.problemTrust[0])).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Find my phone" })).toBeTruthy();
-  vi.useRealTimers();
+  expect(find().disabled).toBe(false);
 }, 60_000);
 it("takes its errors away when the person leaves the screen", async () => {
   const implementation = vi.mocked(native).getMockImplementation()!;
