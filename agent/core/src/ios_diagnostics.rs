@@ -757,14 +757,32 @@ impl Traces<'_> {
 
 const REINFECTION: &str = "Do not reset or update the phone yet: preserve the report and contact a qualified incident responder or a support organisation for people targeted by surveillance. A reboot interrupts most mercenary spyware but does not remove the means of reinfection.";
 
+/// Whether the diagnostics are a folder of the session. A link in its place
+/// is not one: what it points at is not the phone's.
+pub(crate) fn is_folder(dir: &Path) -> bool {
+    std::fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir())
+}
+
+/// `over_usb` when the phone was read in this scan: the iPhone transport then
+/// always makes the folder. A copy the person chose has none, and nothing of
+/// it is missing.
 pub fn analyze(
     dir: &Path,
+    over_usb: bool,
     rules: &VerifiedRules,
     report: &mut Report,
     cancel: &std::sync::atomic::AtomicBool,
 ) {
-    // Made by the iPhone transport: a copy chosen from a folder has none.
-    if !dir.is_dir() {
+    if !is_folder(dir) {
+        let absent = std::fs::symlink_metadata(dir)
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
+        if over_usb || !absent {
+            // Nothing is read from it, and the report says so.
+            let unread = Status::default();
+            sysdiagnose_check(&unread, false, "", report);
+            crash_check(&unread, &[], 0, 0, 0, report);
+            unread_checks(&unread, report);
+        }
         return;
     }
     // Without its account of what it read, everything it was to read failed.
@@ -1240,27 +1258,15 @@ pub(crate) fn finding(
 /// folder. The iPhone helper wrote that folder, so nothing in it is trusted.
 /// The folder is opened from the session folder the app created, in one step
 /// that never follows a link (a diagnostics folder that is a link is
-/// refused); an existing entry is removed rather than followed, and the file
-/// is created new inside the opened folder.
+/// refused), and the file is created new inside it (`fresh_file`).
 fn write_seen_programs(dir: &Path, text: &str) -> std::io::Result<()> {
     use cap_fs_ext::DirExt;
-    use std::io::Write;
     let (Some(session), Some(name)) = (dir.parent(), dir.file_name()) else {
         return Err(std::io::Error::other("no session folder"));
     };
     let session = cap_std::fs::Dir::open_ambient_dir(session, cap_std::ambient_authority())?;
     let folder = session.open_dir_nofollow(name)?;
-    let name = crate::ios_backup::SEEN_PROGRAMS;
-    match folder.symlink_metadata(name) {
-        Ok(_) => folder.remove_file(name)?,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error),
-    }
-    let mut file = folder.open_with(
-        name,
-        cap_std::fs::OpenOptions::new().write(true).create_new(true),
-    )?;
-    file.write_all(text.as_bytes())
+    crate::fresh_file::write_in(&folder, crate::ios_backup::SEEN_PROGRAMS, text.as_bytes())
 }
 
 #[cfg(test)]
@@ -1381,6 +1387,7 @@ mod tests {
         let mut report = Report::new("ios", 1);
         analyze(
             dir,
+            true,
             rules,
             &mut report,
             &std::sync::atomic::AtomicBool::new(false),
@@ -1590,7 +1597,7 @@ SIGTERM: [1795700854] All buffers flushed
             ],
         );
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report, &Default::default());
+        analyze(dir.path(), true, &rules(), &mut report, &Default::default());
         let detected: Vec<_> = report
             .findings
             .iter()
@@ -1657,7 +1664,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
         );
         std::fs::write(dir.path().join("ps.txt"), ps).unwrap();
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report, &Default::default());
+        analyze(dir.path(), true, &rules(), &mut report, &Default::default());
         let unusual: Vec<_> = report
             .findings
             .iter()
@@ -1708,7 +1715,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             ],
         );
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report, &Default::default());
+        analyze(dir.path(), true, &rules(), &mut report, &Default::default());
         assert_eq!(report.findings.len(), 1);
         let f = &report.findings[0];
         assert_eq!(f.rule, "enigm.heuristic.ios_message_parser_crashes");
@@ -1722,11 +1729,62 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
         assert!(shutdown.detail.contains("do not hold them"));
     }
     #[test]
+    fn diagnostics_that_cannot_be_read_are_told_and_a_copy_without_them_is_not() {
+        let root = tempfile::tempdir().unwrap();
+        let checks = |dir: &Path, over_usb| {
+            let mut report = Report::new("ios", 1);
+            analyze(dir, over_usb, &rules(), &mut report, &Default::default());
+            assert!(report.findings.is_empty());
+            report.checks
+        };
+        let told = |checks: &[crate::model::Check]| {
+            let mut ids: Vec<_> = checks.iter().map(|c| c.id.as_str()).collect();
+            ids.sort_unstable();
+            assert_eq!(
+                ids,
+                [
+                    "ios_code_integrity",
+                    "ios_crash_reports",
+                    "ios_running_processes",
+                    "ios_shutdown_log",
+                    "ios_system_volume",
+                    "ios_unified_log",
+                ]
+            );
+            // The app's tests of the verdict and the PDF use these checks.
+            let app = include_str!("../../../src/core/coverage.fixture.ts");
+            for check in checks {
+                assert_eq!(check.status, "failed", "{}", check.id);
+                assert!(app.contains(&check.detail), "{}", check.detail);
+            }
+        };
+        // A copy the person chose: there was nothing to read.
+        assert!(checks(&root.path().join("none"), false).is_empty());
+        // The phone was read in this scan and the folder is not there.
+        told(&checks(&root.path().join("none"), true));
+        let file = root.path().join("file");
+        std::fs::write(&file, "x").unwrap();
+        told(&checks(&file, true));
+        told(&checks(&file, false));
+        #[cfg(unix)]
+        {
+            // A link to diagnostics that would read as complete.
+            let outside = tempfile::tempdir().unwrap();
+            let status = r#"{"sysdiagnose":{"status":"absent"},"crashReports":{"status":"completed","files":0}}"#;
+            std::fs::write(outside.path().join("status.json"), status).unwrap();
+            std::fs::create_dir(outside.path().join("logarchive")).unwrap();
+            let link = root.path().join("link");
+            std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+            told(&checks(&link, true));
+            assert!(outside.path().join("logarchive").is_dir());
+        }
+    }
+    #[test]
     fn signed_process_and_path_indicators_match_and_missing_data_adds_nothing() {
         let dir = tempfile::tempdir().unwrap();
         let mut report = Report::new("ios", 1);
         let none = dir.path().join("none");
-        analyze(&none, &rules(), &mut report, &Default::default());
+        analyze(&none, false, &rules(), &mut report, &Default::default());
         assert!(report.findings.is_empty() && report.checks.is_empty());
         // Real Pegasus process name from the signed bundle.
         let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
@@ -1748,7 +1806,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
         );
         // On Apple's sealed system volume the name is Apple's own program.
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &signed, &mut report, &Default::default());
+        analyze(dir.path(), true, &signed, &mut report, &Default::default());
         assert!(!report.findings.iter().any(|f| f.rule == process.id));
         // Where Pegasus ran it.
         write(
@@ -1758,7 +1816,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             &[],
         );
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &signed, &mut report, &Default::default());
+        analyze(dir.path(), true, &signed, &mut report, &Default::default());
         let hit = report
             .findings
             .iter()
@@ -1788,7 +1846,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
             &[],
         );
         let mut report = Report::new("ios", 1);
-        analyze(dir.path(), &rules(), &mut report, &Default::default());
+        analyze(dir.path(), true, &rules(), &mut report, &Default::default());
         for id in [
             "ios_shutdown_log",
             "ios_running_processes",
@@ -1828,7 +1886,7 @@ root    0    0     0  0.0 9:00AM   0:10.00 (kernel_task)
                 std::fs::remove_file(dir.path().join("status.json")).unwrap();
             }
             let mut report = Report::new("ios", 1);
-            analyze(dir.path(), &rules(), &mut report, &Default::default());
+            analyze(dir.path(), true, &rules(), &mut report, &Default::default());
             for id in [
                 "ios_shutdown_log",
                 "ios_running_processes",

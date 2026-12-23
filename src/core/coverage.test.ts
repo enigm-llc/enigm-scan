@@ -1,7 +1,12 @@
 import { expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { enoughToJudge, hasGaps } from "./coverage";
-import { integrity, iphoneChecks, sysdiagnose } from "./coverage.fixture";
+import {
+  integrity,
+  iphoneChecks,
+  sysdiagnose,
+  withoutDiagnostics,
+} from "./coverage.fixture";
 import type { ScanReport } from "./report";
 
 type Checks = ScanReport["checks"];
@@ -33,8 +38,10 @@ it("tells a partial scan from one that says nothing", () => {
     ...iphoneChecks("completed"),
     check("mvt_Whatsapp", "failed"),
   ];
-  expect(enoughToJudge(report(partial))).toBe(true);
-  expect(hasGaps(report(partial))).toBe(true);
+  for (const checks of [partial, withoutDiagnostics()]) {
+    expect(enoughToJudge(report(checks))).toBe(true);
+    expect(hasGaps(report(checks))).toBe(true);
+  }
 });
 
 it("tells what was left out from what was not there", () => {

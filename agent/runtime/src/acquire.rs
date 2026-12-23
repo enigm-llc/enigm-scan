@@ -1,4 +1,5 @@
 use crate::{adb, engines::Catalog, process};
+use enigm_scan_core::fresh_file;
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
@@ -464,7 +465,7 @@ pub fn acquire(
                     .is_some_and(|skip| skip.load(std::sync::atomic::Ordering::SeqCst))
                     && !work.join(DEEP_SKIP).exists()
                 {
-                    let _ = std::fs::write(work.join(DEEP_SKIP), b"skip");
+                    let _ = fresh_file::write(work, DEEP_SKIP, b"skip");
                 }
                 if let Some(start) = options.start {
                     let choice = start.load(std::sync::atomic::Ordering::SeqCst);
@@ -473,9 +474,9 @@ pub fn acquire(
                         // so the adapter never reads a half-written choice.
                         // A failed rename (the file briefly open on Windows)
                         // is tried again on the next tick.
-                        let partial = work.join("start-copy.partial");
-                        if std::fs::write(&partial, start_word(choice)).is_ok()
-                            && std::fs::rename(&partial, work.join(START_FILE)).is_ok()
+                        let partial = "start-copy.partial";
+                        if fresh_file::write(work, partial, start_word(choice)).is_ok()
+                            && std::fs::rename(work.join(partial), work.join(START_FILE)).is_ok()
                         {
                             written.store(choice, std::sync::atomic::Ordering::SeqCst);
                         }
@@ -547,7 +548,7 @@ pub fn acquire(
                 return Err("cancelled".into());
             }
             if let Ok(bytes) = serde_json::to_vec(&inventory) {
-                let _ = std::fs::write(work.join(ANDROID_INVENTORY), bytes);
+                let _ = fresh_file::write(work, ANDROID_INVENTORY, &bytes);
             }
         }
     }
@@ -805,7 +806,8 @@ fn apk_certificates(
         }
     }
     let folder = work.join("apk-certificates");
-    if std::fs::create_dir_all(&folder).is_err() {
+    // New, so that it is never a link to another folder.
+    if std::fs::create_dir(&folder).is_err() {
         return "failed".into();
     }
     let (mut copied, mut read, mut skipped, mut total) = (0usize, 0usize, 0usize, 0u64);

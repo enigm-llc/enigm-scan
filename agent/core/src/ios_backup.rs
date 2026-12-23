@@ -19,7 +19,7 @@
 //!   holding a WebP image. A document named as a GIF image, or a pass with
 //!   a WebP image, is how such exploits are packed (Citizen Lab 2021, 2023).
 use crate::{
-    ios_diagnostics::{finding, parse_crash_report, read_bounded},
+    ios_diagnostics::{finding, is_folder, parse_crash_report, read_bounded},
     model::{bounded, Finding, Report},
 };
 use serde::Deserialize;
@@ -355,7 +355,9 @@ fn mention(finding: &mut Finding) {
 pub const MENTION_LIMITATION: &str = "Review point: the name appears only in what was written or read in an app (a conversation, a note, a page kept in a cache, a document or something received), not in a setting or a connection. Someone may have read or asked about it; spyware leaves its addresses in settings, connections and the system's records, which were checked separately.";
 pub const MENTION_RECOMMENDATION: &str = "If you do not remember reading or writing about it, keep the report and ask an expert to review the phone.";
 pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Report) {
-    let programs = Programs::load(Some(diagnostics));
+    let diagnostics = Some(diagnostics).filter(|dir| is_folder(dir));
+    let programs = Programs::load(diagnostics);
+    let crashed = diagnostics.map(crash_times).unwrap_or_default();
     let usage: Vec<DataUsage> = read(mvt, "datausage.json");
     let manifest: Vec<ManifestEntry> = read(mvt, "manifest.json");
     name_backup_files(&manifest, report);
@@ -369,7 +371,7 @@ pub fn analyze(mvt: &Path, backup: &Path, diagnostics: &Path, report: &mut Repor
         .filter(|(name, _)| !programs.contains(name))
         .flat_map(|(name, u)| u.times.iter().map(move |t| (*t, name.as_str())))
         .collect();
-    signs += cleared_messages(&emptied, &crash_times(diagnostics), &unknown, report);
+    signs += cleared_messages(&emptied, &crashed, &unknown, report);
     signs += packed_attachments(&attachments, &messages, backup, report);
     // A file that is there and could not be read is a gap, not an absence.
     let unread: Vec<&str> = [

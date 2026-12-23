@@ -68,10 +68,9 @@ pub fn ios(mvt_output: &Path, rules: &VerifiedRules, report: &mut Report) {
     let Some(updates) = rules.platform_updates() else {
         return;
     };
-    let version = std::fs::read(mvt_output.join("backup_info.json"))
-        .ok()
-        .filter(|b| b.len() <= 64 * 1024)
-        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+    let info = mvt_output.join("backup_info.json");
+    let version = crate::ios_diagnostics::read_bounded(&info, 64 * 1024)
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
         .and_then(|v| v["Product Version"].as_str().map(str::to_owned))
         .filter(|v| v.len() <= 16 && v.split('.').all(|p| p.parse::<u32>().is_ok()));
     let Some(version) = version else {

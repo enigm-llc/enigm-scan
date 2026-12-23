@@ -157,6 +157,7 @@ pub mod behavior;
 mod bounded_json;
 pub mod bugreport;
 pub mod extractions;
+pub mod fresh_file;
 pub mod infrastructure;
 pub mod ios_backup;
 pub mod ios_diagnostics;

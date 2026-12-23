@@ -1,6 +1,7 @@
 use crate::{control_file, process};
 use enigm_scan_core::android::Inventory;
 use enigm_scan_core::{
+    fresh_file,
     model::{bounded, Engine, Finding, Report},
     rules::{Kind, VerifiedRules},
 };
@@ -475,7 +476,9 @@ pub fn mvt_args(
     args.push(evidence.to_string_lossy().into_owned());
     Ok(args)
 }
-pub fn write_stix(rules: &VerifiedRules, path: &Path) -> Result<(), String> {
+/// The published indicators, in the format the forensic engine reads.
+const STIX_FILE: &str = "indicators.stix2";
+pub fn write_stix(rules: &VerifiedRules, workspace: &Path) -> Result<(), String> {
     let objects:Vec<_>=rules.rules().iter().map(|r|{
         // Values were validated at verification: free text cannot contain
         // `=`, quotes, brackets or control characters (see rules::normalize).
@@ -504,11 +507,8 @@ pub fn write_stix(rules: &VerifiedRules, path: &Path) -> Result<(), String> {
         serde_json::json!({"type":"indicator","spec_version":"2.1","id":id,"created":"2026-10-25T00:00:00Z","modified":"2026-10-25T00:00:00Z","valid_from":"2026-10-25T00:00:00Z","pattern_type":"stix","pattern":pattern,"name":r.id,"external_references":[{"source_name":"published research","url":r.source}]})
     }).collect();
     let bundle = serde_json::json!({"type":"bundle","id":"bundle--45f4475b-d00a-4fa4-8e43-e5dac3284143","objects":objects});
-    std::fs::write(
-        path,
-        serde_json::to_vec(&bundle).map_err(|_| "stix_failed")?,
-    )
-    .map_err(|_| "stix_failed".into())
+    let bytes = serde_json::to_vec(&bundle).map_err(|_| "stix_failed")?;
+    fresh_file::write(workspace, STIX_FILE, &bytes).map_err(|_| "stix_failed".into())
 }
 /// Largest file of one MVT module's alerts that is read, and the most alerts
 /// taken from it: a phone whose whole history visited one published address
@@ -535,8 +535,8 @@ pub fn analyze_mvt(
     }
     let output = workspace.join("mvt");
     std::fs::create_dir(&output).map_err(|_| "workspace_failed")?;
-    let iocs = workspace.join("indicators.stix2");
-    write_stix(rules, &iocs)?;
+    let iocs = workspace.join(STIX_FILE);
+    write_stix(rules, workspace)?;
     let result = process::run(
         &program,
         &mvt_args(device, evidence, &output, &iocs)?,
@@ -1242,6 +1242,29 @@ mod tests {
         assert!(args.contains(&"--non-interactive".into()));
         assert!(!args.contains(&"--virustotal".into()));
         assert!(!args.contains(&"--load-module".into()))
+    }
+    /// The iPhone helper wrote in the folder before the indicators are left
+    /// there for the forensic engine.
+    #[cfg(unix)]
+    #[test]
+    fn the_indicators_never_follow_a_link_left_in_the_workspace() {
+        let bytes = include_bytes!("../../../src-tauri/resources/intelligence/bundle-v3.json");
+        let key = include_bytes!("../../../src-tauri/resources/intelligence/public-key.bin");
+        let release: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../intelligence/release.json")).unwrap();
+        let rules =
+            VerifiedRules::verify(bytes, key, release["issuedAt"].as_i64().unwrap(), 1).unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let work = root.path().join("work");
+        std::fs::create_dir(&work).unwrap();
+        let kept = root.path().join("kept.txt");
+        std::fs::write(&kept, "kept").unwrap();
+        std::os::unix::fs::symlink(&kept, work.join(STIX_FILE)).unwrap();
+        write_stix(&rules, &work).unwrap();
+        assert_eq!(std::fs::read(&kept).unwrap(), b"kept");
+        let written = std::fs::read(work.join(STIX_FILE)).unwrap();
+        let bundle: serde_json::Value = serde_json::from_slice(&written).unwrap();
+        assert_eq!(bundle["type"], "bundle");
     }
     #[test]
     fn routine_heuristics_are_counted_but_not_reported() {
