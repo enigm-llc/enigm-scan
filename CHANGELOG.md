@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.2
+## 1.3.2 — 23 December 2026
 
 More evidence is read, less is taken for spyware by mistake, and the report
 says plainly what it could not check.
