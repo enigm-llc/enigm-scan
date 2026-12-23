@@ -15,6 +15,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { phoneReleases } from "./phone-releases.mjs";
 
 const manifest = JSON.parse(
   readFileSync("intelligence/sources/manifest.json", "utf8"),
@@ -50,7 +51,11 @@ async function get(url) {
   const headers = { "user-agent": "enigm-scan-sources-check" };
   if (url.startsWith("https://api.github.com/") && process.env.GITHUB_TOKEN)
     headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const response = await fetch(url, { headers, redirect: "error" });
+  const response = await fetch(url, {
+    headers,
+    redirect: "error",
+    signal: AbortSignal.timeout(120_000),
+  });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > MAX_BYTES) throw new Error(`${url}: too large`);
@@ -148,25 +153,8 @@ if (result.added.length || result.removed.length)
     `Emerging Threats Open: ${result.added.length} spyware domain(s) added, ${result.removed.length} removed (ruleset ${result.sha256})`,
   );
 
-// New versions of iOS and Android. A page that cannot be read is told too, and
-// does not lose what was found above.
-try {
-  const news = execFileSync(
-    process.execPath,
-    ["scripts/intel/platform-updates.mjs", "--check"],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 },
-  );
-  changes.push(...JSON.parse(news));
-} catch (error) {
-  // What the script said, or how it ended.
-  const said = /Error: (.+)/.exec(String(error.stderr))?.[1];
-  const ended = error.status
-    ? `it ended with ${error.status}`
-    : error.message.split("\n")[0];
-  changes.push(
-    `Phone releases: could not be checked (${said ?? error.code ?? ended})`,
-  );
-}
+// New versions of iOS and Android.
+changes.push(...phoneReleases());
 
 // The workflow copies this report into the job summary: plain characters only.
 const plainText = (text) => text.replaceAll(/[^\w .,:;/()+'-]/g, "?");

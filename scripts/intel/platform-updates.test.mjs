@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { news, READERS, readSource } from "./platform-updates.mjs";
+import { expect, it, vi } from "vitest";
+import { BUDGET, news, READERS, readSource } from "./platform-updates.mjs";
 
 const row = (...cells) =>
   `<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
@@ -117,6 +117,27 @@ it("asks again for an old copy, and keeps to itself a page that fails", async ()
   expect((await ask([new Error("no answer in time")])).failed).toBe(
     "no answer in time",
   );
+});
+
+it("ends within its budget however slow a page is", async () => {
+  vi.useFakeTimers();
+  try {
+    const limits = [];
+    const started = Date.now();
+    // Each try takes all it is given, and fails.
+    const result = readSource("kev", {}, async (_url, _again, limit) => {
+      limits.push(limit);
+      await new Promise((resolve) => setTimeout(resolve, limit));
+      throw new Error("no answer in time");
+    });
+    await vi.runAllTimersAsync();
+    expect(await result).toEqual({ failed: "no answer in time" });
+    expect(Date.now() - started).toBeLessThanOrEqual(BUDGET);
+    expect(limits.length).toBeGreaterThan(2);
+    expect(Math.min(...limits)).toBeGreaterThan(0);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("refuses pages it cannot read", () => {

@@ -21,6 +21,10 @@ const SOURCES = {
 };
 const OUTPUT = "intelligence/platform-updates.json";
 const SINCE = "2022-01-01";
+/** The most one page may take in all its tries. The pages are read at the same
+ *  time, so this is also the most the script waits for them. */
+export const BUDGET = 90_000;
+const TRY = 30_000;
 const MONTHS = {
   Jan: "01",
   Feb: "02",
@@ -36,16 +40,16 @@ const MONTHS = {
   Dec: "12",
 };
 
-/** A page, whole, within a minute. An error of the network names the page.
- *  Asked `again`, with an address no cache has seen. */
-async function get(url, again) {
+/** A page, whole, within `limit` milliseconds. Asked `again`, with an address no
+ *  cache has seen. */
+async function get(url, again, limit) {
   const address = new URL(url);
   if (again) address.searchParams.set("again", Date.now());
   const load = async () => {
     const response = await fetch(address, {
       headers: { "user-agent": "enigm-scan-platform-updates" },
       redirect: "follow",
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(limit),
     });
     return [response, response.ok ? await response.text() : ""];
   };
@@ -157,18 +161,21 @@ function phone(v) {
 
 /**
  * One page: `{ page, found }`, or `{ failed }` with the reason. Asked up to
- * four times, because Google serves an old copy of its list now and then. An
+ * four times within BUDGET, because Google serves an old copy of its list now and then. An
  * old copy, or one cut short, must not move the dates back: the app would then
  * call an out-of-date phone up to date.
  */
 export async function readSource(name, previous, load = get, pause = 2000) {
   const { read, latest } = READERS[name];
+  const end = Date.now() + BUDGET;
   let failed = "";
   for (let again = 0; again < 4; again++) {
+    if (Date.now() + again * pause >= end) break;
     if (again)
       await new Promise((resolve) => setTimeout(resolve, again * pause));
     try {
-      const page = await load(SOURCES[name], again);
+      const limit = Math.min(TRY, end - Date.now());
+      const page = await load(SOURCES[name], again, limit);
       const found = read(page);
       const [now, before] = [latest(found), latest(previous)];
       if (now >= before) return { page, found };
