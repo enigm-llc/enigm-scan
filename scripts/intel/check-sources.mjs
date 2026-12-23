@@ -10,10 +10,12 @@
 // (ESET, Amnesty's plain lists, Volexity, Cisco Talos),
 // new campaigns in MVT's index and new investigations by Amnesty, and the
 // spyware domains of Emerging Threats Open (its ruleset changes daily, the
-// spyware part much less).
+// spyware part much less). Also the iOS releases, Android patches and exploited
+// vulnerabilities the app compares a phone with (platform-updates.mjs).
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { phoneReleases } from "./phone-releases.mjs";
 
 const manifest = JSON.parse(
   readFileSync("intelligence/sources/manifest.json", "utf8"),
@@ -146,6 +148,9 @@ if (result.added.length || result.removed.length)
   changes.push(
     `Emerging Threats Open: ${result.added.length} spyware domain(s) added, ${result.removed.length} removed (ruleset ${result.sha256})`,
   );
+
+// New versions of iOS and Android.
+changes.push(...phoneReleases());
 
 // The workflow copies this report into the job summary: plain characters only.
 const plainText = (text) => text.replaceAll(/[^\w .,:;/()+'-]/g, "?");
