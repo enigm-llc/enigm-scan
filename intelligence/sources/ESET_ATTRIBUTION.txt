@@ -1,5 +1,5 @@
-Android espionage indicators: ESET Research, https://github.com/eset/malware-ioc
-Commit 8921a81d245cce3f9b7a199b123d221ed8f1fe33. eset_android_espionage.stix2 is generated from it by
+Phone spyware indicators: ESET Research, https://github.com/eset/malware-ioc
+Commit b32ec0c4fba9c45421d72749fe09ae8b703d318f. eset_android_espionage.stix2 is generated from it by
 scripts/intel/eset-android.mjs (inputs and their SHA-256 in ESET_PROVENANCE.json). ESET's license:
 
 Copyright (c) 2014-2018 ESET spol. s r.o.

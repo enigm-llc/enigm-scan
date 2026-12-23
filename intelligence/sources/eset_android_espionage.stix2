@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--c7f102a5-5b7d-5a11-aae9-140dfa93f39a",
+ "id": "bundle--b8ded9d3-dc24-515c-acfd-31c19be14c03",
  "objects": [
   {
    "type": "malware",
@@ -14,7 +14,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -34,7 +34,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -64,7 +64,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -94,7 +94,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -124,7 +124,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -154,7 +154,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -184,7 +184,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -214,7 +214,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -244,7 +244,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -274,7 +274,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -304,7 +304,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -334,7 +334,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -364,7 +364,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -394,7 +394,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -424,7 +424,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -454,7 +454,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -484,7 +484,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -514,7 +514,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -544,7 +544,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -574,7 +574,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -604,7 +604,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -634,7 +634,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -664,7 +664,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -694,7 +694,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -724,7 +724,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -754,7 +754,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -784,7 +784,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -814,7 +814,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -844,7 +844,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -874,7 +874,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -904,7 +904,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -934,7 +934,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -964,7 +964,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -994,7 +994,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/aridspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/aridspy"
     }
    ]
   },
@@ -1020,7 +1020,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1040,7 +1040,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1070,7 +1070,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1100,7 +1100,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1130,7 +1130,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1160,7 +1160,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1190,7 +1190,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1220,7 +1220,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1250,7 +1250,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1280,7 +1280,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1310,7 +1310,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1340,7 +1340,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1370,7 +1370,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1400,7 +1400,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1430,7 +1430,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1460,7 +1460,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1490,7 +1490,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1520,7 +1520,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1550,7 +1550,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1580,7 +1580,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1610,7 +1610,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1640,7 +1640,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1670,7 +1670,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1700,7 +1700,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1730,7 +1730,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1760,7 +1760,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1790,7 +1790,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1820,7 +1820,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1850,7 +1850,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1880,7 +1880,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1910,7 +1910,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1940,7 +1940,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -1970,7 +1970,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -2000,7 +2000,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gref"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gref"
     }
    ]
   },
@@ -2026,7 +2026,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2046,7 +2046,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2076,7 +2076,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2106,7 +2106,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2136,7 +2136,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2166,7 +2166,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2196,7 +2196,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2226,7 +2226,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2256,7 +2256,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2286,7 +2286,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2316,7 +2316,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2346,7 +2346,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2376,7 +2376,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2406,7 +2406,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2436,7 +2436,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2466,7 +2466,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2496,7 +2496,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2526,7 +2526,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2556,7 +2556,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2586,7 +2586,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2616,7 +2616,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2646,7 +2646,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2676,7 +2676,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2706,7 +2706,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2736,7 +2736,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2766,7 +2766,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2796,7 +2796,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/vajraspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/vajraspy"
     }
    ]
   },
@@ -2822,7 +2822,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -2842,7 +2842,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -2872,7 +2872,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -2902,7 +2902,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -2932,7 +2932,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -2962,7 +2962,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -2992,7 +2992,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3022,7 +3022,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3052,7 +3052,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3082,7 +3082,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3112,7 +3112,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3142,7 +3142,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3172,7 +3172,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3202,7 +3202,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3232,7 +3232,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3262,7 +3262,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3292,7 +3292,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3322,7 +3322,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3352,7 +3352,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3382,7 +3382,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3412,7 +3412,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3442,7 +3442,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3472,7 +3472,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3502,7 +3502,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3532,7 +3532,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/prospytospy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/prospytospy"
     }
    ]
   },
@@ -3558,7 +3558,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/kamran"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/kamran"
     }
    ]
   },
@@ -3578,7 +3578,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/kamran"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/kamran"
     }
    ]
   },
@@ -3608,7 +3608,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/kamran"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/kamran"
     }
    ]
   },
@@ -3634,7 +3634,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3654,7 +3654,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3684,7 +3684,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3714,7 +3714,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3744,7 +3744,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3774,7 +3774,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3804,7 +3804,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3834,7 +3834,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3864,7 +3864,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3894,7 +3894,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3924,7 +3924,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3954,7 +3954,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -3984,7 +3984,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -4014,7 +4014,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/gravityrat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/gravityrat"
     }
    ]
   },
@@ -4040,7 +4040,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/ghostchat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/ghostchat"
     }
    ]
   },
@@ -4060,7 +4060,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/ghostchat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/ghostchat"
     }
    ]
   },
@@ -4090,7 +4090,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/ghostchat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/ghostchat"
     }
    ]
   },
@@ -4120,7 +4120,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/ghostchat"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/ghostchat"
     }
    ]
   },
@@ -4146,7 +4146,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4166,7 +4166,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4196,7 +4196,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4226,7 +4226,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4256,7 +4256,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4286,7 +4286,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4316,7 +4316,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4346,7 +4346,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4376,7 +4376,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4406,7 +4406,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4436,7 +4436,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4466,7 +4466,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4496,7 +4496,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/promptspy"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/promptspy"
     }
    ]
   },
@@ -4522,7 +4522,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/evilvideo"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/evilvideo"
     }
    ]
   },
@@ -4542,7 +4542,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/evilvideo"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/evilvideo"
     }
    ]
   },
@@ -4572,7 +4572,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/evilvideo"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/evilvideo"
     }
    ]
   },
@@ -4598,7 +4598,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4618,7 +4618,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4648,7 +4648,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4678,7 +4678,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4708,7 +4708,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4738,7 +4738,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4768,7 +4768,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4798,7 +4798,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4828,7 +4828,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4858,7 +4858,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4888,7 +4888,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4918,7 +4918,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4948,7 +4948,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -4978,7 +4978,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5008,7 +5008,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5038,7 +5038,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5068,7 +5068,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5098,7 +5098,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5128,7 +5128,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5158,7 +5158,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5188,7 +5188,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5218,7 +5218,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5248,7 +5248,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5278,7 +5278,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5308,7 +5308,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5338,7 +5338,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5368,7 +5368,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5398,7 +5398,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5428,7 +5428,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5458,7 +5458,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5488,7 +5488,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5518,7 +5518,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5548,7 +5548,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5578,7 +5578,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5608,7 +5608,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/spyloan"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/spyloan"
     }
    ]
   },
@@ -5625,6 +5625,668 @@
   {
    "type": "malware",
    "spec_version": "2.1",
+   "id": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "name": "TZRat",
+   "description": "Android spyware posing as Chrome that pairs itself with wireless debugging to stream the screen unseen. Attributed by ESET to a Chinese-speaking group, with medium confidence.",
+   "is_family": true,
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--a957d560-75da-544b-ad06-bf361cd7a783",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = '13d.pw']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--c577ff72-db3f-5bee-af1e-2027551a7a68",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--a957d560-75da-544b-ad06-bf361cd7a783",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--7723eea1-1d7c-5381-a6d4-a98bebf13d31",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = '1f46k.sbs']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--642ecffd-db5b-5e3c-a33e-2a22b8051749",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--7723eea1-1d7c-5381-a6d4-a98bebf13d31",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--3b1b14f9-f51c-5421-abd1-a803cd5e7b67",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = '2x1.xyz']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--79bea576-3764-53c5-a6fa-35d960086c04",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--3b1b14f9-f51c-5421-abd1-a803cd5e7b67",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--edc44580-231a-5953-abe2-38df32744c5d",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = '3gi8r.sbs']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--d28bc306-51f6-5aac-ae99-9648530bee33",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--edc44580-231a-5953-abe2-38df32744c5d",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--713acf2b-f5e4-5d0b-a913-83940d736021",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = '3z4.xyz']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--05128142-1cce-507e-a51b-8c8616eecfbc",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--713acf2b-f5e4-5d0b-a913-83940d736021",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--caa76aad-f2db-533d-aa11-006d248db9c2",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = '4ad.pw']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--460d016f-82af-58a3-af09-b14925d85d97",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--caa76aad-f2db-533d-aa11-006d248db9c2",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--a842312b-ea77-5353-a575-441343388dad",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'a2d.pw']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--f58f3434-9937-5188-a6e6-c3ef5ce9eb3a",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--a842312b-ea77-5353-a575-441343388dad",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--cf0d5f00-67ec-5cb0-ae4d-6611364f22c2",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'g5k.xyz']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--3dd3e413-e694-5877-ac39-281c9740180d",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--cf0d5f00-67ec-5cb0-ae4d-6611364f22c2",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--469b894b-06fe-58d7-a4bd-46a8b01ca0e1",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'l9t.xyz']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--77b0237e-cf9d-556b-a8cd-e52d1fffb610",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--469b894b-06fe-58d7-a4bd-46a8b01ca0e1",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--de8aebde-2141-59d7-a646-a007b6187a0c",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'v2.p9a.xyz']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--f8f67d54-c313-5036-a170-65edaa96c8e2",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--de8aebde-2141-59d7-a646-a007b6187a0c",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--2d85e25e-c3d1-549f-ac1a-7bbde0d45100",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'v3.p9a.xyz']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--69fb3ab3-3098-5633-a800-63a6a9cf923b",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--2d85e25e-c3d1-549f-ac1a-7bbde0d45100",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b0f517c5-4b24-563e-a2b3-63df3798bb21",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'v5.p9a.xyz']",
+   "name": "TZRat domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--3cbd8711-f233-5c06-ae41-ce9d96e8dc75",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--b0f517c5-4b24-563e-a2b3-63df3798bb21",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--fa00cec4-e37a-557c-af61-b43d05258b21",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[ipv4-addr:value = '107.148.150.50']",
+   "name": "TZRat ip",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--2c1696e2-2414-5e2f-abec-55248488d785",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--fa00cec4-e37a-557c-af61-b43d05258b21",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--e988395a-933a-5b67-a43a-185e7c3f5a7f",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[file:hashes.sha256 = '405e5db480051b5ec14886d8089bf47577a4e0e2be21119eef2eefd8ab4b1f74']",
+   "name": "TZRat sha256",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--092c9866-e80e-5a24-ab1a-42b23e864cec",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--e988395a-933a-5b67-a43a-185e7c3f5a7f",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--4b7b0d0a-83ee-53e1-a7b1-ad824b9effcc",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "valid_from": "2026-12-01T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[file:hashes.sha256 = '6e7c435eb3a492dc11fce7660b8c833a5cb27f3d7f394ee39e1c2bd5194011d9']",
+   "name": "TZRat sha256",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/tzrat"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--89808924-8453-5115-adde-403c93240ef4",
+   "created": "2026-12-01T00:00:00.000Z",
+   "modified": "2026-12-01T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--4b7b0d0a-83ee-53e1-a7b1-ad824b9effcc",
+   "target_ref": "malware--3d4ad49b-fc57-5718-a53d-bbe0d62ecc10"
+  },
+  {
+   "type": "malware",
+   "spec_version": "2.1",
+   "id": "malware--c38213f8-a82f-51b5-a35f-1303ab25154f",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "name": "GhostBroker and DarkSwordBroker",
+   "description": "spyware for Android (GhostBroker) and iPhone (DarkSwordBroker) delivered by the AuroraEx investment scam. Attributed by ESET to unattributed.",
+   "is_family": true,
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/darkswordbroker_ghostbroker"
+    }
+   ]
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--9d562e0a-33e3-506a-a186-aaf4190a6d21",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "valid_from": "2026-12-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'a.168.bot']",
+   "name": "GhostBroker and DarkSwordBroker domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/darkswordbroker_ghostbroker"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--ab5ebc26-1c08-58c4-af5b-446ad1551f83",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--9d562e0a-33e3-506a-a186-aaf4190a6d21",
+   "target_ref": "malware--c38213f8-a82f-51b5-a35f-1303ab25154f"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--43e281ef-9447-57ae-a65b-481cade2b560",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "valid_from": "2026-12-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'admin.168.bot']",
+   "name": "GhostBroker and DarkSwordBroker domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/darkswordbroker_ghostbroker"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--c1aaa065-6f13-50c1-a572-a96874ac179c",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--43e281ef-9447-57ae-a65b-481cade2b560",
+   "target_ref": "malware--c38213f8-a82f-51b5-a35f-1303ab25154f"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--afd509cc-1b97-5994-ad9f-ac5f088cb2d1",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "valid_from": "2026-12-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'auroraex.info']",
+   "name": "GhostBroker and DarkSwordBroker domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/darkswordbroker_ghostbroker"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--1f59c4c2-60a6-502f-af85-1d94860ec0bd",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--afd509cc-1b97-5994-ad9f-ac5f088cb2d1",
+   "target_ref": "malware--c38213f8-a82f-51b5-a35f-1303ab25154f"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--c870f2f7-ad9d-5391-ae09-cea9d21fe04a",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "valid_from": "2026-12-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[domain-name:value = 'relay.168.bot']",
+   "name": "GhostBroker and DarkSwordBroker domain",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/darkswordbroker_ghostbroker"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--ddbdaa54-08e2-5aa7-a09a-c9dd6a36b6bf",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--c870f2f7-ad9d-5391-ae09-cea9d21fe04a",
+   "target_ref": "malware--c38213f8-a82f-51b5-a35f-1303ab25154f"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--9b0eb9dd-067e-5062-a732-7f80f65b5519",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "valid_from": "2026-12-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[file:hashes.sha256 = 'a20808c5b9e399332eea33c8037182c2811b93a850791e970d8826658d21916a']",
+   "name": "GhostBroker and DarkSwordBroker sha256",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/darkswordbroker_ghostbroker"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--44c5dc3f-db1d-5bef-a366-f0779969fe75",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--9b0eb9dd-067e-5062-a732-7f80f65b5519",
+   "target_ref": "malware--c38213f8-a82f-51b5-a35f-1303ab25154f"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--c5a6a5d9-34ec-5952-a8d9-0892c67ff485",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "valid_from": "2026-12-15T00:00:00.000Z",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern_type": "stix",
+   "pattern": "[file:hashes.sha256 = 'b6da1611b0c069e449b3f497ea55b59e7a9f3271ff2b208485d8f1f86f46c9c4']",
+   "name": "GhostBroker and DarkSwordBroker sha256",
+   "external_references": [
+    {
+     "source_name": "ESET Research",
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/darkswordbroker_ghostbroker"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--ba2bd725-4be3-51d0-af04-6852f7d4362c",
+   "created": "2026-12-15T00:00:00.000Z",
+   "modified": "2026-12-15T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--c5a6a5d9-34ec-5952-a8d9-0892c67ff485",
+   "target_ref": "malware--c38213f8-a82f-51b5-a35f-1303ab25154f"
+  },
+  {
+   "type": "malware",
+   "spec_version": "2.1",
    "id": "malware--97ef0ee1-db07-53bb-a777-674a6a89e5fc",
    "created": "2022-11-28T00:00:00.000Z",
    "modified": "2022-11-28T00:00:00.000Z",
@@ -5634,7 +6296,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5654,7 +6316,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5684,7 +6346,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5714,7 +6376,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5744,7 +6406,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5774,7 +6436,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5804,7 +6466,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5834,7 +6496,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5864,7 +6526,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5894,7 +6556,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5924,7 +6586,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5954,7 +6616,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -5984,7 +6646,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -6014,7 +6676,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },
@@ -6044,7 +6706,7 @@
    "external_references": [
     {
      "source_name": "ESET Research",
-     "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33/scarcruft"
+     "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f/scarcruft"
     }
    ]
   },

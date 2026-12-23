@@ -1,20 +1,20 @@
 {
-  "version": 2026122001,
-  "rules": 12478,
-  "rulesSchema2": 11989,
+  "version": 2026122301,
+  "rules": 12499,
+  "rulesSchema2": 12010,
   "rulesByKind": {
     "android_property": 3,
     "app_cert_sha1": 486,
     "app_cert_sha256": 11,
     "app_id": 691,
     "configuration_profile_id": 1,
-    "domain": 6934,
+    "domain": 6950,
     "email": 65,
     "file_name": 14,
     "file_path": 49,
-    "ip": 116,
+    "ip": 117,
     "process_name": 85,
-    "sha256": 4023
+    "sha256": 4027
   },
   "families": [
     [
@@ -46,22 +46,22 @@
     "org.thoughtcrime.securesms"
   ],
   "platformUpdates": {
-    "checked": "2026-12-20",
+    "checked": "2026-12-23",
     "sources": {
       "apple": {
         "url": "https://support.apple.com/en-us/100100",
-        "sha256": "c450a4612be296496a3ab7f225565a66688be5d392ec906d2500cdb6471c4f35"
+        "sha256": "6f2bccc029b3a29bf62084a9805bea1e39fa848da08ecb78c3d74d6022f8aa9f"
       },
       "android": {
         "url": "https://source.android.com/docs/security/bulletin/asb-overview",
-        "sha256": "01bc3a8e8c4eddda58101b898253ba8933c400cc45b5c10cf33740ca3a13cc3a"
+        "sha256": "aa6294f281e8c1155261f18d589eecfc9cdbf72f5b5eb7b2d424262393b934ab"
       },
       "kev": {
         "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-        "sha256": "995789d1d2691cf7b98643f2a1bf927ad3aeb4bc507d8ffbdd6b7907c1268bd1"
+        "sha256": "2c17d8620652379dd0c5bbf42700ec7ab6176e190d50008ec1ad0a8393dc9e5c"
       }
     },
-    "kevVersion": "2026.12.18"
+    "kevVersion": "2026.12.22"
   },
   "omittedUnsupportedPatterns": 11,
   "omittedSharedInfrastructure": [
@@ -85,8 +85,8 @@
     ]
   },
   "duplicatesMerged": 1322,
-  "issuedAt": 1797793105,
-  "expiresAt": 1805569105,
+  "issuedAt": 1798015432,
+  "expiresAt": 1805791432,
   "sources": [
     {
       "url": "https://raw.githubusercontent.com/mvt-project/mvt-indicators/b22ddf05e1a31e7732b8895676987c5c3482ef65/2022-06-23_rcs_lab/rcs.stix2",
@@ -169,8 +169,8 @@
       "sha256": "02bfceea5a2c32b159f11569736448398e35e7f0fc7d137385b943ec60697360"
     },
     {
-      "url": "https://github.com/eset/malware-ioc/tree/8921a81d245cce3f9b7a199b123d221ed8f1fe33",
-      "sha256": "eb0db15832bbe5b051b89645dc2f91067b91757b2ddc61da78d53a9abb08df1a"
+      "url": "https://github.com/eset/malware-ioc/tree/b32ec0c4fba9c45421d72749fe09ae8b703d318f",
+      "sha256": "c7b4abf5f12b991c275a8f42c042ac6dd7fef22a6e75a706f02d305e85cb97b8"
     },
     {
       "url": "https://github.com/AmnestyTech/investigations/tree/3d8f248a0d015f183724ae7d096a5c46a8bb5fc7",
@@ -194,6 +194,6 @@
     }
   ],
   "publicKeySha256": "05bbf90bb0e813961ef8c15cc7931f4eaae3de57c92c56e4c6ee2d2413ec859d",
-  "payloadSha256": "5a3cd829e950d413447bbee9ed5727c6b30cbfb3c256ebfed25fb9e8e780e850",
-  "payloadV3Sha256": "390d8d730a2789536ff78bf3ee875ac3abf348163419bf2f5de96bc57159890e"
+  "payloadSha256": "ff859a3caa30ad72f430b04debd5d901c5fdd42c8d1f3c869fc17b2ce8c5137e",
+  "payloadV3Sha256": "43a45f3b4c1f6e3e1720247d1eee01c61659690bba454111dc0596077118d805"
 }

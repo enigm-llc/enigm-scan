@@ -1,4 +1,4 @@
-// Converts ESET Research's published indicators for Android espionage
+// Converts ESET Research's published indicators for phone spyware
 // families into a STIX 2.1 bundle that build-intelligence.mjs compiles.
 //
 //   git clone https://github.com/eset/malware-ioc && git -C malware-ioc checkout <COMMIT>
@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { gitHead } from "./git-head.mjs";
 import { BlockList, isIP } from "node:net";
 
-const COMMIT = "8921a81d245cce3f9b7a199b123d221ed8f1fe33";
+const COMMIT = "b32ec0c4fba9c45421d72749fe09ae8b703d318f";
 const REPO = "https://github.com/eset/malware-ioc";
 const OUTPUT = "intelligence/sources/eset_android_espionage.stix2";
 
@@ -101,6 +101,25 @@ const FAMILIES = [
     date: "2023-12-01",
     about:
       "Android loan apps that harvest contacts, messages and photos to extort borrowers",
+  },
+  {
+    dir: "tzrat",
+    name: "TZRat",
+    actor: "a Chinese-speaking group, with medium confidence",
+    date: "2026-12-01",
+    about:
+      "Android spyware posing as Chrome that pairs itself with wireless debugging to stream the screen unseen",
+  },
+  // The login page of the investment scam that delivered it was open more than
+  // a year before the malware existed: a visit to it is not a trace of it.
+  {
+    dir: "darkswordbroker_ghostbroker",
+    name: "GhostBroker and DarkSwordBroker",
+    actor: "unattributed",
+    date: "2026-12-15",
+    about:
+      "spyware for Android (GhostBroker) and iPhone (DarkSwordBroker) delivered by the AuroraEx investment scam",
+    skip: ["h5.auroraex.net"],
   },
   // Its C&C were legitimate Korean websites compromised by the attackers:
   // their domains would flag ordinary visitors, so only hashes are used.
