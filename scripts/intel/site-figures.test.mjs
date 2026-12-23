@@ -21,9 +21,13 @@ it("the website states the figures of the signed release", () => {
     expect(stated.length, file).toBeGreaterThan(0);
     for (const figure of stated) expect(allowed, file).toContain(figure);
   }
-  expect(readFileSync("src/demo/main.tsx", "utf8")).toContain(
+  const demo = readFileSync("src/demo/main.tsx", "utf8");
+  for (const stated of [
     `rules: ${release.rules},`,
-  );
+    `ruleVersion: ${release.version},`,
+    `ruleBundleVersion: "${release.version}"`,
+  ])
+    expect(demo).toContain(stated);
 });
 
 it("finds a stale figure in a translation", () => {

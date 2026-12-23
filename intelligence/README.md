@@ -14,9 +14,9 @@ listed with its SHA-256 in `sources/manifest.json`:
 - Amnesty International Security Lab's investigations (Pegasus, Android
   campaigns, Wintego Helios, NoviSpy);
 - Echap's stalkerware indicators;
-- Android espionage families from ESET Research's public IOCs (AridSpy,
-  BadBazaar, VajraSpy, GravityRAT and others), converted to STIX by
-  `scripts/intel/eset-android.mjs` with its inputs recorded in
+- phone spyware families from ESET Research's public IOCs (AridSpy,
+  BadBazaar, VajraSpy, GravityRAT, TZRat, GhostBroker and DarkSwordBroker for
+  iPhone, and others), converted to STIX by `scripts/intel/eset-android.mjs` with its inputs recorded in
   `sources/ESET_PROVENANCE.json`;
 - Amnesty's phone spyware investigations published as plain lists (Pegasus
   in 2018 and 2019, FinSpy, Donot Team's Android spyware), converted by
@@ -204,8 +204,8 @@ Threats Open) without changing anything.
 
 `release.json` describes the current release: its version, the number of
 indicators by kind, what was omitted and why, and the validity window. The
-current release, 2026120901, has 12,465 indicators and expires on
-9 March 2027.
+current release, 2026122301, has 12,499 indicators and expires on
+23 March 2027.
 
 ## What a match means
 

@@ -87,15 +87,19 @@ function main() {
       });
       writeFileSync(file, text);
     }
-    const demo = "src/demo/main.tsx";
-    writeFileSync(
-      demo,
-      readFileSync(demo, "utf8").replace(
-        /rules: \d+,/,
-        `rules: ${release.rules},`,
-      ),
-    );
   }
+  // The demo names the release too, which changes even when its total does not.
+  const demo = "src/demo/main.tsx";
+  writeFileSync(
+    demo,
+    readFileSync(demo, "utf8")
+      .replace(/rules: \d+,/, `rules: ${release.rules},`)
+      .replace(/ruleVersion: \d+,/, `ruleVersion: ${release.version},`)
+      .replace(
+        /ruleBundleVersion: "\d+"/,
+        `ruleBundleVersion: "${release.version}"`,
+      ),
+  );
   console.log(JSON.stringify({ from: previous, to: release.rules }));
 }
 

@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/eset/malware-ioc",
-  "commit": "8921a81d245cce3f9b7a199b123d221ed8f1fe33",
+  "commit": "b32ec0c4fba9c45421d72749fe09ae8b703d318f",
   "inputs": [
     {
       "path": "aridspy/samples.sha256",
@@ -83,6 +83,22 @@
       "sha256": "df9c1423db1f50c4bf7d9b9f7812e7bae7945e23cd9674398191f79784c8abf9"
     },
     {
+      "path": "tzrat/samples.sha256",
+      "sha256": "7388821a53d06fb1ba9a00499cdfa110571739ff80c30161b1b3ad772d73718d"
+    },
+    {
+      "path": "tzrat/README.adoc",
+      "sha256": "9c2a21a60188103b9ccb9ce68f512b3c0b91e74766ad558210b838fa53fb93d2"
+    },
+    {
+      "path": "darkswordbroker_ghostbroker/samples.sha256",
+      "sha256": "f4a23937f5415939db079c93f591c15e00a8702353c3bc52629c083dc246f052"
+    },
+    {
+      "path": "darkswordbroker_ghostbroker/README.adoc",
+      "sha256": "9947402941e350798080b3126dc909835b05b07992f95097bace3c421eadae3c"
+    },
+    {
       "path": "scarcruft/samples.sha256",
       "sha256": "8ab7d0d5148d27cbe438da26f7f5ca56df5a32f7d31c2d19347fb7fafb5110cc"
     },
@@ -102,7 +118,8 @@
     ],
     "reviewed": [
       "gref: 82.180.174.230",
-      "gref: 156.67.73.71"
+      "gref: 156.67.73.71",
+      "darkswordbroker_ghostbroker: h5.auroraex.net"
     ],
     "unparsable": 0
   }
