@@ -168,7 +168,7 @@ function phone(v) {
 export async function readSource(name, previous, load = get, pause = 2000) {
   const { read, latest } = READERS[name];
   const end = Date.now() + BUDGET;
-  let failed = "";
+  let failed = "no time left to read it";
   for (let again = 0; again < 4; again++) {
     if (Date.now() + again * pause >= end) break;
     if (again)

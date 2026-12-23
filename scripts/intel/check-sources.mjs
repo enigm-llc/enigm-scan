@@ -51,11 +51,7 @@ async function get(url) {
   const headers = { "user-agent": "enigm-scan-sources-check" };
   if (url.startsWith("https://api.github.com/") && process.env.GITHUB_TOKEN)
     headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const response = await fetch(url, {
-    headers,
-    redirect: "error",
-    signal: AbortSignal.timeout(120_000),
-  });
+  const response = await fetch(url, { headers, redirect: "error" });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > MAX_BYTES) throw new Error(`${url}: too large`);

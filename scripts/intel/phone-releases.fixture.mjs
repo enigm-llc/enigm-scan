@@ -8,8 +8,7 @@ const known = JSON.parse(
   readFileSync("intelligence/platform-updates.json", "utf8"),
 );
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const row = (...cells) =>
-  `<tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`;
+const row = (...cells) => `<tr><td>${cells.join("</td><td>")}</td></tr>`;
 const release = ({ version, date }) => {
   const [year, month, day] = date.split("-");
   return row(`iOS ${version}`, "iPhone", `${day} ${MONTHS[month - 1]} ${year}`);
