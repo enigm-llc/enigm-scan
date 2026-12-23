@@ -1,4 +1,5 @@
 pub use crate::confine::{AdbEndpoint, Policy};
+use enigm_scan_core::fresh_file;
 use std::{
     io::{Read, Write},
     path::Path,
@@ -246,7 +247,7 @@ fn drain(mut stream: impl Read, tail: Option<Tail>) -> Vec<u8> {
 const STOP_COPY: &str = "stop-copy";
 const STOP_GRACE: Duration = Duration::from_secs(8);
 fn stop_copy(workspace: &Path, child: &mut Running) {
-    if std::fs::write(workspace.join(STOP_COPY), b"stop").is_err() {
+    if fresh_file::write(workspace, STOP_COPY, b"stop").is_err() {
         return;
     }
     let asked = Instant::now();
@@ -933,6 +934,9 @@ mod tests {
         .unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
         let work = tempfile::tempdir().unwrap();
+        // A transport that a phone took over could leave a link there.
+        let elsewhere = engine.path().join("elsewhere");
+        std::os::unix::fs::symlink(&elsewhere, work.path().join(STOP_COPY)).unwrap();
         let cancel = AtomicBool::new(false);
         let result = std::thread::scope(|scope| {
             scope.spawn(|| {
@@ -950,5 +954,6 @@ mod tests {
         });
         assert_eq!(result.err().as_deref(), Some("cancelled"));
         assert!(work.path().join("ended").exists());
+        assert!(!elsewhere.exists());
     }
 }

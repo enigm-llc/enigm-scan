@@ -7,7 +7,6 @@ use enigm_scan_runtime::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    io::Read,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU8, Ordering},
@@ -1057,15 +1056,14 @@ fn start_scan(
                 if !complete {
                     report.limitations.push("Network coverage is partial: the observation did not reach 120 seconds or could not be verified. The captured traffic is analyzed without implying a complete observation.".into());
                 }
-                let capture = work.path().join("device-network.pcap");
                 let result = (|| {
-                    let mut bytes = Vec::new();
-                    std::fs::File::open(capture)
-                        .map_err(|_| "network_capture_unavailable".to_string())?
+                    let bytes = enigm_scan_runtime::control_file::read_bounded(
+                        work.path(),
+                        "device-network.pcap",
                         // The adapter's capture limit (CAPTURE_LIMIT_BYTES).
-                        .take(256 * 1024 * 1024 + 1)
-                        .read_to_end(&mut bytes)
-                        .map_err(|_| "network_capture_unavailable".to_string())?;
+                        256 * 1024 * 1024,
+                    )
+                    .map_err(|_| "network_capture_unavailable".to_string())?;
                     let mut candidate = report.clone();
                     enigm_scan_core::network::analyze_usb_capture(
                         &bytes,

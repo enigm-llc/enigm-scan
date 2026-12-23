@@ -763,8 +763,9 @@ pub fn analyze(
     report: &mut Report,
     cancel: &std::sync::atomic::AtomicBool,
 ) {
-    // Made by the iPhone transport: a copy chosen from a folder has none.
-    if !dir.is_dir() {
+    // Made by the iPhone transport: a copy chosen from a folder has none. A
+    // link in its place is not one: what it points at is not the phone's.
+    if !std::fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()) {
         return;
     }
     // Without its account of what it read, everything it was to read failed.
@@ -1240,27 +1241,15 @@ pub(crate) fn finding(
 /// folder. The iPhone helper wrote that folder, so nothing in it is trusted.
 /// The folder is opened from the session folder the app created, in one step
 /// that never follows a link (a diagnostics folder that is a link is
-/// refused); an existing entry is removed rather than followed, and the file
-/// is created new inside the opened folder.
+/// refused), and the file is created new inside it (`fresh_file`).
 fn write_seen_programs(dir: &Path, text: &str) -> std::io::Result<()> {
     use cap_fs_ext::DirExt;
-    use std::io::Write;
     let (Some(session), Some(name)) = (dir.parent(), dir.file_name()) else {
         return Err(std::io::Error::other("no session folder"));
     };
     let session = cap_std::fs::Dir::open_ambient_dir(session, cap_std::ambient_authority())?;
     let folder = session.open_dir_nofollow(name)?;
-    let name = crate::ios_backup::SEEN_PROGRAMS;
-    match folder.symlink_metadata(name) {
-        Ok(_) => folder.remove_file(name)?,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error),
-    }
-    let mut file = folder.open_with(
-        name,
-        cap_std::fs::OpenOptions::new().write(true).create_new(true),
-    )?;
-    file.write_all(text.as_bytes())
+    crate::fresh_file::write_in(&folder, crate::ios_backup::SEEN_PROGRAMS, text.as_bytes())
 }
 
 #[cfg(test)]
