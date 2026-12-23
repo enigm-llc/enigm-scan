@@ -169,7 +169,7 @@ const report = {
   engines: [
     { name: onAndroid ? "mvt-android" : "mvt-ios", version: "2026.10.12" },
   ],
-  ruleBundleVersion: "2026112501",
+  ruleBundleVersion: "2026122301",
   cleanup: "completed",
 };
 
@@ -226,8 +226,8 @@ async function answer(command: string): Promise<unknown> {
     case "capabilities":
       return {
         connectorProtocol: 1,
-        rules: 12478,
-        ruleVersion: 2026112301,
+        rules: 12499,
+        ruleVersion: 2026122301,
         iosUsb: true,
         androidUsb: true,
         mvtIos: true,

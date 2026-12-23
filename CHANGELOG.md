@@ -5,6 +5,8 @@
 More evidence is read, less is taken for spyware by mistake, and the report
 says plainly what it could not check.
 
+- Indicators: the TZRat, GhostBroker and DarkSwordBroker spyware. The app also
+  knows iOS 27.3.1 and 18.7.13.
 - Known spyware servers are found however they are written (with a port or a
   path, inside another link, in the JSON that iPhone apps write), in text files
   of any size, and in all the text of the Android bug report: its logs and

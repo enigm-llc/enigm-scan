@@ -204,8 +204,8 @@ Threats Open) without changing anything.
 
 `release.json` describes the current release: its version, the number of
 indicators by kind, what was omitted and why, and the validity window. The
-current release, 2026120901, has 12,465 indicators and expires on
-9 March 2027.
+current release, 2026122301, has 12,499 indicators and expires on
+23 March 2027.
 
 ## What a match means
 
